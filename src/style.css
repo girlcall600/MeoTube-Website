@@ -206,7 +206,9 @@
 .you-history-card small{display:block;margin-top:5px;color:#999;font-size:11px}
 .you-empty-shelf{align-self:center;color:#999;font-size:13px}
 .you-library-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
-.you-library-card{min-width:0;display:flex;align-items:center;gap:13px;padding:16px;border:1px solid #333;border-radius:12px;background:#191919;color:#f2f2f2;text-align:left;cursor:pointer}
+.you-library-card{min-width:0;display:flex;align-items:center;gap:13px;padding:12px;border:1px solid #333;border-radius:12px;background:#191919;color:#f2f2f2;text-align:left;cursor:pointer}
+.you-library-thumb{width:116px;height:66px;display:grid;place-items:center;flex:none;object-fit:cover;overflow:hidden;border-radius:8px;background:#303030;color:#ffd600;font-size:24px}
+.you-library-copy{min-width:0;flex:1}
 .you-library-card:hover{background:#252525;border-color:#555}
 .you-library-icon{width:46px;height:46px;display:grid;place-items:center;flex:none;border-radius:50%;background:#303030;color:#f5f5f5;font-size:24px}
 .you-library-card>span:nth-child(2){min-width:0;flex:1}
