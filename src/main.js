@@ -1268,6 +1268,34 @@ function showWatchError(message) {
   }
 }
 
+
+async function attachChannelVideoWatermark(player, videoData) {
+  const channelId=videoData?.channel_id||videoData?.channel?.id;
+  if(!channelId||!player)return;
+  const {data,error}=await supabase.from("channels").select("watermark_settings").eq("id",channelId).maybeSingle();
+  if(error||!data?.watermark_settings?.image_url)return;
+  const settings=data.watermark_settings,wrap=player.parentElement;
+  if(!wrap)return;
+  wrap.style.position="relative";
+  let mark=wrap.querySelector(".meotube-video-watermark");
+  if(!mark){mark=document.createElement("img");mark.className="meotube-video-watermark";mark.alt="Channel watermark";mark.draggable=false;wrap.appendChild(mark);}
+  mark.src=settings.image_url;
+  const mode=settings.display_time||"entire_video",start=Math.max(0,Number(settings.start_time_seconds||0));
+  const update=()=>{
+    const duration=Number(player.duration),time=Number(player.currentTime);
+    let visible=mode==="entire_video";
+    if(mode==="custom_start_time")visible=time>=start;
+    if(mode==="end_of_video")visible=Number.isFinite(duration)&&duration>0&&duration-time<=15&&duration-time>=0;
+    mark.hidden=!visible||player.paused&&player.ended;
+  };
+  player.addEventListener("timeupdate",update);
+  player.addEventListener("loadedmetadata",update);
+  player.addEventListener("play",update);
+  player.addEventListener("pause",update);
+  player.addEventListener("ended",()=>{mark.hidden=true;});
+  update();
+}
+
 async function loadWatch(videoId) {
   view = "watch";
   recordHistory(videoId);
@@ -1279,7 +1307,7 @@ async function loadWatch(videoId) {
   title.textContent = "Watch";
   status.textContent = "Preparing secure playback…";
   grid.style.display = "block";
-  grid.innerHTML = '<section style="max-width:960px;margin:0 auto"><a href="' + BASE_URL + '" style="display:inline-block;color:#ffd600;margin:4px 0 16px;text-decoration:none">← Back to videos</a><div style="width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden"><video id="meotube-player" controls playsinline preload="metadata" style="width:100%;height:100%;display:block;background:#000"></video></div><h2 id="watch-title" style="margin:18px 0 8px;font-size:21px">Loading video…</h2><p id="watch-description" style="color:#aaa;white-space:pre-wrap;line-height:1.6"></p><div id="watch-message" class="empty" hidden></div></section>';
+  grid.innerHTML = '<section style="max-width:960px;margin:0 auto"><a href="' + BASE_URL + '" style="display:inline-block;color:#ffd600;margin:4px 0 16px;text-decoration:none">← Back to videos</a><div style="position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden"><video id="meotube-player" controls playsinline preload="metadata" style="width:100%;height:100%;display:block;background:#000"></video></div><h2 id="watch-title" style="margin:18px 0 8px;font-size:21px">Loading video…</h2><p id="watch-description" style="color:#aaa;white-space:pre-wrap;line-height:1.6"></p><div id="watch-message" class="empty" hidden></div></section>';
   if (!supabase || !isSupabaseConfigured) {
     status.textContent = "Setup needed";
     showWatchError("MeoTube connection is not configured.");
@@ -1297,6 +1325,7 @@ async function loadWatch(videoId) {
     $("#watch-title").textContent = data.video?.title || "MeoTube video";
     $("#watch-description").textContent = data.video?.description || "";
     const player = $("#meotube-player");
+    await attachChannelVideoWatermark(player, data.video);
     const mediaUrl = data.signed_url;
     const isHls = data.playback_format === "hls" || /\.m3u8($|\?)/i.test(mediaUrl);
     if (isHls && player.canPlayType("application/vnd.apple.mpegurl")) {
