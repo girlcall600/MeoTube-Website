@@ -943,3 +943,30 @@ body.studio-mode .studio-top-search{display:none!important}
  .studio-content-page-buttons{gap:1px}
  .studio-content-page-buttons button{width:27px;height:28px;font-size:17px}
 }
+
+
+/* Channel insights analytics */
+.insights-heading{margin-bottom:12px}.insights-heading h1{font-size:30px}
+.insights-tabs{display:flex;gap:0;overflow-x:auto;border-bottom:1px solid #303030;margin-bottom:18px}
+.insights-tabs button{flex:0 0 auto;min-height:48px;padding:0 18px;border:0;border-bottom:2px solid transparent;background:transparent;color:#aaa;font-size:13px;font-weight:650;cursor:pointer}
+.insights-tabs button.active{border-bottom-color:#fff;color:#fff}
+.insights-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;color:#eee;font-size:13px}
+.insights-range{display:flex;gap:7px;overflow-x:auto}.insights-range button{border:1px solid #393939;border-radius:20px;padding:8px 13px;background:#191919;color:#ccc;font-size:12px;white-space:nowrap;cursor:pointer}
+.insights-range button.active{background:#f1f1f1;border-color:#f1f1f1;color:#111;font-weight:700}
+.insights-primary-card,.insights-panel,.insights-metric-card{min-width:0;border:1px solid #303030;border-radius:12px;background:#151515;color:#eee}
+.insights-primary-card{padding:20px;margin-bottom:12px}.insights-card-heading,.insights-panel-title{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.insights-card-heading>div{display:flex;flex-direction:column;gap:7px}.insights-card-heading span,.insights-muted,.insights-panel-title p{color:#999;font-size:12px;line-height:1.5}
+.insights-card-heading strong{font-size:32px;color:#fff}.insights-chart-empty{position:relative;height:210px;margin-top:15px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.insights-chart-grid{position:absolute;inset:12px 0;display:flex;flex-direction:column;justify-content:space-between}.insights-chart-grid i{border-top:1px solid #292929}
+.insights-chart-message{position:relative;padding:10px 14px;border:1px solid #333;border-radius:8px;background:#191919;color:#aaa;font-size:12px;text-align:center}
+.insights-chart-foot{display:flex;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid #292929;color:#888;font-size:11px}
+.insights-metric-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.insights-metric-card{display:flex;flex-direction:column;gap:8px;padding:16px}.insights-metric-card>span,.insights-metric-card small{color:#999;font-size:12px}.insights-metric-card strong{font-size:27px;color:#fff}
+.insights-lower-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}.insights-panel{padding:17px;margin-bottom:12px}
+.insights-panel-title h2{margin:0;font-size:16px}.insights-panel-title strong{font-size:29px}.insights-mini-empty{display:grid;min-height:125px;place-items:center;color:#999;font-size:12px;text-align:center}
+.insights-live-dot{color:#aaa;font-size:11px}.insights-video-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #2d2d2d}
+.insights-video-thumb{display:grid;place-items:center;flex:0 0 92px;width:92px;height:54px;overflow:hidden;border-radius:6px;background:#292929;color:#ffd600}
+.insights-video-thumb img{width:100%;height:100%;object-fit:cover}.insights-video-copy{display:flex;min-width:0;flex-direction:column;gap:5px}
+.insights-video-copy strong{overflow:hidden;color:#eee;font-size:13px;text-overflow:ellipsis;white-space:nowrap}.insights-video-copy small{color:#999;font-size:11px}
+.insights-disclaimer{padding:10px 2px 24px;color:#888;font-size:11px;line-height:1.6}
+@media(max-width:700px){.insights-heading h1{font-size:24px}.insights-tabs button{min-height:44px;padding:0 13px;font-size:12px}.insights-toolbar{align-items:flex-start;flex-direction:column}.insights-range{max-width:100%;width:100%}.insights-primary-card{padding:14px}.insights-chart-empty{height:175px}.insights-metric-grid{grid-template-columns:1fr;gap:8px}.insights-metric-card{padding:13px}.insights-metric-card strong{font-size:23px}.insights-lower-grid{grid-template-columns:1fr;gap:0}.insights-chart-foot{font-size:10px}}
