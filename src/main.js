@@ -139,7 +139,7 @@ async function loadYou() {
   ]);
   const p=profile.data||{};
   const ch=channel.data||{};
-  const label=p.display_name||p.username||currentSession.user.email||"MeoTube user";
+  const label=ch.channel_name||p.display_name||p.username||"MeoTube user";
   const historyIds=readHistory().map(x=>x.id).filter(Boolean).slice(0,12);
   let historyVideos=[];
   if(historyIds.length){
@@ -155,9 +155,9 @@ async function loadYou() {
   const historyHtml=historyVideos.length?historyVideos.map(youVideoCard).join(""):'<p class="you-empty-shelf">Videos you watch will appear here.</p>';
   grid.innerHTML=
     '<section class="you-page">' +
-      '<div class="you-profile-header"><div class="you-avatar">'+avatarHtml+'</div><div class="you-profile-copy"><h2>'+safe(label)+'</h2><p>'+(ch.handle?'@'+safe(ch.handle)+' · ':'')+safe(currentSession.user.email||'')+'</p><p>'+safe(p.bio||'Your MeoTube account and personal library.')+'</p><div class="you-profile-actions">'+
+      '<div class="you-profile-header"><div class="you-avatar">'+avatarHtml+'</div><div class="you-profile-copy"><h2>'+safe(label)+'</h2><p class="you-profile-handle">'+(ch.handle?'@'+safe(ch.handle):'')+'</p><div class="you-profile-actions">'+
       (ch.id?'<button class="library-action primary" id="you-view-channel" type="button">View channel</button>':'<span class="you-channel-note">Create your channel to publish videos and posts.</span>')+
-      '<button class="library-action" id="you-signout" type="button">Sign out</button></div></div></div>' +
+      '<button class="library-action" id="you-premium" type="button">Get Premium</button></div></div></div>' +
       '<section class="you-history-section"><div class="you-section-heading"><h3>History</h3><button class="you-view-all" data-view="history" type="button">View all</button></div><div class="you-history-row">'+historyHtml+'</div></section>' +
       '<section class="you-library-section"><h3>Library</h3><div class="you-library-grid">'+
         '<button class="you-library-card" data-view="watch-later" type="button"><span class="you-library-icon">◷</span><span><strong>Watch later</strong><small>'+savedCount+' saved videos · Private</small></span><b>›</b></button>'+
