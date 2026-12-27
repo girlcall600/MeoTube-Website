@@ -633,9 +633,13 @@ async function handleAccountMenuAction(action) {
   } else if (action === "feedback") {
     const feedback = window.prompt("Share feedback about MeoTube:");
     if (feedback && feedback.trim()) {
-      const subject = encodeURIComponent("MeoTube website feedback");
-      const body = encodeURIComponent(feedback.trim());
-      window.location.href = "mailto:feedback@meotube.com?subject=" + subject + "&body=" + body;
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(feedback.trim())
+          .then(() => alert("Your feedback text has been copied. You can send it to the MeoTube team through your usual contact method."))
+          .catch(() => alert("Thank you for your feedback. The website feedback form is coming soon."));
+      } else {
+        alert("Thank you for your feedback. The website feedback form is coming soon.");
+      }
     }
   }
 }
