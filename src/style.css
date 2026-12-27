@@ -665,3 +665,19 @@ body.studio-mode .studio-customize{margin:0!important;min-height:calc(100vh - 66
  .studio-block label{font-size:14px}
  .studio-block input,.studio-block textarea,.studio-block select,.studio-link-row input{font-size:14px}
 }
+
+
+/* Use the main MeoTube header logo as the single Studio brand */
+body.studio-mode .studio-topbar .studio-brand{display:none!important}
+body.studio-mode .topbar .brand{display:flex;align-items:center;gap:9px}
+body.studio-mode .topbar .brand::after{
+ content:"Studio";
+ display:inline-flex;
+ align-items:center;
+ padding:4px 9px;
+ border-left:1px solid #555;
+ color:#e8e8e8;
+ font-size:15px;
+ font-weight:650;
+ letter-spacing:.2px
+}
