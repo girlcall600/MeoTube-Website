@@ -369,3 +369,58 @@
  .account-menu-row{min-height:40px;padding:7px 14px;font-size:12px}
  .account-menu-profile{padding:12px 14px}
 }
+
+
+.account-action-dialog{width:min(520px,calc(100% - 24px));max-height:86vh;overflow:auto;padding:0;border:1px solid #454545;border-radius:15px;background:#202020;color:#f5f5f5;box-shadow:0 18px 55px #000b}
+.account-action-dialog::backdrop{background:#000a;backdrop-filter:blur(3px)}
+.account-action-form{display:flex;flex-direction:column;gap:14px;padding:20px}
+.account-action-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #3d3d3d;padding-bottom:12px}
+.account-action-heading h2{margin:0;font-size:20px}
+.account-action-heading button{width:34px;height:34px;border:0;border-radius:50%;background:#333;color:#fff;font-size:23px;cursor:pointer}
+.account-action-form label{display:flex;flex-direction:column;gap:7px;color:#ddd;font-size:13px;font-weight:650}
+.account-action-form select{min-height:42px;padding:8px 11px;border:1px solid #555;border-radius:8px;background:#303030;color:#fff;font:inherit}
+.account-action-note{margin:0;color:#aaa;font-size:12px;line-height:1.55}
+.account-action-buttons{display:flex;justify-content:flex-end;gap:9px}
+.account-action-buttons button{padding:10px 15px;border:1px solid #555;border-radius:22px;background:#303030;color:#eee;cursor:pointer}
+.account-action-buttons button.primary{border-color:#ffd600;background:#ffd600;color:#111;font-weight:750}
+.account-report-list{display:flex;flex-direction:column;gap:9px}
+.account-report-list article,.account-membership{display:flex;flex-direction:column;gap:5px;padding:12px;border:1px solid #414141;border-radius:9px;background:#292929}
+.account-report-list article p{margin:0;color:#ccc;font-size:13px;white-space:pre-wrap}
+.account-report-list article small,.account-membership small{color:#aaa;font-size:11px}
+.account-membership span{color:#ffd600;font-size:12px;text-transform:capitalize}
+.account-action-form h3{margin:8px 0 0;font-size:15px}
+.account-channel-header{margin:0 0 22px;overflow:hidden;border:1px solid #333;border-radius:14px;background:#191919}
+.account-channel-banner{width:100%;max-height:190px;object-fit:cover;display:block}
+.account-channel-main{display:flex;align-items:center;gap:16px;padding:18px}
+.account-channel-main>img,.account-channel-main>span{width:76px;height:76px;flex:none;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#343434;color:#ffd600;font-size:28px}
+.account-channel-main h2{margin:0 0 5px}
+.account-channel-main p,.account-channel-main small{margin:0;color:#aaa}
+body.light-theme{background:#f7f7f7;color:#181818}
+body.light-theme .topbar,body.light-theme .sidebar,body.light-theme .category-row{background:#fff!important;border-color:#e3e3e3!important}
+body.light-theme .brand,body.light-theme .nav-item,body.light-theme .header-icon-button,body.light-theme .icon-button{color:#222!important}
+body.light-theme .nav-item:hover,body.light-theme .nav-item.active{background:#eee!important;color:#111!important}
+body.light-theme .content,body.light-theme .section-heading,body.light-theme .video-title,body.light-theme .video-info p,body.light-theme .video-details small{color:#222}
+body.light-theme .search input{background:#f6f6f6;color:#222;border-color:#ccc}
+body.light-theme .search button{background:#eee;color:#222;border-color:#ccc}
+body.light-theme .chip{background:#eee;color:#222;border-color:#ddd}
+body.light-theme .chip.selected{background:#222;color:#fff}
+body.light-theme .video-card,body.light-theme .playlist-card,body.light-theme .you-library-card,body.light-theme .channel-card{background:#fff!important;border-color:#e2e2e2!important;color:#222!important}
+body.light-theme .video-title,body.light-theme .playlist-card-title-row strong,body.light-theme .you-library-copy strong{color:#222!important}
+body.light-theme .video-info p,body.light-theme .video-info small,body.light-theme .playlist-card-info small,body.light-theme .you-library-copy small{color:#666!important}
+body.light-theme .welcome{background:#fff!important;color:#222!important;border-color:#e5e5e5!important}
+body.light-theme .welcome-description,body.light-theme .eyebrow{color:#555!important}
+body.light-theme .account-menu{background:#fff;color:#222;border-color:#ddd;box-shadow:0 14px 38px #0003}
+body.light-theme .account-menu-row{color:#222}
+body.light-theme .account-menu-row:hover:not(:disabled){background:#eee}
+body.light-theme .account-menu-icon{color:#444}
+body.light-theme .account-menu-divider{background:#ddd}
+body.light-theme .account-menu-identity small{color:#666}
+body.light-theme .account-action-dialog{background:#fff;color:#222;border-color:#ddd}
+body.light-theme .account-action-heading{border-color:#ddd}
+body.light-theme .account-action-heading button,body.light-theme .account-action-buttons button{background:#eee;color:#222;border-color:#ccc}
+body.light-theme .account-action-form label{color:#333}
+body.light-theme .account-action-form select{background:#fff;color:#222;border-color:#ccc}
+body.light-theme .account-action-note,body.light-theme .account-report-list article small,body.light-theme .account-membership small{color:#666}
+body.light-theme .account-report-list article,body.light-theme .account-membership,body.light-theme .account-channel-header{background:#f7f7f7;border-color:#ddd}
+body.light-theme .account-report-list article p,body.light-theme .account-channel-main p,body.light-theme .account-channel-main small{color:#555}
+@media(max-width:560px){.account-action-form{padding:15px}.account-action-dialog{max-height:90vh}.account-channel-main{align-items:flex-start}.account-channel-main>img,.account-channel-main>span{width:60px;height:60px}}
