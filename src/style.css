@@ -245,3 +245,13 @@
 .you-profile-actions .library-action{min-width:0;min-height:34px;border-radius:22px;padding:8px 12px;font-size:12px;white-space:nowrap}
 @media(max-width:700px){.you-profile-header{padding:8px 2px 22px}.you-profile-main{gap:14px}.you-profile-left{gap:9px}.you-profile-actions{gap:6px}.you-profile-actions .library-action{padding:7px 9px;font-size:10px}}
 @media(max-width:360px){.you-profile-actions{flex-wrap:wrap}}
+
+
+/* Make the You library page span the full content grid, like YouTube's You tab. */
+.you-page{grid-column:1 / -1;width:100%;max-width:none;margin:0;padding:18px 4px 40px}
+.you-profile-header{width:100%}
+.you-profile-main{width:100%}
+.you-history-section,.you-library-section{width:100%}
+.you-library-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+@media(min-width:1151px){.you-library-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(max-width:700px){.you-page{padding:10px 0 30px}.you-library-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
