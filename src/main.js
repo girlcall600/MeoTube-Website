@@ -527,6 +527,7 @@ function setView(next) {
   $(".welcome")?.toggleAttribute("hidden", next !== "home");
   $(".category-row")?.toggleAttribute("hidden", next !== "home");
   title.textContent = ({ home: "Recommended videos", shorts: "Shorts", you: "", history: "History", playlists: "Playlists", "watch-later": "Watch later", subscriptions: "Subscriptions" })[next] || "Recommended videos";
+  $(".section-heading")?.toggleAttribute("hidden", next === "you");
   if (next === "you") loadYou();
   else if (next === "history") loadHistory();
   else if (next === "playlists") loadPlaylists();
