@@ -98,6 +98,7 @@ function youVideoCard(video) {
 }
 
 async function loadOwnVideos() {
+  saveRoute({ page: "my-videos" });
   if (!currentSession) { showEmpty("Sign in to view your videos"); return; }
   const result = await supabase.from("videos")
     .select("id,title,description,thumbnail_url,created_at,views_count,is_short,channel_id,channels(channel_name,handle,avatar_url)")
@@ -1437,6 +1438,13 @@ document.addEventListener("click", async (event) => {
     renderChannelPage(channelTab.dataset.channelTab);
     return;
   }
+  const studioTabButton = event.target.closest("[data-studio-tab]");
+  if (studioTabButton && activeChannelData) {
+    event.preventDefault();
+    saveRoute({ channel: activeChannelData.channel.handle, studio: studioTabButton.dataset.studioTab, tab: null, page: null }, "push");
+    renderChannelCustomization(studioTabButton.dataset.studioTab);
+    return;
+  }
   const channelAction = event.target.closest("[data-channel-action]");
   if (channelAction) {
     event.preventDefault();
@@ -2059,6 +2067,7 @@ async function restoreRouteFromUrl() {
   if (handle) { await loadChannelByHandle(handle, params.get("tab") || "home", params.get("studio") || ""); return; }
   channelCustomizationState = null;
   activeChannelData = null;
+  if (params.get("page") === "my-videos") { document.body.classList.remove("studio-mode"); grid.classList.remove("channel-view-grid"); loadOwnVideos(); return; }
   setView(params.get("page") || "home");
 }
 window.addEventListener("popstate", restoreRouteFromUrl);
