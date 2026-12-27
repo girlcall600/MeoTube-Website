@@ -735,3 +735,47 @@ body.studio-mode .studio-top-search{display:none!important}
  .studio-audio-card img,.studio-audio-cover{width:58px;height:58px}
  .studio-comment-meta{flex-direction:column;gap:4px}
 }
+
+
+/* Clearly visible, bottom-pinned Studio settings navigation */
+.studio-rail{min-height:0}
+.studio-rail .studio-rail-settings{
+  position:sticky;
+  bottom:0;
+  z-index:3;
+  display:flex;
+  flex:0 0 auto;
+  align-items:center;
+  gap:12px;
+  min-height:48px;
+  margin-top:auto;
+  padding:10px 12px;
+  border:1px solid #665500;
+  border-radius:10px;
+  background:#292300;
+  color:#ffd600;
+  font-size:14px;
+  font-weight:750;
+  box-shadow:0 -5px 16px #0008;
+}
+.studio-rail .studio-rail-settings svg{
+  display:block;
+  width:23px;
+  height:23px;
+  flex:0 0 23px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.studio-rail .studio-rail-settings:hover,
+.studio-rail .studio-rail-settings.active{
+  border-color:#ffd600;
+  background:#403600;
+  color:#fff2a6;
+}
+@media(max-width:700px){
+  .studio-rail .studio-rail-settings{min-height:44px;padding:9px 8px;gap:9px;font-size:12px}
+  .studio-rail .studio-rail-settings svg{width:21px;height:21px;flex-basis:21px}
+}
