@@ -848,9 +848,58 @@ function openUploadDialog() {
   dialog.showModal();
 }
 
-$("#header-upload")?.addEventListener("click", async () => {
-  if (!currentSession) { await startGoogleSignIn(); return; }
-  openUploadDialog();
+function closeUploadMenu() {
+  const menu = $("#upload-action-menu");
+  if (menu) menu.hidden = true;
+  $("#header-upload")?.setAttribute("aria-expanded", "false");
+}
+
+function openUploadMenu() {
+  let menu = $("#upload-action-menu");
+  if (!menu) {
+    menu = document.createElement("div");
+    menu.id = "upload-action-menu";
+    menu.className = "upload-action-menu";
+    menu.setAttribute("role", "menu");
+    menu.hidden = true;
+    menu.innerHTML =
+      '<button type="button" role="menuitem" data-upload-action="videos"><span>Upload videos</span></button>' +
+      '<button type="button" role="menuitem" class="coming-soon" disabled><span>Go live</span><small>Coming soon</small></button>' +
+      '<button type="button" role="menuitem" data-upload-action="post"><span>Create post</span></button>' +
+      '<button type="button" role="menuitem" data-upload-action="playlists"><span>New playlists</span></button>' +
+      '<button type="button" role="menuitem" class="coming-soon" disabled><span>New podcast</span><small>Coming soon</small></button>';
+    $(".header-actions")?.appendChild(menu);
+  }
+  const opening = menu.hidden;
+  menu.hidden = !opening;
+  $("#header-upload")?.setAttribute("aria-expanded", String(opening));
+}
+
+$("#header-upload")?.addEventListener("click", (event) => {
+  event.stopPropagation();
+  openUploadMenu();
+});
+
+$("#upload-action-menu")?.addEventListener("click", async (event) => {
+  const action = event.target.closest("[data-upload-action]")?.dataset.uploadAction;
+  if (!action) return;
+  closeUploadMenu();
+  if (action === "videos") {
+    if (!currentSession) { await startGoogleSignIn(); return; }
+    openUploadDialog();
+  } else if (action === "playlists") {
+    setView("playlists");
+    closeDrawer();
+  } else if (action === "post") {
+    alert("Creator post publishing is not available yet.");
+  }
+});
+
+document.addEventListener("click", (event) => {
+  if (!event.target.closest(".header-actions")) closeUploadMenu();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeUploadMenu();
 });
 
 document.addEventListener("click", (event) => {
