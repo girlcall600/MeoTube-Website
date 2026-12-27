@@ -1118,3 +1118,30 @@ body.studio-mode .studio-rail .studio-rail-bottom-actions .studio-rail-feedback{
     font-size:10px;
   }
 }
+
+
+/* Move Creator Studio navigation upward and tighten the logo-to-menu gap */
+body.studio-mode .studio-rail{
+  top:56px;
+  padding-top:5px;
+  gap:7px;
+}
+body.studio-mode .studio-rail .studio-rail-profile{
+  min-height:54px;
+  padding-top:2px;
+  padding-bottom:5px;
+  gap:3px;
+}
+@media(max-width:700px){
+  body.studio-mode .studio-rail{
+    top:56px;
+    padding-top:4px;
+    gap:6px;
+  }
+  body.studio-mode .studio-rail .studio-rail-profile{
+    min-height:50px;
+    padding-top:1px;
+    padding-bottom:4px;
+    gap:2px;
+  }
+}
