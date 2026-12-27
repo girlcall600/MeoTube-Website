@@ -707,3 +707,31 @@ body.studio-mode .studio-top-search{display:none!important}
  .studio-overview-grid article{padding:12px}
  .studio-overview-grid strong{font-size:19px}
 }
+
+/* Functional Creator Studio tools */
+.studio-toolbar{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.studio-toolbar input,.studio-toolbar select{min-width:180px;flex:1;padding:11px 12px;border:1px solid #414141;border-radius:8px;background:#171717;color:#eee;font:inherit}
+.studio-toolbar button,.studio-comment-actions button{padding:10px 14px;border:1px solid #444;border-radius:8px;background:#292929;color:#eee;font:inherit;cursor:pointer}
+.studio-comment-card{gap:9px}
+.studio-comment-card p{margin:0;color:#eee;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.studio-comment-meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.studio-comment-meta small{color:#999}
+.studio-comment-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.studio-comment-actions a,.studio-research-card a{color:#ffd600;font-size:12px;text-decoration:none}
+.studio-comment-actions button{padding:6px 9px;font-size:12px}
+.studio-research-card,.studio-audio-card{display:flex;align-items:center;gap:14px;padding:13px;border:1px solid #353535;border-radius:10px;background:#181818}
+.studio-research-card img,.studio-audio-card img,.studio-audio-cover{width:112px;height:68px;flex:0 0 auto;object-fit:cover;border-radius:7px;background:#282828}
+.studio-research-card div,.studio-audio-info{display:flex;min-width:0;flex-direction:column;gap:6px}
+.studio-research-card strong,.studio-audio-info strong{color:#f2f2f2;font-size:14px;overflow-wrap:anywhere}
+.studio-research-card small,.studio-audio-info small{color:#aaa;font-size:12px}
+.studio-audio-card img,.studio-audio-cover{width:72px;height:72px}
+.studio-audio-cover{display:grid;place-items:center;color:#ffd600;font-size:28px}
+.studio-audio-info{flex:1}
+.studio-audio-info audio{width:min(100%,460px);height:36px}
+@media(max-width:600px){
+ .studio-toolbar{flex-direction:column}
+ .studio-toolbar input,.studio-toolbar select{width:100%;min-width:0}
+ .studio-research-card img{width:88px;height:58px}
+ .studio-audio-card img,.studio-audio-cover{width:58px;height:58px}
+ .studio-comment-meta{flex-direction:column;gap:4px}
+}
