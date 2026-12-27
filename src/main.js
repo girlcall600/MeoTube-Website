@@ -873,7 +873,7 @@ function renderChannelCustomization(tab = "profile") {
   grid.innerHTML = '<section class="studio-customize">'+
     '<header class="studio-topbar"><div class="studio-brand"><b>▶</b> MeoTube Studio</div><div class="studio-top-search">Search across your channel</div>'+
     '<div class="studio-top-actions"><button type="button" title="Help">?</button><button type="button" title="Notifications">♢</button><button type="button">Ask Studio</button><button type="button">＋ Create</button></div></header>'+
-    ''<aside class="studio-rail" aria-label="Studio navigation">'+
+    '<aside class="studio-rail" aria-label="Studio navigation">'+
     '<button type="button" class="studio-rail-profile" title="Channel profile" data-studio-nav="profile"><span class="studio-rail-avatar">'+(ch.avatar_url?'<img src="'+safe(ch.avatar_url)+'" alt="">':'<span>'+safe((ch.channel_name||"M").slice(0,1).toUpperCase())+'</span>')+'</span><span class="studio-rail-profile-name">'+safe(ch.channel_name||"My channel")+'</span></button>'+
     '<button type="button" title="Dashboard" aria-label="Dashboard" data-studio-nav="dashboard"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="11" width="7" height="10" rx="1.5"/><rect x="3" y="14" width="8" height="7" rx="1.5"/></svg></button>'+
     '<button type="button" title="Content" aria-label="Content" data-studio-nav="content"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="8" rx="2"/><path d="m10 5 5 2-5 2z"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="m10 15.5 5 2-5 2z"/></svg></button>'+
