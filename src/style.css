@@ -601,3 +601,30 @@ body.light-theme .studio-tabs button.active{color:#111}
 .meotube-video-watermark{position:absolute;right:16px;bottom:54px;z-index:4;width:54px;height:54px;max-width:14%;object-fit:contain;opacity:.82;pointer-events:none}
 .meotube-video-watermark[hidden]{display:none}
 @media(max-width:600px){.meotube-video-watermark{right:9px;bottom:42px;width:38px;height:38px}}
+
+
+/* Channel Studio compact outlined navigation rail */
+body.studio-mode .sidebar,body.studio-mode .mobile-nav,body.studio-mode #menu-toggle{display:none!important}
+body.studio-mode .content{width:100%!important;margin-left:0!important;padding:0!important}
+body.studio-mode .studio-customize{margin:0!important;min-height:calc(100vh - 66px)}
+.studio-rail{position:absolute;top:62px;bottom:0;left:0;width:68px;display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px 6px 16px;overflow-y:auto;border-right:1px solid #292929;background:#0f0f0f;scrollbar-width:none}
+.studio-rail::-webkit-scrollbar{display:none}
+.studio-rail button{display:grid;flex:0 0 44px;width:44px;height:44px;place-items:center;padding:0;border:0;border-radius:11px;background:transparent;color:#e5e5e5;cursor:pointer;transition:background .15s,color .15s}
+.studio-rail button:hover{background:#272727;color:#fff}
+.studio-rail button.active{background:#292929;color:#fff}
+.studio-rail button svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.studio-rail .studio-rail-profile{height:auto;min-height:62px;flex-basis:auto;display:flex;flex-direction:column;gap:5px;padding:4px 1px 8px;border-bottom:1px solid #303030;border-radius:0}
+.studio-rail .studio-rail-profile:hover{background:transparent}
+.studio-rail-avatar{display:grid;width:38px;height:38px;place-items:center;overflow:hidden;border:1px solid #555;border-radius:50%;background:#292929;color:#fff;font-size:14px;font-weight:750}
+.studio-rail-avatar img{width:100%;height:100%;object-fit:cover}
+.studio-rail-profile-name{display:block;max-width:58px;overflow:hidden;color:#ddd;font-size:8px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.studio-main{margin-left:68px}
+@media(max-width:700px){
+ body.studio-mode .content{padding:0!important}
+ .studio-rail{width:54px;gap:10px;padding:10px 5px 14px}
+ .studio-rail button{width:42px;height:42px;flex-basis:42px}
+ .studio-rail .studio-rail-profile{min-height:58px;flex-basis:auto}
+ .studio-rail-avatar{width:34px;height:34px}
+ .studio-rail-profile-name{max-width:46px;font-size:7px}
+ .studio-main{margin-left:54px;padding:18px 10px 40px}
+}
