@@ -1,5 +1,6 @@
 import "./style.css";
 import { supabase, isSupabaseConfigured } from "./supabase.js";
+import { renderStudioAnalytics } from "./studio-analytics.js";
 
 const $ = (s) => document.querySelector(s);
 const grid = $("#video-grid");
@@ -1165,6 +1166,7 @@ function renderChannelCustomization(tab = "profile") {
     const key=button.dataset.studioNav;
     if(key==="profile"){renderChannelPage("home");return;}
     if(key==="content"){renderChannelContentPage();return;}
+    if(key==="analytics"){renderStudioAnalytics(content, activeChannelData?.channel, activeChannelData?.videos || []); saveRoute({ channel: activeChannelData?.channel?.handle, studio: "analytics", tab: null, page: null }, "push"); return;}
     if(key==="customization"){renderChannelCustomization("profile");return;}
     const ch=activeChannelData?.channel||{}, videos=activeChannelData?.videos||[], posts=activeChannelData?.posts||[];
     const totalViews=videos.reduce((sum,v)=>sum+Number(v.views_count||0),0);
