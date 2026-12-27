@@ -255,3 +255,13 @@
 .you-library-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
 @media(min-width:1151px){.you-library-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
 @media(max-width:700px){.you-page{padding:10px 0 30px}.you-library-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+
+/* Anchor the You account block to the left edge beside the sidebar. */
+.you-page{margin-left:0!important;margin-right:0!important;text-align:left}
+.you-profile-header{display:flex;justify-content:flex-start;align-items:flex-start;text-align:left}
+.you-profile-main{display:flex;justify-content:flex-start;align-items:flex-start;margin-left:0;margin-right:auto;text-align:left}
+.you-profile-left{margin-left:0;align-items:flex-start}
+.you-profile-copy{margin-left:0;text-align:left}
+.you-profile-actions{justify-content:flex-start;margin-left:0}
+@media(max-width:700px){.you-page{margin-left:0!important;margin-right:0!important}.you-profile-main{justify-content:flex-start}}
