@@ -596,90 +596,185 @@ document.addEventListener("click", async (event) => {
     showEmpty("Watch history cleared", "New videos you open on this browser will appear here.");
   }
 });
-async function submitWebsiteVideoUpload(form) {
-  const message = $("#video-upload-message");
-  const submit = $("#submit-video-upload");
-  const videoFile = form.elements.video.files?.[0];
-  const thumbnailFile = form.elements.thumbnail.files?.[0];
-  const titleValue = form.elements.title.value.trim();
-  if (!currentSession || !videoFile || !titleValue) return;
-  const allowedVideoTypes = ["video/mp4", "video/webm", "video/quicktime"];
-  if (!allowedVideoTypes.includes(videoFile.type)) {
-    message.textContent = "Choose an MP4, WebM or MOV video file.";
-    return;
+const websiteUploadQueue = [];
+let websiteUploadBusy = false;
+
+function uploadQueueStatus(item) {
+  return item.status === "done" ? "Uploaded · awaiting review" :
+    item.status === "uploading" ? "Uploading…" :
+    item.status === "error" ? "Failed" : "Ready";
+}
+
+function renderWebsiteUploadQueue() {
+  const list = $("#upload-queue-list");
+  if (!list) return;
+  list.innerHTML = websiteUploadQueue.map((item, index) =>
+    '<button type="button" class="upload-queue-item" data-upload-edit="' + index + '">' +
+      '<span class="upload-queue-thumb">▶</span><span class="upload-queue-copy"><strong>' + safe(item.title || item.file.name) +
+      '</strong><small>' + safe(uploadQueueStatus(item)) + '</small></span><span class="upload-queue-state">' +
+      (item.status === "done" ? "✓" : item.status === "error" ? "!" : "›") + '</span></button>'
+  ).join("");
+  const count = $("#upload-queue-count");
+  if (count) count.textContent = websiteUploadQueue.filter(x => x.status === "done").length + "/" + websiteUploadQueue.length;
+  const panel = $("#upload-queue-panel");
+  if (panel) panel.hidden = websiteUploadQueue.length === 0;
+}
+
+function openUploadDetails(index) {
+  const item = websiteUploadQueue[index];
+  if (!item) return;
+  let panel = $("#upload-details-dialog");
+  if (!panel) {
+    panel = document.createElement("dialog");
+    panel.id = "upload-details-dialog";
+    panel.className = "upload-details-dialog";
+    panel.innerHTML = '<form id="upload-details-form" class="upload-details-form">' +
+      '<div class="upload-dialog-heading"><h2>Video details</h2><button type="button" id="close-upload-details">×</button></div>' +
+      '<video id="upload-details-preview" controls playsinline></video>' +
+      '<label>Title<input name="title" maxlength="150" required></label>' +
+      '<label>Description<textarea name="description" rows="5" maxlength="5000"></textarea></label>' +
+      '<label>Hashtags<input name="hashtags" maxlength="500" placeholder="#MeoTube #Video"></label>' +
+      '<label>Tags<input name="tags" maxlength="1000" placeholder="gaming, music, tutorial"></label>' +
+      '<label>Category<select name="category"><option>General</option><option>Music</option><option>Islamic</option><option>Gaming</option><option>Live</option><option>Movies</option><option>Dramas</option><option>Live TV</option></select></label>' +
+      '<label>Visibility<select name="visibility"><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private">Private</option></select></label>' +
+      '<label>Audience<select name="made_for_kids"><option value="false">No, it’s not made for kids</option><option value="true">Yes, it’s made for kids</option></select></label>' +
+      '<label>Thumbnail (optional)<input name="thumbnail" type="file" accept="image/jpeg,image/png,image/webp"></label>' +
+      '<label class="upload-checkbox"><input name="is_short" type="checkbox"> Upload as a Short</label>' +
+      '<p id="upload-details-message" role="status"></p>' +
+      '<div class="action-dialog-buttons"><button type="button" id="cancel-upload-details" class="library-action">Cancel</button><button type="submit" class="library-action primary">Save details</button></div>' +
+      '</form>';
+    document.body.appendChild(panel);
+    $("#close-upload-details").addEventListener("click", () => panel.close());
+    $("#cancel-upload-details").addEventListener("click", () => panel.close());
+    $("#upload-details-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const current = websiteUploadQueue[Number(panel.dataset.index)];
+      if (!current) return;
+      current.title = form.elements.title.value.trim();
+      current.description = form.elements.description.value.trim();
+      current.hashtags = form.elements.hashtags.value.trim();
+      current.tags = form.elements.tags.value.trim();
+      current.category = form.elements.category.value;
+      current.visibility = form.elements.visibility.value;
+      current.made_for_kids = form.elements.made_for_kids.value === "true";
+      current.is_short = form.elements.is_short.checked;
+      current.thumbnail = form.elements.thumbnail.files?.[0] || current.thumbnail || null;
+      $("#upload-details-message").textContent = "Details saved for this upload.";
+      renderWebsiteUploadQueue();
+      setTimeout(() => { if (panel.open) panel.close(); }, 450);
+    });
   }
-  if (videoFile.size > 100 * 1024 * 1024) {
-    message.textContent = "This video is larger than the 100 MB website upload limit.";
-    return;
-  }
-  if (thumbnailFile && (!["image/jpeg", "image/png", "image/webp"].includes(thumbnailFile.type) || thumbnailFile.size > 5 * 1024 * 1024)) {
-    message.textContent = "Thumbnail must be JPG, PNG or WebP and no larger than 5 MB.";
-    return;
-  }
-  submit.disabled = true;
+  panel.dataset.index = String(index);
+  const form = $("#upload-details-form");
+  form.reset();
+  form.elements.title.value = item.title;
+  form.elements.description.value = item.description;
+  form.elements.hashtags.value = item.hashtags;
+  form.elements.tags.value = item.tags;
+  form.elements.category.value = item.category;
+  form.elements.visibility.value = item.visibility;
+  form.elements.made_for_kids.value = String(item.made_for_kids);
+  form.elements.is_short.checked = item.is_short;
+  const preview = $("#upload-details-preview");
+  if (item.previewUrl) preview.src = item.previewUrl;
+  $("#upload-details-message").textContent = "";
+  panel.showModal();
+}
+
+async function uploadOneWebsiteVideo(item) {
+  const userId = currentSession.user.id;
+  const videoId = crypto.randomUUID();
+  const extensions = {"video/mp4":"mp4","video/webm":"webm","video/quicktime":"mov"};
+  const ext = extensions[item.file.type];
+  const videoPath = userId + "/" + videoId + "/source." + ext;
+  let thumbnailPath = null;
+  item.status = "uploading";
+  item.error = "";
+  renderWebsiteUploadQueue();
   try {
-    const userId = currentSession.user.id;
-    const videoId = crypto.randomUUID();
-    const videoExt = ({ "video/mp4":"mp4", "video/webm":"webm", "video/quicktime":"mov" })[videoFile.type];
-    const videoPath = userId + "/" + videoId + "/source." + videoExt;
-    message.textContent = "Uploading video to your private storage…";
-    const videoUpload = await supabase.storage.from("MeoTube-videos").upload(videoPath, videoFile, {
-      cacheControl: "3600", contentType: videoFile.type, upsert: false
+    const videoUpload = await supabase.storage.from("MeoTube-videos").upload(videoPath, item.file, {
+      cacheControl:"3600", contentType:item.file.type, upsert:false
     });
     if (videoUpload.error) throw new Error(videoUpload.error.message);
     let thumbnailUrl = null;
-    let thumbnailPath = null;
-    if (thumbnailFile) {
-      const thumbExt = ({ "image/jpeg":"jpg", "image/png":"png", "image/webp":"webp" })[thumbnailFile.type];
+    if (item.thumbnail) {
+      const types = {"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
+      const thumbExt = types[item.thumbnail.type];
+      if (!thumbExt || item.thumbnail.size > 5 * 1024 * 1024) throw new Error("Thumbnail must be JPG, PNG or WebP and no larger than 5 MB.");
       thumbnailPath = userId + "/" + videoId + "/thumbnail." + thumbExt;
-      message.textContent = "Uploading thumbnail…";
-      const thumbUpload = await supabase.storage.from("meotube-thumbnails").upload(thumbnailPath, thumbnailFile, {
-        cacheControl: "3600", contentType: thumbnailFile.type, upsert: false
+      const thumb = await supabase.storage.from("meotube-thumbnails").upload(thumbnailPath,item.thumbnail,{
+        cacheControl:"3600",contentType:item.thumbnail.type,upsert:false
       });
-      if (thumbUpload.error) {
-        await supabase.storage.from("MeoTube-videos").remove([videoPath]);
-        throw new Error("Thumbnail upload failed: " + thumbUpload.error.message);
-      }
+      if (thumb.error) throw new Error(thumb.error.message);
       thumbnailUrl = supabase.storage.from("meotube-thumbnails").getPublicUrl(thumbnailPath).data.publicUrl;
     }
-    message.textContent = "Submitting video for MeoTube review…";
-    const channel = await supabase.from("channels").select("id").eq("user_id", userId).limit(1).maybeSingle();
-    if (channel.error) throw new Error("Could not check your channel: " + channel.error.message);
-    const videoRow = {
-      id: videoId, user_id: userId, title: titleValue,
-      description: form.elements.description.value.trim(),
-      category: form.elements.category.value,
-      video_url: videoPath, thumbnail_url: thumbnailUrl,
-      channel_id: channel.data?.id || null,
-      status: "pending_review", moderation_status: "pending",
-      copyright_status: "pending", visibility: "public",
-      is_short: Boolean(form.elements.is_short.checked),
-      views_count: 0
-    };
-    const inserted = await supabase.from("videos").insert(videoRow);
-    if (inserted.error) {
-      await supabase.storage.from("MeoTube-videos").remove([videoPath]);
-      if (thumbnailPath) await supabase.storage.from("meotube-thumbnails").remove([thumbnailPath]);
-      throw new Error(inserted.error.message);
-    }
-    message.textContent = "Upload complete. Your video is waiting for review before it appears publicly.";
-    form.reset();
-    setTimeout(() => {
-      if ($("#video-upload-dialog")?.open) $("#video-upload-dialog").close();
-    }, 1800);
-  } catch (error) {
-    message.textContent = "Upload failed: " + (error.message || "Please try again.");
-    console.error("MeoTube website upload:", error);
-  } finally {
-    submit.disabled = false;
+    const channel = await supabase.from("channels").select("id").eq("user_id",userId).limit(1).maybeSingle();
+    if (channel.error) throw new Error(channel.error.message);
+    const inserted = await supabase.from("videos").insert({
+      id:videoId,user_id:userId,title:item.title,description:item.description,
+      category:item.category,hashtags:item.hashtags,tags:item.tags,
+      visibility:item.visibility,made_for_kids:item.made_for_kids,
+      video_url:videoPath,thumbnail_url:thumbnailUrl,channel_id:channel.data?.id || null,
+      status:"pending_review",moderation_status:"pending",copyright_status:"pending",
+      is_short:item.is_short,views_count:0
+    });
+    if (inserted.error) throw new Error(inserted.error.message);
+    item.status = "done";
+  } catch(error) {
+    item.status = "error";
+    item.error = error.message || "Upload failed.";
+    console.error("MeoTube upload item:",error);
   }
+  renderWebsiteUploadQueue();
+}
+
+async function startWebsiteUploadQueue() {
+  if (websiteUploadBusy) return;
+  if (!currentSession?.user?.id) { await startGoogleSignIn(); return; }
+  if (!websiteUploadQueue.length) return;
+  const invalid = websiteUploadQueue.find(x => !x.title.trim());
+  if (invalid) {
+    alert("Please open each video and add its title before uploading.");
+    return;
+  }
+  websiteUploadBusy = true;
+  const button = $("#start-upload-queue");
+  if (button) { button.disabled = true; button.textContent = "Uploading…"; }
+  for (const item of websiteUploadQueue) {
+    if (item.status === "done") continue;
+    await uploadOneWebsiteVideo(item);
+  }
+  websiteUploadBusy = false;
+  if (button) { button.disabled = false; button.textContent = "Upload all"; }
+  renderWebsiteUploadQueue();
 }
 
 document.addEventListener("submit", async (event) => {
   if (event.target.id === "video-upload-form") {
     event.preventDefault();
-    await submitWebsiteVideoUpload(event.target);
-    return;
+    const picker = event.target.elements.videos;
+    const files = Array.from(picker.files || []);
+    if (!files.length) return;
+    if (files.length > 5) { alert("Select up to 5 videos at once."); return; }
+    if (websiteUploadQueue.length + files.length > 5) { alert("The upload queue supports a maximum of 5 videos."); return; }
+    const allowed = ["video/mp4","video/webm","video/quicktime"];
+    for (const file of files) {
+      if (!allowed.includes(file.type)) { alert("Choose MP4, WebM or MOV videos only."); return; }
+      if (file.size > 100 * 1024 * 1024) { alert(file.name + " is larger than 100 MB."); return; }
+    }
+    for (const file of files) {
+      websiteUploadQueue.push({
+        file, title:file.name.replace(/\\.[^.]+$/,""), description:"",
+        hashtags:"",tags:"",category:"General",visibility:"public",
+        made_for_kids:false,is_short:false,thumbnail:null,status:"ready",
+        previewUrl:URL.createObjectURL(file)
+      });
+    }
+    renderWebsiteUploadQueue();
+    event.target.reset();
+    $("#video-upload-dialog").close();
+    $("#upload-queue-panel").hidden = false;
   }
   if (event.target.id !== "create-playlist-form") return;
   event.preventDefault();
@@ -823,27 +918,47 @@ $("#notification-list")?.addEventListener("click", (event) => {
   loadWatch(videoId);
 });
 
+
+const uploadQueuePanel = document.createElement("section");
+uploadQueuePanel.id = "upload-queue-panel";
+uploadQueuePanel.className = "upload-queue-panel";
+uploadQueuePanel.hidden = true;
+uploadQueuePanel.innerHTML = '<header><strong>Uploads</strong><span id="upload-queue-count">0/0</span><button type="button" id="upload-queue-toggle" aria-label="Minimize uploads">−</button></header><div id="upload-queue-list"></div><button type="button" id="start-upload-queue" class="library-action primary">Upload all</button>';
+document.body.appendChild(uploadQueuePanel);
+$("#upload-queue-toggle").addEventListener("click",()=>uploadQueuePanel.classList.toggle("minimized"));
+$("#upload-queue-list").addEventListener("click",event=>{
+  const row=event.target.closest("[data-upload-edit]");
+  if(row) openUploadDetails(Number(row.dataset.uploadEdit));
+});
+$("#start-upload-queue").addEventListener("click",startWebsiteUploadQueue);
+
 function openUploadDialog() {
   let dialog = $("#video-upload-dialog");
   if (!dialog) {
     dialog = document.createElement("dialog");
     dialog.id = "video-upload-dialog";
     dialog.className = "action-dialog upload-dialog";
-    dialog.innerHTML = '<form id="video-upload-form" class="action-dialog-form"><div class="upload-dialog-heading"><h3>Upload to MeoTube</h3><button id="close-video-upload" type="button" aria-label="Close">×</button></div>' +
-      '<label>Video file<input name="video" type="file" accept="video/mp4,video/webm,video/quicktime" required></label>' +
-      '<label>Video title<input name="title" type="text" maxlength="150" required placeholder="Add a title"></label>' +
-      '<label>Description<textarea name="description" rows="3" maxlength="5000" placeholder="Tell viewers about your video"></textarea></label>' +
-      '<label>Category<select name="category"><option>General</option><option>Music</option><option>Islamic</option><option>Gaming</option><option>Movies</option><option>Dramas</option></select></label>' +
-      '<label>Thumbnail (optional)<input name="thumbnail" type="file" accept="image/jpeg,image/png,image/webp"></label>' +
-      '<label class="upload-checkbox"><input name="is_short" type="checkbox"> Upload as a Short</label>' +
-      '<p class="upload-note">Maximum video size: 100 MB. Your video stays private while it is reviewed.</p>' +
-      '<p id="video-upload-message" role="status"></p><div class="action-dialog-buttons"><button id="cancel-video-upload" type="button" class="library-action">Cancel</button><button id="submit-video-upload" type="submit" class="library-action primary">Upload video</button></div></form>';
+    dialog.innerHTML = '<form id="video-upload-form" class="action-dialog-form"><div class="upload-dialog-heading"><h3>Upload videos</h3><button id="close-video-upload" type="button" aria-label="Close">×</button></div>' +
+      '<div class="upload-drop-area"><div class="upload-arrow">⬆</div><p>Drag and drop video files to upload</p><label class="select-files-button">Select files<input name="videos" type="file" accept="video/mp4,video/webm,video/quicktime" multiple required></label><small>Choose 1 to 5 videos · MP4, WebM or MOV · Max 100 MB each</small></div>' +
+      '<p id="video-upload-message" role="status"></p><div class="action-dialog-buttons"><button id="cancel-video-upload" type="button" class="library-action">Close</button><button id="submit-video-upload" type="submit" class="library-action primary">Add to upload list</button></div></form>';
     document.body.appendChild(dialog);
     $("#close-video-upload").addEventListener("click", () => dialog.close());
     $("#cancel-video-upload").addEventListener("click", () => dialog.close());
     dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+    const picker=$("#video-upload-form").elements.videos;
+    picker.addEventListener("change",()=>{$("#video-upload-message").textContent=picker.files.length+" video(s) selected.";});
+    const area=dialog.querySelector(".upload-drop-area");
+    area.addEventListener("dragover",e=>{e.preventDefault();area.classList.add("dragging");});
+    area.addEventListener("dragleave",()=>area.classList.remove("dragging"));
+    area.addEventListener("drop",e=>{
+      e.preventDefault();area.classList.remove("dragging");
+      const dt=new DataTransfer();
+      Array.from(e.dataTransfer.files).filter(x=>x.type.startsWith("video/")).slice(0,5).forEach(x=>dt.items.add(x));
+      picker.files=dt.files;
+      $("#video-upload-message").textContent=picker.files.length+" video(s) selected.";
+    });
   }
-  $("#video-upload-message").textContent = "";
+  $("#video-upload-message").textContent="";
   $("#video-upload-form").reset();
   dialog.showModal();
 }
