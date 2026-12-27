@@ -871,19 +871,19 @@ function renderChannelCustomization(tab = "profile") {
     '<button type="button" data-link-remove="'+i+'" aria-label="Remove link">×</button></div>').join("");
   grid.classList.add("channel-view-grid");
   grid.innerHTML = '<section class="studio-customize">'+
-    '<header class="studio-topbar"><div class="studio-brand"><b>▶</b> MeoTube Studio</div><div class="studio-top-search">Search across your channel</div>'+
+    '<header class="studio-topbar"><div class="studio-brand"><b>▶</b> MeoTube Studio</div>'+
     '<div class="studio-top-actions"><button type="button" title="Help">?</button><button type="button" title="Notifications">♢</button><button type="button">Ask Studio</button><button type="button">＋ Create</button></div></header>'+
     '<aside class="studio-rail" aria-label="Studio navigation">'+
     '<button type="button" class="studio-rail-profile" title="Channel profile" data-studio-nav="profile"><span class="studio-rail-avatar">'+(ch.avatar_url?'<img src="'+safe(ch.avatar_url)+'" alt="">':'<span>'+safe((ch.channel_name||"M").slice(0,1).toUpperCase())+'</span>')+'</span><span class="studio-rail-profile-name">'+safe(ch.channel_name||"My channel")+'</span></button>'+
-    '<button type="button" title="Dashboard" aria-label="Dashboard" data-studio-nav="dashboard"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="11" width="7" height="10" rx="1.5"/><rect x="3" y="14" width="8" height="7" rx="1.5"/></svg></button>'+
-    '<button type="button" title="Content" aria-label="Content" data-studio-nav="content"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="8" rx="2"/><path d="m10 5 5 2-5 2z"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="m10 15.5 5 2-5 2z"/></svg></button>'+
-    '<button type="button" title="Analytics" aria-label="Analytics" data-studio-nav="analytics"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 17v-4m5 4V7m5 10v-7"/></svg></button>'+
-    '<button type="button" title="Community" aria-label="Community" data-studio-nav="community"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><circle cx="5" cy="10" r="2.2"/><circle cx="19" cy="10" r="2.2"/><path d="M6.5 20c.2-3.2 2.1-5 5.5-5s5.3 1.8 5.5 5M1.8 19c.1-2.5 1.2-3.8 3.7-4m16.7 4c-.1-2.5-1.2-3.8-3.7-4"/></svg></button>'+
-    '<button type="button" title="Comments" aria-label="Comments" data-studio-nav="comments"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/></svg></button>'+
-    '<button type="button" title="Research" aria-label="Research" data-studio-nav="research"><svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="15" height="13" rx="2"/><path d="m8 8 5 2.5L8 13zM16.5 15.5l4.5 4.5M18.5 12.5a3.5 3.5 0 1 0 0 .1"/></svg></button>'+
-    '<button type="button" title="Earn" aria-label="Earn" data-studio-nav="earn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5c-.7-.8-1.7-1.2-3-1.2-1.7 0-2.8.8-2.8 2s1 1.8 2.7 2.2 2.7 1 2.7 2.2-1.1 2-2.9 2c-1.2 0-2.3-.4-3.2-1.2M12 5.5v13"/></svg></button>'+
-    '<button type="button" title="Customization" aria-label="Customization" class="active" aria-current="page" data-studio-nav="customization"><svg viewBox="0 0 24 24"><path d="m15 4 5 5M13.5 5.5l5 5M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10z"/><path d="m5 3 .7 2.3L8 6l-2.3.7L5 9l-.7-2.3L2 6l2.3-.7zM19 15l.7 2.3L22 18l-2.3.7L19 21l-.7-2.3L16 18l2.3-.7z"/></svg></button>'+
-    '<button type="button" title="Audio library" aria-label="Audio library" data-studio-nav="audio"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M14 6v10.2a2.3 2.3 0 1 1-2-2.3V8l6-1.5v7.7a2.3 2.3 0 1 1-2-2.3V6z"/></svg></button>'+
+    '<button type="button" class="studio-nav-link" data-studio-nav="dashboard">Dashboard</button>'+
+    '<button type="button" class="studio-nav-link" data-studio-nav="content">Content</button>'+
+    '<button type="button" class="studio-nav-link" data-studio-nav="analytics">Analytics</button>'+
+    '<button type="button" class="studio-nav-link" data-studio-nav="community">Community</button>'+
+    '<button type="button" class="studio-nav-link" data-studio-nav="comments">Comments</button>'+
+    '<button type="button" class="studio-nav-link" data-studio-nav="research">Research</button>'+
+    '<button type="button" class="studio-nav-link" data-studio-nav="earn">Earn</button>'+
+    '<button type="button" class="studio-nav-link active" data-studio-nav="customization" aria-current="page">Customization</button>'+
+    '<button type="button" class="studio-nav-link" data-studio-nav="audio">Audio library</button>'+
     '</aside>'+
     '<div class="studio-main"><div class="studio-heading"><div><h1>Channel customization</h1><p>Customize how your channel looks to viewers.</p></div>'+
     '<div class="studio-heading-actions"><button type="button" data-studio-view>View channel</button><button type="button" data-studio-cancel>Cancel</button><button type="button" class="studio-publish" data-studio-publish>Publish</button></div></div>'+
@@ -914,6 +914,29 @@ function renderChannelCustomization(tab = "profile") {
     '<p class="studio-note">Your channel Home tab currently displays available videos, Shorts, playlists and posts automatically. More layout controls will be added here.</p></section></div>')+
     '</div></section>';
   grid.querySelectorAll("[data-studio-tab]").forEach(b=>b.addEventListener("click",()=>renderChannelCustomization(b.dataset.studioTab)));
+  grid.querySelectorAll("[data-studio-nav]").forEach(button=>button.addEventListener("click",()=>{
+    const key=button.dataset.studioNav;
+    if(key==="profile"){renderChannelPage("home");return;}
+    if(key==="customization"){renderChannelCustomization("profile");return;}
+    const ch=activeChannelData?.channel||{}, videos=activeChannelData?.videos||[], posts=activeChannelData?.posts||[];
+    const totalViews=videos.reduce((sum,v)=>sum+Number(v.views_count||0),0);
+    const content=grid.querySelector(".studio-main"); if(!content)return;
+    grid.querySelectorAll("[data-studio-nav]").forEach(item=>{item.classList.toggle("active",item.dataset.studioNav===key);if(item.dataset.studioNav===key)item.setAttribute("aria-current","page");else item.removeAttribute("aria-current");});
+    const sections={
+      dashboard:{title:"Dashboard",description:"An overview of your channel.",body:'<div class="studio-overview-grid"><article><strong>'+videos.length+'</strong><span>Videos</span></article><article><strong>'+Number(ch.subscriber_count||0).toLocaleString()+'</strong><span>Subscribers</span></article><article><strong>'+totalViews.toLocaleString()+'</strong><span>Views</span></article><article><strong>'+posts.length+'</strong><span>Community posts</span></article></div>'},
+      content:{title:"Content",description:"Videos published on this channel.",body:videos.length?'<div class="studio-nav-list">'+videos.map(v=>'<article><strong>'+safe(v.title||"Untitled video")+'</strong><small>'+Number(v.views_count||0).toLocaleString()+' views</small></article>').join("")+'</div>':'<p class="studio-note">No channel videos are available yet.</p>'},
+      analytics:{title:"Analytics",description:"A basic overview using available channel data.",body:'<div class="studio-overview-grid"><article><strong>'+videos.length+'</strong><span>Total videos</span></article><article><strong>'+totalViews.toLocaleString()+'</strong><span>Views on loaded videos</span></article><article><strong>'+Number(ch.subscriber_count||0).toLocaleString()+'</strong><span>Subscribers</span></article></div><p class="studio-note">Detailed charts and date-range reports are not connected yet.</p>'},
+      community:{title:"Community",description:"Recent posts from your channel.",body:posts.length?'<div class="studio-nav-list">'+posts.map(p=>'<article><strong>'+safe(p.content||"Community post")+'</strong><small>'+safe(p.created_at?new Date(p.created_at).toLocaleString():"")+'</small></article>').join("")+'</div>':'<p class="studio-note">No community posts are available yet.</p>'},
+      comments:{title:"Comments",description:"Manage conversations on your videos.",body:'<p class="studio-note">The comments management view is not connected yet.</p>'},
+      research:{title:"Research",description:"Explore ideas for your next video.",body:'<p class="studio-note">Channel research tools are not connected yet.</p>'},
+      earn:{title:"Earn",description:"Review channel monetization options.",body:'<p class="studio-note">Channel monetization tools are not connected yet.</p>'},
+      audio:{title:"Audio library",description:"Find music and sound effects for your videos.",body:'<p class="studio-note">The audio library is not connected yet.</p>'}
+    };
+    const section=sections[key]||sections.dashboard;
+    content.innerHTML='<div class="studio-heading"><div><h1>'+section.title+'</h1><p>'+section.description+'</p></div><div class="studio-heading-actions"><button type="button" data-studio-return>Channel customization</button><button type="button" data-studio-view>View channel</button></div></div>'+section.body;
+    content.querySelector("[data-studio-return]")?.addEventListener("click",()=>renderChannelCustomization("profile"));
+    content.querySelector("[data-studio-view]")?.addEventListener("click",()=>renderChannelPage("home"));
+  }));
   grid.querySelector("#studio-description")?.addEventListener("input",e=>{grid.querySelector("#studio-description-count").textContent=e.target.value.length;s.description=e.target.value;});
   grid.querySelector("#studio-watermark-time")?.addEventListener("change",e=>{grid.querySelector("#studio-watermark-start-wrap").hidden=e.target.value!=="custom_start_time";});
   grid.querySelectorAll("[data-link-title]").forEach(e=>e.addEventListener("input",()=>{const i=Number(e.dataset.linkTitle);s.links[i].title=e.value;}));
