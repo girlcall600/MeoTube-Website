@@ -64,6 +64,7 @@ async function loadHistory() {
   const ordered = ids.map((id) => byId.get(id)).filter(Boolean);
   loadedVideos = ordered;
   renderVideos(ordered);
+  grid.insertAdjacentHTML("afterbegin", '<div class="library-actions"><button id="clear-history" class="library-action" type="button">Clear history</button></div>');
 }
 async function loadWatchLater() {
   if (!currentSession) { showEmpty("Sign in to view Watch later", "Your saved videos are connected to your MeoTube account."); openSignIn(); return; }
@@ -346,6 +347,7 @@ async function loadChannels() {
 
 function setView(next) {
   view = next;
+  if (next === "shorts") category = "All";
   document.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("active", b.dataset.view === next));
   channelSection.hidden = true;
   if (shortsShelf) shortsShelf.hidden = next !== "home" || category !== "All";
