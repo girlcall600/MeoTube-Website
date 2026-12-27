@@ -6,14 +6,23 @@ const grid = $("#video-grid");
 const status = $("#connection-status");
 const title = $("#section-title");
 const channelSection = $("#channel-section");
+const BASE_URL = import.meta.env.BASE_URL || "/";
+const WATCH_PARAM = "watch";
 let view = "home";
 let category = "All";
 let loadedVideos = [];
+let activeHls = null;
 
 function safe(value = "") {
   return String(value).replace(/[&<>"']/g, (c) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[c]));
+}
+
+function watchUrl(videoId) {
+  const url = new URL(BASE_URL, window.location.origin);
+  url.searchParams.set(WATCH_PARAM, videoId);
+  return url.pathname + url.search;
 }
 
 function renderVideos(rows) {
@@ -26,7 +35,7 @@ function renderVideos(rows) {
     const image = v.thumbnail_url
       ? '<img src="' + safe(v.thumbnail_url) + '" alt="" loading="lazy">'
       : '<span class="placeholder">M</span>';
-    const href = "/watch/" + encodeURIComponent(v.id);
+    const href = watchUrl(v.id);
     return '<article class="video-card"><a class="thumbnail" href="' + href + '">' + image + '</a><div class="video-info"><span class="avatar">' + safe((channel?.channel_name || "M").slice(0, 1).toUpperCase()) + '</span><div><a class="video-title" href="' + href + '">' + safe(v.title || "Untitled video") + '</a><p>' + safe(channel?.channel_name || "MeoTube creator") + '</p><small>' + Number(v.views_count || 0).toLocaleString() + ' views</small></div></div></article>';
   }).join("");
 }
@@ -87,12 +96,112 @@ function setView(next) {
   } else loadVideos();
 }
 
-document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    if (window.Hls) return resolve(window.Hls);
+    const existing = document.querySelector('script[data-meotube-hls]');
+    if (existing) {
+      existing.addEventListener("load", () => resolve(window.Hls), { once: true });
+      existing.addEventListener("error", reject, { once: true });
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = src;
+    script.async = true;
+    script.dataset.meotubeHls = "true";
+    script.onload = () => window.Hls ? resolve(window.Hls) : reject(new Error("HLS player library did not load"));
+    script.onerror = () => reject(new Error("Could not load HLS playback support"));
+    document.head.appendChild(script);
+  });
+}
+
+function showWatchError(message) {
+  const messageBox = $("#watch-message");
+  if (messageBox) {
+    messageBox.textContent = message;
+    messageBox.hidden = false;
+  }
+}
+
+async function loadWatch(videoId) {
+  view = "watch";
+  document.querySelector(".welcome")?.setAttribute("hidden", "");
+  document.querySelector(".category-row")?.setAttribute("hidden", "");
+  channelSection.hidden = true;
+  title.textContent = "Watch";
+  status.textContent = "Preparing secure playback…";
+  grid.style.display = "block";
+  grid.innerHTML = '<section style="max-width:960px;margin:0 auto"><a href="' + BASE_URL + '" style="display:inline-block;color:#ffd600;margin:4px 0 16px;text-decoration:none">← Back to videos</a><div style="width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden"><video id="meotube-player" controls playsinline preload="metadata" style="width:100%;height:100%;display:block;background:#000"></video></div><h2 id="watch-title" style="margin:18px 0 8px;font-size:21px">Loading video…</h2><p id="watch-description" style="color:#aaa;white-space:pre-wrap;line-height:1.6"></p><div id="watch-message" class="empty" hidden></div></section>';
+  if (!supabase || !isSupabaseConfigured) {
+    status.textContent = "Setup needed";
+    showWatchError("MeoTube connection is not configured.");
+    return;
+  }
+
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const headers = { apikey: supabase.supabaseKey, Accept: "application/json" };
+    if (sessionData?.session?.access_token) {
+      headers.Authorization = "Bearer " + sessionData.session.access_token;
+    }
+    const endpoint = supabase.supabaseUrl.replace(/\/$/, "") +
+      "/functions/v1/video-access?id=" + encodeURIComponent(videoId) + "&format=json";
+    const response = await fetch(endpoint, { method: "GET", headers, cache: "no-store" });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.signed_url) {
+      throw new Error(data.error || ("Secure video access failed (" + response.status + ")"));
+    }
+
+    $("#watch-title").textContent = data.video?.title || "MeoTube video";
+    $("#watch-description").textContent = data.video?.description || "";
+    const player = $("#meotube-player");
+    const mediaUrl = data.signed_url;
+    const isHls = data.playback_format === "hls" || /\.m3u8($|\?)/i.test(mediaUrl);
+
+    if (isHls && player.canPlayType("application/vnd.apple.mpegurl")) {
+      player.src = mediaUrl;
+    } else if (isHls) {
+      const Hls = await loadScript("https://cdn.jsdelivr.net/npm/hls.js@1.6.15/dist/hls.min.js");
+      if (!Hls.isSupported()) throw new Error("This browser does not support HLS playback.");
+      if (activeHls) activeHls.destroy();
+      activeHls = new Hls({ enableWorker: true, lowLatencyMode: true });
+      activeHls.loadSource(mediaUrl);
+      activeHls.attachMedia(player);
+      activeHls.on(Hls.Events.ERROR, (_event, info) => {
+        if (info.fatal) showWatchError("Video playback failed. Please reload and try again.");
+      });
+    } else {
+      player.src = mediaUrl;
+    }
+
+    player.addEventListener("error", () => {
+      showWatchError("The video could not be played in this browser. Please try again later.");
+    }, { once: true });
+    status.textContent = "Secure video ready";
+    player.play().catch(() => {});
+  } catch (error) {
+    console.error("MeoTube secure playback:", error);
+    status.textContent = "Playback unavailable";
+    showWatchError(error.message || "Unable to load this video.");
+  }
+}
+
+document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => {
+  const url = new URL(BASE_URL, window.location.origin);
+  history.pushState({}, "", url.pathname);
+  if (activeHls) { activeHls.destroy(); activeHls = null; }
+  document.querySelector(".welcome")?.removeAttribute("hidden");
+  document.querySelector(".category-row")?.removeAttribute("hidden");
+  grid.style.display = "";
+  setView(b.dataset.view);
+}));
+
 document.querySelectorAll("[data-category]").forEach((b) => b.addEventListener("click", () => {
   category = b.dataset.category;
   document.querySelectorAll("[data-category]").forEach((chip) => chip.classList.toggle("selected", chip === b));
   loadVideos();
 }));
+
 $("#search-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const term = $("#search-input").value.trim().toLowerCase();
@@ -103,13 +212,23 @@ $("#search-form").addEventListener("submit", (event) => {
     (v.description || "").toLowerCase().includes(term)
   ));
 });
+
 $("#sign-in-button").addEventListener("click", () => {
   alert("Shared MeoTube sign-in will be connected after the existing authentication flow is verified.");
 });
 
-if (location.pathname.startsWith("/watch/")) {
-  title.textContent = "Watch";
-  grid.innerHTML = '<div class="empty"><strong>Watch page is being prepared</strong><span>Playback will use MeoTube’s existing secure video-access and watch-link flow.</span></div>';
-} else {
-  loadVideos();
-}
+window.addEventListener("popstate", () => {
+  if (activeHls) { activeHls.destroy(); activeHls = null; }
+  const videoId = new URLSearchParams(location.search).get(WATCH_PARAM);
+  if (videoId) loadWatch(videoId);
+  else {
+    document.querySelector(".welcome")?.removeAttribute("hidden");
+    document.querySelector(".category-row")?.removeAttribute("hidden");
+    grid.style.display = "";
+    setView("home");
+  }
+});
+
+const initialVideoId = new URLSearchParams(location.search).get(WATCH_PARAM);
+if (initialVideoId) loadWatch(initialVideoId);
+else loadVideos();
