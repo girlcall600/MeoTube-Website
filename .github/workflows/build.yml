@@ -32,6 +32,9 @@ jobs:
         run: npm install
 
       - name: Build website for GitHub Pages
+        env:
+          VITE_SUPABASE_URL: https://gyhlyogsyrobetjydpyf.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: npm run build -- --base=/MeoTube-Website/
 
       - name: Upload website artifact
