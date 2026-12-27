@@ -836,6 +836,93 @@ function channelCustomizationUrl() {
   const handle = activeChannelData?.channel?.handle || "";
   return handle ? buildRouteUrl({ channel: handle }) : buildRouteUrl({ page: "home" });
 }
+
+async function renderStudioComments(content, videos) {
+  if (!videos.length) { content.insertAdjacentHTML("beforeend",'<p class="studio-note">Publish a video first to see its comments here.</p>'); return; }
+  const videoIds=videos.map(v=>v.id);
+  const result=await supabase.from("comments")
+    .select("id,video_id,user_id,content,created_at,like_count,is_pinned,videos(title)")
+    .in("video_id",videoIds).order("created_at",{ascending:false}).limit(150);
+  if(result.error){content.insertAdjacentHTML("beforeend",'<p class="studio-note">Comments could not be loaded: '+safe(result.error.message)+'</p>');return;}
+  const comments=result.data||[];
+  const list=document.createElement("div"); list.className="studio-nav-list";
+  const toolbar=document.createElement("div"); toolbar.className="studio-toolbar";
+  toolbar.innerHTML='<input type="search" placeholder="Search comments" aria-label="Search comments" data-comments-search><select aria-label="Filter by video" data-comments-video><option value="">All videos</option>'+videos.map(v=>'<option value="'+safe(v.id)+'">'+safe(v.title||"Untitled video")+'</option>').join("")+'</select>';
+  content.append(toolbar,list);
+  const render=()=>{
+    const term=(toolbar.querySelector("[data-comments-search]")?.value||"").trim().toLowerCase();
+    const videoId=toolbar.querySelector("[data-comments-video]")?.value||"";
+    const rows=comments.filter(c=>(!videoId||c.video_id===videoId)&&(!term||(c.content||"").toLowerCase().includes(term)));
+    list.innerHTML=rows.length?rows.map(c=>{
+      const video=Array.isArray(c.videos)?c.videos[0]:c.videos;
+      const own=currentSession?.user?.id===c.user_id;
+      return '<article class="studio-comment-card"><div class="studio-comment-meta"><strong>'+safe(video?.title||"Channel video")+'</strong><small>'+safe(channelTimeLabel(c.created_at))+' · '+Number(c.like_count||0)+' likes</small></div><p>'+safe(c.content||"")+'</p><div class="studio-comment-actions"><a href="'+safe(watchUrl(c.video_id))+'">Open video</a>'+(own?'<button type="button" data-comment-edit="'+safe(c.id)+'">Edit my comment</button><button type="button" data-comment-delete="'+safe(c.id)+'">Delete my comment</button>':'')+'</div></article>';
+    }).join(""):'<p class="studio-note">No comments match this filter.</p>';
+    list.querySelectorAll("[data-comment-edit]").forEach(button=>button.addEventListener("click",async()=>{
+      const item=comments.find(c=>c.id===button.dataset.commentEdit); if(!item)return;
+      const value=prompt("Edit your comment",item.content||""); if(value===null)return;
+      const next=value.trim(); if(!next){alert("Comment cannot be empty.");return;}
+      const saved=await supabase.from("comments").update({content:next,updated_at:new Date().toISOString()}).eq("id",item.id).eq("user_id",currentSession.user.id);
+      if(saved.error){alert("Could not update comment: "+saved.error.message);return;}
+      item.content=next;render();
+    }));
+    list.querySelectorAll("[data-comment-delete]").forEach(button=>button.addEventListener("click",async()=>{
+      const item=comments.find(c=>c.id===button.dataset.commentDelete); if(!item||!confirm("Delete your comment?"))return;
+      const removed=await supabase.from("comments").delete().eq("id",item.id).eq("user_id",currentSession.user.id);
+      if(removed.error){alert("Could not delete comment: "+removed.error.message);return;}
+      const index=comments.findIndex(c=>c.id===item.id);if(index>=0)comments.splice(index,1);render();
+    }));
+  };
+  toolbar.querySelector("[data-comments-search]")?.addEventListener("input",render);
+  toolbar.querySelector("[data-comments-video]")?.addEventListener("change",render);
+  render();
+}
+async function renderStudioResearch(content) {
+  content.insertAdjacentHTML("beforeend",'<form class="studio-toolbar" data-research-form><input type="search" name="term" placeholder="Search video topics and titles" aria-label="Search video topics and titles"><button type="submit">Search</button></form><div class="studio-nav-list" data-research-results><p class="studio-note">Loading popular public videos…</p></div>');
+  const form=content.querySelector("[data-research-form]"), results=content.querySelector("[data-research-results]");
+  const load=async(term="")=>{
+    results.innerHTML='<p class="studio-note">Searching MeoTube…</p>';
+    let query=supabase.from("videos").select("id,title,thumbnail_url,views_count,created_at")
+      .eq("status","approved").eq("visibility","public");
+    if(term)query=query.ilike("title","%"+term.replace(/[%_]/g,"")+"%");
+    const response=await query.order("views_count",{ascending:false}).limit(15);
+    if(response.error){results.innerHTML='<p class="studio-note">Research results are unavailable: '+safe(response.error.message)+'</p>';return;}
+    const rows=response.data||[];
+    results.innerHTML=rows.length?rows.map(v=>'<article class="studio-research-card">'+(v.thumbnail_url?'<img src="'+safe(v.thumbnail_url)+'" alt="" loading="lazy">':'')+'<div><strong>'+safe(v.title||"Untitled video")+'</strong><small>'+Number(v.views_count||0).toLocaleString()+' views · '+safe(channelTimeLabel(v.created_at))+'</small><a href="'+safe(watchUrl(v.id))+'">Watch video</a></div></article>').join(""):'<p class="studio-note">No matching public videos were found.</p>';
+  };
+  form.addEventListener("submit",event=>{event.preventDefault();load(form.elements.term.value.trim());});
+  await load();
+}
+async function renderStudioAudio(content) {
+  content.insertAdjacentHTML("beforeend",'<div class="studio-toolbar"><input type="search" placeholder="Search tracks" aria-label="Search tracks" data-audio-search><select aria-label="Filter music category" data-audio-category><option value="">All categories</option></select></div><div class="studio-nav-list" data-audio-results><p class="studio-note">Loading audio library…</p></div>');
+  const results=content.querySelector("[data-audio-results]");
+  const response=await supabase.from("music_tracks")
+    .select("id,title,artist,album,description,audio_url,cover_url,category,duration_seconds,play_count")
+    .eq("status","approved").eq("moderation_status","approved").eq("visibility","public")
+    .in("copyright_status",["pending","cleared","claimed"])
+    .order("created_at",{ascending:false}).limit(100);
+  if(response.error){results.innerHTML='<p class="studio-note">Audio library could not be loaded: '+safe(response.error.message)+'</p>';return;}
+  const tracks=response.data||[], categories=[...new Set(tracks.map(t=>t.category).filter(Boolean))];
+  const select=content.querySelector("[data-audio-category]");
+  select.innerHTML+ = categories.map(c=>'<option value="'+safe(c)+'">'+safe(c)+'</option>').join("");
+  const render=()=>{
+    const term=(content.querySelector("[data-audio-search]")?.value||"").toLowerCase();
+    const category=select.value;
+    const rows=tracks.filter(t=>(!category||t.category===category)&&(!term||[t.title,t.artist,t.album,t.category].some(v=>(v||"").toLowerCase().includes(term))));
+    results.innerHTML=rows.length?rows.map(t=>{
+      const url=/^https?:\/\//i.test(t.audio_url||"")?t.audio_url:"";
+      return '<article class="studio-audio-card">'+(t.cover_url?'<img src="'+safe(t.cover_url)+'" alt="" loading="lazy">':'<div class="studio-audio-cover">♫</div>')+'<div class="studio-audio-info"><strong>'+safe(t.title||"Untitled track")+'</strong><small>'+safe(t.artist||"Unknown artist")+' · '+safe(t.category||"Music")+'</small>'+(url?'<audio controls preload="none" src="'+safe(url)+'"></audio>':'<small>Audio URL unavailable</small>')+'</div></article>';
+    }).join(""):'<p class="studio-note">No tracks match your search.</p>';
+  };
+  content.querySelector("[data-audio-search]")?.addEventListener("input",render);
+  select.addEventListener("change",render);
+  render();
+}
+function renderStudioEarn(content, channel, videos) {
+  const views=videos.reduce((sum,v)=>sum+Number(v.views_count||0),0);
+  content.insertAdjacentHTML("beforeend",'<div class="studio-overview-grid"><article><strong>'+videos.length+'</strong><span>Channel videos</span></article><article><strong>'+views.toLocaleString()+'</strong><span>Views on loaded videos</span></article><article><strong>'+Number(channel.subscriber_count||0).toLocaleString()+'</strong><span>Subscribers</span></article></div><section class="studio-block"><h2>Creator monetization</h2><p>Creator earnings and payout enrollment are not currently connected to this channel in MeoTube. No estimated revenue or payout balance is available, so this page will not display invented earnings.</p><p class="studio-note">Your channel activity statistics above are read from the current video and channel records. Monetization activation requires a supported creator program and payout workflow to be configured.</p></section>');
+}
+
 function renderChannelCustomization(tab = "profile") {
   if (!activeChannelData || !currentSession?.user?.id ||
       activeChannelData.channel.user_id !== currentSession.user.id) {
@@ -927,15 +1014,19 @@ function renderChannelCustomization(tab = "profile") {
       content:{title:"Content",description:"Videos published on this channel.",body:videos.length?'<div class="studio-nav-list">'+videos.map(v=>'<article><strong>'+safe(v.title||"Untitled video")+'</strong><small>'+Number(v.views_count||0).toLocaleString()+' views</small></article>').join("")+'</div>':'<p class="studio-note">No channel videos are available yet.</p>'},
       analytics:{title:"Analytics",description:"A basic overview using available channel data.",body:'<div class="studio-overview-grid"><article><strong>'+videos.length+'</strong><span>Total videos</span></article><article><strong>'+totalViews.toLocaleString()+'</strong><span>Views on loaded videos</span></article><article><strong>'+Number(ch.subscriber_count||0).toLocaleString()+'</strong><span>Subscribers</span></article></div><p class="studio-note">Detailed charts and date-range reports are not connected yet.</p>'},
       community:{title:"Community",description:"Recent posts from your channel.",body:posts.length?'<div class="studio-nav-list">'+posts.map(p=>'<article><strong>'+safe(p.content||"Community post")+'</strong><small>'+safe(p.created_at?new Date(p.created_at).toLocaleString():"")+'</small></article>').join("")+'</div>':'<p class="studio-note">No community posts are available yet.</p>'},
-      comments:{title:"Comments",description:"Manage conversations on your videos.",body:'<p class="studio-note">The comments management view is not connected yet.</p>'},
-      research:{title:"Research",description:"Explore ideas for your next video.",body:'<p class="studio-note">Channel research tools are not connected yet.</p>'},
-      earn:{title:"Earn",description:"Review channel monetization options.",body:'<p class="studio-note">Channel monetization tools are not connected yet.</p>'},
-      audio:{title:"Audio library",description:"Find music and sound effects for your videos.",body:'<p class="studio-note">The audio library is not connected yet.</p>'}
+      comments:{title:"Comments",description:"Read and manage your own comments on channel videos.",body:""},
+      research:{title:"Research",description:"Explore popular public videos and search topics on MeoTube.",body:""},
+      earn:{title:"Earn",description:"Review channel activity and creator monetization availability.",body:""},
+      audio:{title:"Audio library",description:"Browse and preview approved public audio tracks.",body:""}
     };
     const section=sections[key]||sections.dashboard;
     content.innerHTML='<div class="studio-heading"><div><h1>'+section.title+'</h1><p>'+section.description+'</p></div><div class="studio-heading-actions"><button type="button" data-studio-return>Channel customization</button><button type="button" data-studio-view>View channel</button></div></div>'+section.body;
     content.querySelector("[data-studio-return]")?.addEventListener("click",()=>renderChannelCustomization("profile"));
     content.querySelector("[data-studio-view]")?.addEventListener("click",()=>renderChannelPage("home"));
+    if(key==="comments")renderStudioComments(content,videos);
+    else if(key==="research")renderStudioResearch(content);
+    else if(key==="audio")renderStudioAudio(content);
+    else if(key==="earn")renderStudioEarn(content,ch,videos);
   }));
   grid.querySelector("#studio-description")?.addEventListener("input",e=>{grid.querySelector("#studio-description-count").textContent=e.target.value.length;s.description=e.target.value;});
   grid.querySelector("#studio-watermark-time")?.addEventListener("change",e=>{grid.querySelector("#studio-watermark-start-wrap").hidden=e.target.value!=="custom_start_time";});
