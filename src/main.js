@@ -6,6 +6,8 @@ const grid = $("#video-grid");
 const status = $("#connection-status");
 const title = $("#section-title");
 const channelSection = $("#channel-section");
+const shortsShelf = $("#shorts-shelf");
+const shortsGrid = $("#shorts-grid");
 const BASE_URL = import.meta.env.BASE_URL || "/";
 const WATCH_PARAM = "watch";
 let view = "home";
@@ -126,6 +128,36 @@ function renderVideos(rows) {
   }).join("");
 }
 
+
+function renderShorts(rows) {
+  if (!shortsShelf || !shortsGrid) return;
+  if (!rows.length) { shortsShelf.hidden = true; return; }
+  shortsShelf.hidden = false;
+  shortsGrid.innerHTML = rows.map((v) => {
+    const href = watchUrl(v.id);
+    const image = v.thumbnail_url ? '<img src="' + safe(v.thumbnail_url) + '" alt="" loading="lazy">' : '<span class="placeholder">M</span>';
+    return '<article class="short-card"><a class="short-thumb" href="' + href + '">' + image + '</a><a class="short-title" href="' + href + '">' + safe(v.title || "Untitled Short") + '</a><p class="short-meta">' + Number(v.views_count || 0).toLocaleString() + ' views</p></article>';
+  }).join("");
+}
+
+async function loadShortsShelf() {
+  if (!supabase || view !== "home" || category !== "All") {
+    if (shortsShelf) shortsShelf.hidden = true;
+    return;
+  }
+  const result = await supabase.from("videos")
+    .select("id,title,thumbnail_url,views_count,is_short")
+    .eq("is_short", true)
+    .order("created_at", { ascending: false })
+    .limit(6);
+  if (result.error) {
+    console.warn("MeoTube Shorts shelf:", result.error);
+    shortsShelf.hidden = true;
+    return;
+  }
+  renderShorts(result.data || []);
+}
+
 async function loadVideos() {
   if (!isSupabaseConfigured) {
     status.textContent = "Setup needed";
@@ -149,6 +181,8 @@ async function loadVideos() {
   loadedVideos = result.data || [];
   status.textContent = "Connected";
   renderVideos(loadedVideos);
+  if (view === "home") loadShortsShelf();
+  else if (shortsShelf) shortsShelf.hidden = true;
 }
 
 async function loadChannels() {
@@ -175,6 +209,7 @@ function setView(next) {
   view = next;
   document.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("active", b.dataset.view === next));
   channelSection.hidden = next !== "channels";
+  if (shortsShelf) shortsShelf.hidden = next !== "home" || category !== "All";
   title.textContent = ({ shorts: "Shorts", channels: "Popular channels", subscriptions: "Subscriptions", saved: "Saved videos" })[next] || "Recommended videos";
   if (next === "channels") loadChannels();
   else if (next === "subscriptions" || next === "saved") {
@@ -217,6 +252,7 @@ function showWatchError(message) {
 
 async function loadWatch(videoId) {
   view = "watch";
+  if (shortsShelf) shortsShelf.hidden = true;
   document.querySelector(".welcome")?.setAttribute("hidden", "");
   document.querySelector(".category-row")?.setAttribute("hidden", "");
   channelSection.hidden = true;
@@ -276,8 +312,11 @@ document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("clic
   setView(b.dataset.view);
 }));
 
+$("#menu-toggle")?.addEventListener("click", () => $("#sidebar")?.classList.toggle("open"));
+
 document.querySelectorAll("[data-category]").forEach((b) => b.addEventListener("click", () => {
   category = b.dataset.category;
+  if (shortsShelf) shortsShelf.hidden = category !== "All" || view !== "home";
   document.querySelectorAll("[data-category]").forEach((chip) => chip.classList.toggle("selected", chip === b));
   loadVideos();
 }));
@@ -287,6 +326,7 @@ $("#search-form").addEventListener("submit", (event) => {
   const term = $("#search-input").value.trim().toLowerCase();
   if (!term) return;
   title.textContent = "Search results";
+  if (shortsShelf) shortsShelf.hidden = true;
   renderVideos(loadedVideos.filter((v) =>
     (v.title || "").toLowerCase().includes(term) ||
     (v.description || "").toLowerCase().includes(term)
