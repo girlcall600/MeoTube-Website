@@ -837,6 +837,26 @@ function channelCustomizationUrl() {
   return handle ? buildRouteUrl({ channel: handle }) : buildRouteUrl({ page: "home" });
 }
 
+async function renderStudioDashboard(content, channel, videos) {
+ const shorts=videos.filter(v=>v.is_short), latest=shorts[0]||videos[0]||null;
+ const totalViews=videos.reduce((n,v)=>n+Number(v.views_count||0),0), ids=videos.map(v=>v.id);
+ let comments=[];
+ if(ids.length){const r=await supabase.from("comments").select("id,video_id,user_id,content,created_at,videos(title)").in("video_id",ids).order("created_at",{ascending:false}).limit(5);if(!r.error)comments=r.data||[];}
+ const thumb=v=>v?.thumbnail_url?'<img src="'+safe(v.thumbnail_url)+'" alt="" loading="lazy">':'<span class="studio-dash-thumb-placeholder">▶</span>';
+ const link=v=>v?'<a href="'+safe(watchUrl(v.id))+'">'+safe(v.title||"Untitled video")+'</a>':'No published videos yet';
+ const card=(title,body)=>'<article class="studio-dash-card"><h2>'+title+'</h2>'+body+'</article>';
+ const short=card("Latest Short performance",'<div class="studio-dash-feature">'+(latest?thumb(latest):thumb(null))+'<div><strong>'+link(latest)+'</strong><small>'+(latest?safe(channelTimeLabel(latest.created_at)):"Upload a Short to see performance")+'</small></div></div><div class="studio-dash-metrics"><div><strong>'+Number(latest?.views_count||0).toLocaleString()+'</strong><span>Views</span></div><div><strong>—</strong><span>Average percentage viewed</span></div><div><strong>—</strong><span>Likes</span></div></div><p class="studio-note">Retention and like metrics are not available in connected data.</p><button type="button" data-dash-go="content">Catch me up on this video</button>');
+ const notice=card("Important notifications",'<p class="studio-note">No creator account alerts are connected yet.</p><button type="button" data-dash-go="settings">Review settings</button>');
+ const news=card("News",'<div class="studio-dash-news-art"><span>MEOTUBE</span><strong>Creator updates</strong></div><p class="studio-note">Official creator news will appear here when published.</p><button type="button" data-dash-go="research">Check it out</button>');
+ const commentRows=comments.length?comments.map(c=>{const v=videos.find(x=>x.id===c.video_id);return '<div class="studio-dash-comment"><div><strong>'+safe(c.user_id===currentSession?.user?.id?"You":"Viewer")+'</strong><small>'+safe(channelTimeLabel(c.created_at))+'</small><p>'+safe(c.content||"")+'</p></div>'+(v?.thumbnail_url?'<img src="'+safe(v.thumbnail_url)+'" alt="">':'')+'</div>';}).join(""):'<p class="studio-note">No recent comments found.</p>';
+ const comment=card("Comments",commentRows+'<button type="button" data-dash-go="comments">View more</button>');
+ const published=videos.slice(0,4).map(v=>'<div class="studio-dash-video">'+thumb(v)+'<div><strong>'+link(v)+'</strong><small>'+Number(v.views_count||0).toLocaleString()+' views · '+safe(channelTimeLabel(v.created_at))+'</small></div></div>').join("");
+ const videosCard=card("Published videos",(published||'<p class="studio-note">No published videos yet.</p>')+'<button type="button" data-dash-go="content">Go to videos</button>');
+ const analytics=card("Channel analytics",'<div class="studio-dash-subscriber"><span>Current subscribers</span><strong>'+Number(channel.subscriber_count||0).toLocaleString()+'</strong></div><div class="studio-dash-metrics"><div><strong>'+totalViews.toLocaleString()+'</strong><span>Views on loaded videos</span></div><div><strong>'+videos.length+'</strong><span>Published videos loaded</span></div></div><p class="studio-note">28-day watch time and live subscriber history are not connected.</p><button type="button" data-dash-go="analytics">Go to channel insights</button>');
+ const subscribers=card("Recent subscribers",'<div class="studio-dash-subscriber"><span>Lifetime subscribers</span><strong>'+Number(channel.subscriber_count||0).toLocaleString()+'</strong></div><p class="studio-note">Individual subscriber profiles are not available in connected channel data.</p><button type="button" data-dash-go="analytics">See all</button>');
+ content.querySelector(".studio-heading")?.insertAdjacentHTML("afterend",'<div class="studio-dashboard-grid">'+short+notice+news+comment+videosCard+analytics+subscribers+'</div>');
+ content.querySelectorAll("[data-dash-go]").forEach(b=>b.addEventListener("click",()=>content.closest(".channel-view-grid")?.querySelector('[data-studio-nav="'+b.dataset.dashGo+'"]')?.click()));
+}
 async function renderStudioComments(content, videos) {
   if (!videos.length) { content.insertAdjacentHTML("beforeend",'<p class="studio-note">Publish a video first to see its comments here.</p>'); return; }
   const videoIds=videos.map(v=>v.id);
@@ -1025,7 +1045,8 @@ function renderChannelCustomization(tab = "profile") {
     content.innerHTML='<div class="studio-heading"><div><h1>'+section.title+'</h1><p>'+section.description+'</p></div><div class="studio-heading-actions"><button type="button" data-studio-return>Channel customization</button><button type="button" data-studio-view>View channel</button></div></div>'+section.body;
     content.querySelector("[data-studio-return]")?.addEventListener("click",()=>renderChannelCustomization("profile"));
     content.querySelector("[data-studio-view]")?.addEventListener("click",()=>renderChannelPage("home"));
-    if(key==="comments")renderStudioComments(content,videos);
+    if(key==="dashboard")renderStudioDashboard(content,ch,videos);
+    else if(key==="comments")renderStudioComments(content,videos);
     else if(key==="research")renderStudioResearch(content);
     else if(key==="audio")renderStudioAudio(content);
     else if(key==="earn")renderStudioEarn(content,ch,videos);
