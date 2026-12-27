@@ -636,7 +636,7 @@ function openUploadDetails(index) {
       '<label>Hashtags<input name="hashtags" maxlength="500" placeholder="#MeoTube #Video"></label>' +
       '<label>Tags<input name="tags" maxlength="1000" placeholder="gaming, music, tutorial"></label>' +
       '<label>Category<select name="category"><option>General</option><option>Music</option><option>Islamic</option><option>Gaming</option><option>Live</option><option>Movies</option><option>Dramas</option><option>Live TV</option></select></label>' +
-      '<label>Visibility<select name="visibility"><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private">Private</option></select></label>' +
+      '<label>Visibility<select name="visibility"><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private">Private</option><option value="draft">Draft</option></select></label>' +
       '<label>Audience<select name="made_for_kids"><option value="false">No, it’s not made for kids</option><option value="true">Yes, it’s made for kids</option></select></label>' +
       '<label>Thumbnail (optional)<input name="thumbnail" type="file" accept="image/jpeg,image/png,image/webp"></label>' +
       '<label class="upload-checkbox"><input name="is_short" type="checkbox"> Upload as a Short</label>' +
