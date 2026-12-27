@@ -51,6 +51,7 @@ function toggleDrawer() {
   $("#menu-toggle")?.setAttribute("aria-expanded", String(opening));
 }
 async function loadHistory() {
+  saveRoute({ page: "history" });
   const ids = readHistory().map((item) => item.id).filter(Boolean);
   if (!ids.length) { showEmpty("Your watch history is empty", "Videos you open on this browser will appear here."); return; }
   const result = await supabase.from("videos")
@@ -64,6 +65,7 @@ async function loadHistory() {
   grid.insertAdjacentHTML("afterbegin", '<div class="library-actions"><button id="clear-history" class="library-action" type="button">Clear history</button></div>');
 }
 async function loadWatchLater() {
+  saveRoute({ page: "watch-later" });
   if (!currentSession) { showEmpty("Sign in to view Watch later", "Your saved videos are connected to your MeoTube account."); openSignIn(); return; }
   const result = await supabase.from("saved_videos")
     .select("video_id,created_at,videos(id,title,description,thumbnail_url,created_at,views_count,is_short,channel_id,channels(channel_name,handle,avatar_url))")
@@ -111,6 +113,7 @@ async function loadOwnVideos() {
 }
 
 async function loadLikedVideos() {
+  saveRoute({ page: "liked-videos" });
   if (!currentSession) { showEmpty("Sign in to view liked videos"); return; }
   const reactions=await supabase.from("video_reactions")
     .select("video_id,created_at").eq("user_id",currentSession.user.id)
@@ -345,6 +348,7 @@ async function loadPlaylists() {
     if (id === "liked-videos") { title.textContent = "Liked videos"; await loadLikedVideos(); return; }
     const selected = cards.find((card) => card.id === id);
     if (!selected) return;
+    saveRoute({ page: "playlist", playlist: id });
     title.textContent = selected.title;
     const videos = selected.videos || [];
     if (!videos.length) { showEmpty("This playlist is empty", "Add videos to this playlist to see them here."); return; }
@@ -355,6 +359,8 @@ async function loadPlaylists() {
     const button = event.target.closest("[data-playlist-open]");
     if (button) openPlaylist(button.dataset.playlistOpen);
   });
+  const requestedPlaylist = currentRouteParams().get("playlist");
+  if (requestedPlaylist) await openPlaylist(requestedPlaylist);
 }
 async function saveVideo(videoId, button) {
   if (!currentSession) { openSignIn(); return; }
@@ -1429,8 +1435,8 @@ async function loadChannelByHandle(handle, tab = "home", studioTab = "") {
   } else renderChannelPage(tab);
 }
 
-function setView(next) {
-  saveRoute({ page: next });
+function setView(next, options = {}) {
+  if (!options.skipRoute) saveRoute({ page: next });
   document.body.classList.remove("studio-mode");
   view = next;
   grid.classList.remove("channel-view-grid");
@@ -1507,6 +1513,7 @@ async function attachChannelVideoWatermark(player, videoData) {
 }
 
 async function loadWatch(videoId) {
+  saveRoute({ [WATCH_PARAM]: videoId });
   view = "watch";
   recordHistory(videoId);
   closeDrawer();
@@ -1881,6 +1888,7 @@ document.addEventListener("submit", async (event) => {
 
 document.querySelectorAll("[data-category]").forEach((b) => b.addEventListener("click", () => {
   category = b.dataset.category;
+  saveRoute({ page: view, category: category === "All" ? null : category });
   if (shortsShelf) shortsShelf.hidden = category !== "All" || view !== "home";
   document.querySelectorAll("[data-category]").forEach((chip) => chip.classList.toggle("selected", chip === b));
   loadVideos();
@@ -1890,6 +1898,7 @@ $("#search-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const term = $("#search-input").value.trim().toLowerCase();
   if (!term) return;
+  saveRoute({ page: "search", q: term });
   title.textContent = "Search results";
   if (shortsShelf) shortsShelf.hidden = true;
   renderVideos(loadedVideos.filter((v) =>
@@ -2209,13 +2218,31 @@ async function restoreRouteFromUrl() {
   const params = currentRouteParams();
   const videoId = params.get(WATCH_PARAM);
   grid.style.display = "";
-  if (videoId) { loadWatch(videoId); return; }
+  if (videoId) { await loadWatch(videoId); return; }
   const handle = params.get("channel");
   if (handle) { await loadChannelByHandle(handle, params.get("tab") || "home", params.get("studio") || ""); return; }
   channelCustomizationState = null;
   activeChannelData = null;
-  if (params.get("page") === "my-videos") { document.body.classList.remove("studio-mode"); grid.classList.remove("channel-view-grid"); loadOwnVideos(); return; }
-  setView(params.get("page") || "home");
+  const page = params.get("page") || "home";
+  if (page === "my-videos") { document.body.classList.remove("studio-mode"); grid.classList.remove("channel-view-grid"); await loadOwnVideos(); return; }
+  if (page === "liked-videos") { document.body.classList.remove("studio-mode"); await loadLikedVideos(); return; }
+  if (page === "playlist") { document.body.classList.remove("studio-mode"); setView("playlists", { skipRoute: true }); return; }
+  if (page === "search") {
+    category = "All";
+    setView("home", { skipRoute: true });
+    const term = (params.get("q") || "").trim().toLowerCase();
+    if (term) {
+      $("#search-input").value = params.get("q") || "";
+      await loadVideos();
+      title.textContent = "Search results";
+      if (shortsShelf) shortsShelf.hidden = true;
+      renderVideos(loadedVideos.filter(v => (v.title || "").toLowerCase().includes(term) || (v.description || "").toLowerCase().includes(term)));
+    }
+    return;
+  }
+  category = params.get("category") || "All";
+  document.querySelectorAll("[data-category]").forEach(chip => chip.classList.toggle("selected", chip.dataset.category === category));
+  setView(page, { skipRoute: true });
 }
 window.addEventListener("popstate", restoreRouteFromUrl);
 restoreRouteFromUrl();
