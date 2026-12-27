@@ -1254,3 +1254,17 @@ body.studio-mode .studio-rail .studio-nav-link{
     font-weight:650;
   }
 }
+
+
+/* Reduce the gap between the Channel Content heading and its category tabs */
+body.studio-mode .studio-content-heading{
+  margin-bottom:5px;
+}
+body.studio-mode .studio-content-tabs{
+  margin-top:0;
+}
+@media(max-width:700px){
+  body.studio-mode .studio-content-heading{
+    margin-bottom:3px;
+  }
+}
