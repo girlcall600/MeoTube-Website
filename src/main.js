@@ -971,6 +971,7 @@ function renderChannelCustomization(tab = "profile") {
     '<button type="button" class="studio-nav-link" data-studio-nav="earn">Earn</button>'+
     '<button type="button" class="studio-nav-link active" data-studio-nav="customization" aria-current="page">Customization</button>'+
     '<button type="button" class="studio-nav-link" data-studio-nav="audio">Audio library</button>'+
+    '<button type="button" class="studio-nav-link studio-rail-settings" data-studio-nav="settings" aria-label="Studio settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.1 1.9-1.4-.5a7.7 7.7 0 0 1-1.5.9l-.2 1.5h-2.2l-.3-1.5a7.7 7.7 0 0 1-1.7 0l-.8 1.3-1.9-1.1.5-1.4a7.7 7.7 0 0 1-.9-1.5l-1.5-.2v-2.2l1.5-.3a7.7 7.7 0 0 1 0-1.7l-1.3-.8 1.1-1.9 1.4.5a7.7 7.7 0 0 1 1.5-.9l.2-1.5h2.2l.3 1.5a7.7 7.7 0 0 1 1.7 0l.8-1.3 1.9 1.1-.5 1.4a7.7 7.7 0 0 1 .9 1.5l1.5.2v2.2l-1.5.3a7.7 7.7 0 0 1 0 1.7Z"/></svg><span>Settings</span></button>'+
     '</aside>'+
     '<div class="studio-main"><div class="studio-heading"><div><h1>Channel customization</h1><p>Customize how your channel looks to viewers.</p></div>'+
     '<div class="studio-heading-actions"><button type="button" data-studio-view>View channel</button><button type="button" data-studio-cancel>Cancel</button><button type="button" class="studio-publish" data-studio-publish>Publish</button></div></div>'+
@@ -1017,7 +1018,8 @@ function renderChannelCustomization(tab = "profile") {
       comments:{title:"Comments",description:"Read and manage your own comments on channel videos.",body:""},
       research:{title:"Research",description:"Explore popular public videos and search topics on MeoTube.",body:""},
       earn:{title:"Earn",description:"Review channel activity and creator monetization availability.",body:""},
-      audio:{title:"Audio library",description:"Browse and preview approved public audio tracks.",body:""}
+      audio:{title:"Audio library",description:"Browse and preview approved public audio tracks.",body:""},
+      settings:{title:"Studio settings",description:"Settings for your MeoTube creator workspace.",body:'<div class="studio-nav-list"><article><strong>Channel customization</strong><small>Manage your channel name, profile image, banner, links and watermark from Customization.</small></article><article><strong>Account settings</strong><small>Account-level preferences are managed from your MeoTube account menu.</small></article><article><strong>More Studio settings</strong><small>Additional creator settings will appear here when they are connected.</small></article></div>'}
     };
     const section=sections[key]||sections.dashboard;
     content.innerHTML='<div class="studio-heading"><div><h1>'+section.title+'</h1><p>'+section.description+'</p></div><div class="studio-heading-actions"><button type="button" data-studio-return>Channel customization</button><button type="button" data-studio-view>View channel</button></div></div>'+section.body;
