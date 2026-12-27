@@ -849,3 +849,12 @@ body.studio-mode .studio-top-search{display:none!important}
 /* Keep both rail utility actions together at the bottom */
 .studio-rail .studio-rail-settings{margin-top:0}
 .studio-rail .studio-rail-feedback{margin-top:auto}
+
+
+/* Clear settings shortcut in the fixed bottom navigation */
+@media(max-width:700px){
+  .mobile-nav .mobile-settings{color:#ffd600;}
+  .mobile-nav .mobile-settings-icon{display:flex;align-items:center;justify-content:center;width:25px;height:22px;}
+  .mobile-nav .mobile-settings-icon svg{display:block;width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+  .mobile-nav .mobile-settings small{font-size:9px;font-weight:700;}
+}
