@@ -189,7 +189,8 @@
 .you-profile-copy h2{margin:0 0 7px;font-size:26px;line-height:1.25}
 .you-profile-copy p{margin:4px 0;color:#aaa;font-size:13px;overflow-wrap:anywhere}
 .you-profile-actions{display:flex;flex-wrap:wrap;gap:9px;margin:0 0 0 0}
-.you-profile-actions .library-action{min-width:112px;border-radius:22px;padding:9px 17px}
+.you-profile-actions{align-self:flex-start;justify-content:flex-start;margin-left:0}
+.you-profile-actions .library-action{min-width:0;min-height:34px;border-radius:22px;padding:8px 15px;font-size:12px}
 .you-channel-note{align-self:center;color:#aaa;font-size:12px}
 .you-channel-note{align-self:center;color:#aaa;font-size:12px}
 .you-history-section,.you-library-section{margin-top:24px}
