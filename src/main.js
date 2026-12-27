@@ -994,11 +994,16 @@ function renderChannelContentPage() {
     tabs.map(([key,label],i)=>'<button type="button" data-content-tab="'+key+'" class="'+(i===0?'active':'')+'">'+label+'</button>').join("") +
     '<button type="button" class="studio-content-more" data-content-more>Col&nbsp;›</button></nav>' +
     '<div class="studio-content-toolbar"><button type="button" data-content-filter-toggle><span>☷</span> Filter</button><input type="search" data-content-filter placeholder="Filter videos" aria-label="Filter videos" hidden><span class="studio-content-count" data-content-count></span></div>' +
-    '<div class="studio-content-table-wrap"><table class="studio-content-table"><thead><tr><th class="studio-content-check"><input type="checkbox" data-content-select-all aria-label="Select all videos"></th><th>Video</th><th>Restrictions</th><th>Visibility</th><th>Date</th><th>Views</th></tr></thead><tbody data-content-rows></tbody></table></div>';
+    '<div class="studio-content-table-wrap"><table class="studio-content-table"><thead><tr><th class="studio-content-check"><input type="checkbox" data-content-select-all aria-label="Select all videos"></th><th>Video</th><th>Restrictions</th><th>Visibility</th><th>Date</th><th>Views</th></tr></thead><tbody data-content-rows></tbody></table></div>' +
+    '<div class="studio-content-pagination"><label>Rows per page: <select data-content-page-size><option value="30" selected>30</option><option value="50">50</option><option value="100">100</option></select></label><span data-content-page-range>0–0 of 0</span><div class="studio-content-page-buttons"><button type="button" data-page-first aria-label="First page" title="First page">|‹</button><button type="button" data-page-prev aria-label="Previous page" title="Previous page">‹</button><button type="button" data-page-next aria-label="Next page" title="Next page">›</button><button type="button" data-page-last aria-label="Last page" title="Last page">›|</button></div></div>';
   const rowsHost = main.querySelector("[data-content-rows]");
   const search = main.querySelector("[data-content-filter]");
   const count = main.querySelector("[data-content-count]");
+  const pageSizeSelect = main.querySelector("[data-content-page-size]");
+  const pageRange = main.querySelector("[data-content-page-range]");
   let activeTab = "videos";
+  let currentPage = 1;
+  let pageSize = 30;
   const rowsForTab = () => {
     if (activeTab === "shorts") return videos.filter(v => v.is_short);
     if (activeTab === "live") return videos.filter(v => v.is_live);
@@ -1013,15 +1018,25 @@ function renderChannelContentPage() {
       ? (item.title || item.content || "").toLowerCase().includes(term)
       : (!term || [item.title,item.description].some(value => (value || "").toLowerCase().includes(term))));
     count.textContent = rows.length.toLocaleString() + (activeTab === "posts" ? " posts" : activeTab === "playlists" ? " playlists" : " videos");
+    const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+    currentPage = Math.min(currentPage, totalPages);
+    const startIndex = rows.length ? (currentPage - 1) * pageSize : 0;
+    const endIndex = Math.min(startIndex + pageSize, rows.length);
+    const pageRows = rows.slice(startIndex, endIndex);
+    pageRange.textContent = rows.length ? (startIndex + 1) + "–" + endIndex + " of about " + rows.length.toLocaleString() : "0–0 of 0";
+    main.querySelector("[data-page-first]").disabled = currentPage <= 1 || !rows.length;
+    main.querySelector("[data-page-prev]").disabled = currentPage <= 1 || !rows.length;
+    main.querySelector("[data-page-next]").disabled = currentPage >= totalPages || !rows.length;
+    main.querySelector("[data-page-last]").disabled = currentPage >= totalPages || !rows.length;
     if (activeTab === "posts") {
-      rowsHost.innerHTML = rows.length ? rows.map(p=>'<tr><td></td><td><div class="studio-content-title"><strong>'+safe(p.content||"Community post")+'</strong><small>'+safe(dateLabel(p.created_at))+'</small></div></td><td>—</td><td>—</td><td>'+safe(dateLabel(p.created_at))+'</td><td>—</td></tr>').join("") : '<tr><td colspan="6" class="studio-content-empty">No posts have been published yet.</td></tr>';
+      rowsHost.innerHTML = pageRows.length ? pageRows.map(p=>'<tr><td></td><td><div class="studio-content-title"><strong>'+safe(p.content||"Community post")+'</strong><small>'+safe(dateLabel(p.created_at))+'</small></div></td><td>—</td><td>—</td><td>'+safe(dateLabel(p.created_at))+'</td><td>—</td></tr>').join("") : '<tr><td colspan="6" class="studio-content-empty">No posts have been published yet.</td></tr>';
       return;
     }
     if (activeTab === "playlists") {
-      rowsHost.innerHTML = rows.length ? rows.map(p=>'<tr><td></td><td><div class="studio-content-title"><strong>'+safe(p.title||"Untitled playlist")+'</strong><small>'+safe(p.description||"")+'</small></div></td><td>—</td><td>'+(p.is_public?"Public":"Private")+'</td><td>'+safe(dateLabel(p.created_at))+'</td><td>—</td></tr>').join("") : '<tr><td colspan="6" class="studio-content-empty">No playlists are available yet.</td></tr>';
+      rowsHost.innerHTML = pageRows.length ? pageRows.map(p=>'<tr><td></td><td><div class="studio-content-title"><strong>'+safe(p.title||"Untitled playlist")+'</strong><small>'+safe(p.description||"")+'</small></div></td><td>—</td><td>'+(p.is_public?"Public":"Private")+'</td><td>'+safe(dateLabel(p.created_at))+'</td><td>—</td></tr>').join("") : '<tr><td colspan="6" class="studio-content-empty">No playlists are available yet.</td></tr>';
       return;
     }
-    rowsHost.innerHTML = rows.length ? rows.map(v=>{
+    rowsHost.innerHTML = pageRows.length ? pageRows.map(v=>{
       const visibility = (v.visibility || "private").toLowerCase();
       const visibilityLabel = visibility.charAt(0).toUpperCase()+visibility.slice(1);
       const statusLabel = v.status === "approved" ? "Published" : (v.status || "Not published");
@@ -1037,6 +1052,7 @@ function renderChannelContentPage() {
   };
   main.querySelectorAll("[data-content-tab]").forEach(button=>button.addEventListener("click",()=>{
     activeTab=button.dataset.contentTab;
+    currentPage=1;
     main.querySelectorAll("[data-content-tab]").forEach(tab=>tab.classList.toggle("active",tab===button));
     search.placeholder="Filter "+activeTab;
     renderRows();
@@ -1046,7 +1062,12 @@ function renderChannelContentPage() {
     if(!search.hidden)search.focus();
     else {search.value="";renderRows();}
   });
-  search.addEventListener("input",renderRows);
+  search.addEventListener("input",()=>{currentPage=1;renderRows();});
+  pageSizeSelect.addEventListener("change",()=>{pageSize=Math.max(1,Number(pageSizeSelect.value)||30);currentPage=1;renderRows();});
+  main.querySelector("[data-page-first]")?.addEventListener("click",()=>{currentPage=1;renderRows();});
+  main.querySelector("[data-page-prev]")?.addEventListener("click",()=>{currentPage=Math.max(1,currentPage-1);renderRows();});
+  main.querySelector("[data-page-next]")?.addEventListener("click",()=>{currentPage+=1;renderRows();});
+  main.querySelector("[data-page-last]")?.addEventListener("click",()=>{const term=(search.value||"").trim().toLowerCase();const total=rowsForTab().filter(item=>activeTab==="posts"||activeTab==="playlists"?(item.title||item.content||"").toLowerCase().includes(term):(!term||[item.title,item.description].some(value=>(value||"").toLowerCase().includes(term)))).length;currentPage=Math.max(1,Math.ceil(total/pageSize));renderRows();});
   main.querySelector("[data-content-select-all]")?.addEventListener("change",event=>{
     main.querySelectorAll("[data-content-select]").forEach(box=>box.checked=event.target.checked);
   });
@@ -1223,7 +1244,7 @@ async function openOwnChannel() {
       .eq("id", channelId).maybeSingle(),
     supabase.from("videos").select("id,title,description,thumbnail_url,created_at,views_count,is_short,is_live,duration_seconds,channel_id,visibility,status")
       .eq("channel_id", channelId)
-      .order("created_at", { ascending: false }).limit(100),
+      .order("created_at", { ascending: false }).limit(1000),
     supabase.from("channel_playlists")
       .select("id,title,description,is_public,created_at,channel_playlist_videos(position,videos(id,title,thumbnail_url,duration_seconds,views_count,created_at))")
       .eq("channel_id", channelId).eq("is_public", true).order("created_at", { ascending: false }).limit(24),
@@ -1520,7 +1541,7 @@ async function loadChannelByHandle(handle, tab = "home", studioTab = "") {
     .eq("channel_id", channel.id);
   if (currentSession?.user?.id !== channel.user_id) videosQuery.eq("visibility", "public").eq("status", "approved");
   const [videosResult, playlistsResult, postsResult] = await Promise.all([
-    videosQuery.order("created_at", { ascending: false }).limit(100),
+    videosQuery.order("created_at", { ascending: false }).limit(1000),
     supabase.from("channel_playlists").select("id,title,description,is_public,created_at,channel_playlist_videos(position,videos(id,title,thumbnail_url,duration_seconds,views_count,created_at))")
       .eq("channel_id", channel.id).eq("is_public", true).order("created_at", { ascending: false }).limit(24),
     supabase.from("community_posts").select("id,content,post_type,created_at")
