@@ -1060,3 +1060,24 @@ body.studio-mode .topbar .header-actions{margin-left:0;flex:none;}
   .studio-rail .studio-rail-bottom-actions .studio-rail-feedback{min-height:40px;padding:6px;font-size:10px;gap:5px;}
   .studio-rail .studio-rail-bottom-actions .studio-rail-feedback svg{width:18px;height:18px;flex-basis:18px;}
 }
+
+
+/* Slightly narrower Creator Studio sidebar */
+body.studio-mode .studio-rail{
+  width:160px;
+  padding-left:8px;
+  padding-right:8px;
+}
+body.studio-mode .studio-main{margin-left:160px;}
+body.studio-mode .studio-rail .studio-rail-profile-name{max-width:140px;}
+body.studio-mode .studio-rail .studio-nav-link{padding-left:9px;padding-right:9px;font-size:12px;}
+body.studio-mode .studio-rail .studio-rail-bottom-actions{gap:5px;}
+body.studio-mode .studio-rail .studio-rail-bottom-actions .studio-rail-settings{flex-basis:40px;width:40px;}
+@media(max-width:700px){
+  body.studio-mode .studio-rail{width:132px;padding-left:6px;padding-right:6px;}
+  body.studio-mode .studio-main{margin-left:132px;}
+  body.studio-mode .studio-rail .studio-nav-link{padding-left:7px;padding-right:7px;font-size:11px;}
+  body.studio-mode .studio-rail .studio-rail-profile-name{max-width:116px;}
+  body.studio-mode .studio-rail .studio-rail-bottom-actions .studio-rail-settings{flex-basis:36px;width:36px;}
+  body.studio-mode .studio-rail .studio-rail-bottom-actions .studio-rail-feedback{font-size:9px;}
+}
