@@ -1254,6 +1254,7 @@ function saveRoute(params = {}, mode = "replace") {
 }
 function currentRouteParams() { return new URLSearchParams(window.location.search); }
 async function loadChannelByHandle(handle, tab = "home", studioTab = "") {
+  if (studioTab && supabase) { const sessionResult = await supabase.auth.getSession(); updateAuthButton(sessionResult.data?.session || null); }
   if (!supabase || !handle) { showEmpty("Channel is unavailable"); return; }
   const { data: channel, error } = await supabase.from("channels")
     .select("id,user_id,channel_name,handle,avatar_url,banner_url,description,subscriber_count,links,contact_email,watermark_settings")
