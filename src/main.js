@@ -32,15 +32,12 @@ function recordHistory(videoId) {
 function showEmpty(message, detail = "") {
   grid.innerHTML = '<div class="empty"><strong>' + safe(message) + '</strong><span>' + safe(detail) + '</span></div>';
 }
-function openSignIn() {
+async function openSignIn() {
   if (!supabase || !isSupabaseConfigured) {
     showEmpty("Sign-in is unavailable", "The website connection is not configured.");
     return;
   }
-  createAuthDialog();
-  $("#auth-message").textContent = "";
-  updateAuthButton(currentSession);
-  $("#auth-dialog").showModal();
+  await startGoogleSignIn();
 }
 function closeDrawer() {
   $("#sidebar")?.classList.remove("open");
@@ -190,86 +187,39 @@ function createAuthDialog() {
   dialog.id = "auth-dialog";
   dialog.style.cssText = "width:min(420px,calc(100% - 28px));padding:24px;border:1px solid #444;border-radius:16px;background:#1b1b1b;color:#f4f4f4";
   dialog.innerHTML =
-    '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 style="margin:0 0 18px">MeoTube account</h2><button id="close-auth" type="button" aria-label="Close" style="background:none;border:0;color:#fff;font-size:24px">×</button></div>' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 style="margin:0">MeoTube account</h2><button id="close-auth" type="button" aria-label="Close" style="background:none;border:0;color:#fff;font-size:24px">×</button></div>' +
     '<p id="account-email" style="color:#ffd600;overflow-wrap:anywhere"></p>' +
-    '<button id="google-sign-in-button" type="button" style="width:100%;display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0 16px;padding:12px;border:1px solid #666;border-radius:8px;background:#fff;color:#202124;font-weight:750;cursor:pointer"><span aria-hidden="true" style="font-size:18px;font-weight:900">G</span> Continue with Google</button>' +
-    '<div style="display:flex;align-items:center;gap:10px;margin:8px 0 14px;color:#999;font-size:12px"><span style="height:1px;flex:1;background:#444"></span>OR EMAIL SIGN IN<span style="height:1px;flex:1;background:#444"></span></div>' +
-    '<form id="login-form">' +
-    '<label for="login-email">Email</label><input id="login-email" type="email" autocomplete="username" required style="display:block;width:100%;margin:7px 0 14px;padding:12px;border:1px solid #555;border-radius:8px;background:#101010;color:#fff">' +
-    '<label for="login-password">Password</label><input id="login-password" type="password" autocomplete="current-password" required style="display:block;width:100%;margin:7px 0 14px;padding:12px;border:1px solid #555;border-radius:8px;background:#101010;color:#fff">' +
-    '<button type="submit" style="width:100%;padding:12px;border:0;border-radius:8px;background:#ffd600;color:#171717;font-weight:800">Sign in</button></form>' +
-    '<button id="reset-password-button" type="button" style="margin-top:14px;padding:8px 0;border:0;background:none;color:#ffd600">Forgot password?</button>' +
-    '<button id="sign-out-button" type="button" hidden style="width:100%;margin-top:12px;padding:11px;border:1px solid #777;border-radius:8px;background:transparent;color:#fff">Sign out</button>' +
-    '<p id="auth-message" role="status" style="margin:14px 0 0;color:#bbb;line-height:1.5"></p>';
+    '<button id="sign-out-button" type="button" style="width:100%;margin-top:12px;padding:11px;border:1px solid #777;border-radius:8px;background:transparent;color:#fff">Sign out</button>';
   document.body.appendChild(dialog);
-  $("#google-sign-in-button").addEventListener("click", async () => {
-    const button = $("#google-sign-in-button");
-    const message = $("#auth-message");
-    button.disabled = true;
-    message.textContent = "Opening Google account selection…";
-    const result = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: new URL(BASE_URL, window.location.origin).toString(),
-        queryParams: { prompt: "select_account" }
-      }
-    });
-    if (result.error) {
-      message.textContent = result.error.message;
-      button.disabled = false;
-    }
-  });
   $("#close-auth").addEventListener("click", () => dialog.close());
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog) dialog.close();
   });
-  $("#login-form").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const message = $("#auth-message");
-    const submit = $("#login-form button[type=submit]");
-    submit.disabled = true;
-    message.textContent = "Signing in…";
-    const email = $("#login-email").value.trim();
-    const password = $("#login-password").value;
-    const result = await supabase.auth.signInWithPassword({ email, password });
-    submit.disabled = false;
-    if (result.error) {
-      message.textContent = result.error.message;
-      return;
-    }
-    updateAuthButton(result.data.session);
-    message.textContent = "Signed in successfully.";
-    $("#login-password").value = "";
-    window.setTimeout(() => dialog.close(), 500);
-  });
-  $("#reset-password-button").addEventListener("click", async () => {
-    const email = $("#login-email").value.trim();
-    const message = $("#auth-message");
-    if (!email) {
-      message.textContent = "Enter your account email first.";
-      $("#login-email").focus();
-      return;
-    }
-    message.textContent = "Sending password reset email…";
-    const result = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: new URL(BASE_URL, window.location.origin).toString()
-    });
-    message.textContent = result.error
-      ? result.error.message
-      : "If an account exists for this email, a password reset message has been sent.";
-  });
   $("#sign-out-button").addEventListener("click", async () => {
-    const message = $("#auth-message");
-    message.textContent = "Signing out…";
     const result = await supabase.auth.signOut();
     if (result.error) {
-      message.textContent = result.error.message;
+      alert(result.error.message);
       return;
     }
     updateAuthButton(null);
-    message.textContent = "You are signed out.";
+    dialog.close();
   });
   updateAuthButton(currentSession);
+}
+
+async function startGoogleSignIn() {
+  if (!supabase || !isSupabaseConfigured) {
+    alert("MeoTube sign-in is unavailable because the website connection is not configured.");
+    return;
+  }
+  const result = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: new URL(BASE_URL, window.location.origin).toString(),
+      queryParams: { prompt: "select_account" }
+    }
+  });
+  if (result.error) alert("Google sign-in could not start: " + result.error.message);
 }
 
 function renderVideos(rows) {
@@ -542,15 +492,14 @@ $("#search-form").addEventListener("submit", (event) => {
   ));
 });
 
-$("#sign-in-button").addEventListener("click", () => {
-  if (!supabase || !isSupabaseConfigured) {
-    alert("MeoTube sign-in is unavailable because the website connection is not configured.");
+$("#sign-in-button").addEventListener("click", async () => {
+  if (currentSession) {
+    createAuthDialog();
+    updateAuthButton(currentSession);
+    $("#auth-dialog").showModal();
     return;
   }
-  createAuthDialog();
-  $("#auth-message").textContent = "";
-  updateAuthButton(currentSession);
-  $("#auth-dialog").showModal();
+  await startGoogleSignIn();
 });
 
 if (supabase) {
