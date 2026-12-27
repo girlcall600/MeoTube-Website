@@ -1223,6 +1223,19 @@ $("#menu-toggle")?.addEventListener("click", toggleDrawer);
 $("#drawer-backdrop")?.addEventListener("click", closeDrawer);
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeDrawer(); });
 document.addEventListener("click", async (event) => {
+  const channelTab = event.target.closest("[data-channel-tab]");
+  if (channelTab && activeChannelData) {
+    event.preventDefault();
+    renderChannelPage(channelTab.dataset.channelTab);
+    return;
+  }
+  const channelAction = event.target.closest("[data-channel-action]");
+  if (channelAction) {
+    event.preventDefault();
+    if (channelAction.dataset.channelAction === "manage") await loadOwnVideos();
+    else alert("Channel customization will be available when channel editing is connected.");
+    return;
+  }
   const menuButton = event.target.closest("[data-video-menu]");
   if (menuButton) {
     const menu = document.querySelector('[data-menu-for="' + CSS.escape(menuButton.dataset.videoMenu) + '"]');
