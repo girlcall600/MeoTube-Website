@@ -153,6 +153,101 @@ async function saveVideo(videoId, button) {
   button.classList.add("saved");
 }
 
+
+const HIDDEN_VIDEOS_KEY = "meotube_web_hidden_videos";
+const HIDDEN_CHANNELS_KEY = "meotube_web_hidden_channels";
+function readHidden(key) {
+  try { return new Set(JSON.parse(localStorage.getItem(key) || "[]")); }
+  catch (_) { return new Set(); }
+}
+function filterHiddenVideos(rows) {
+  const hiddenVideos = readHidden(HIDDEN_VIDEOS_KEY);
+  const hiddenChannels = readHidden(HIDDEN_CHANNELS_KEY);
+  return rows.filter((v) => !hiddenVideos.has(v.id) && (!v.channel_id || !hiddenChannels.has(v.channel_id)));
+}
+function closeVideoMenus() {
+  document.querySelectorAll(".video-menu:not([hidden])").forEach((menu) => { menu.hidden = true; });
+  document.querySelectorAll("[data-video-menu][aria-expanded=true]").forEach((button) => button.setAttribute("aria-expanded", "false"));
+}
+async function saveToWatchLater(videoId, button) {
+  if (!currentSession) { await openSignIn(); return; }
+  button.disabled = true;
+  const result = await supabase.from("saved_videos").upsert(
+    { user_id: currentSession.user.id, video_id: videoId },
+    { onConflict: "user_id,video_id", ignoreDuplicates: true }
+  );
+  button.disabled = false;
+  closeVideoMenus();
+  alert(result.error ? "Could not save this video: " + result.error.message : "Saved to Watch Later.");
+}
+async function saveToPlaylist(videoId) {
+  if (!currentSession) { await openSignIn(); return; }
+  const playlistsResult = await supabase.from("channel_playlists").select("id,title").eq("user_id", currentSession.user.id).order("created_at", { ascending: false });
+  if (playlistsResult.error) { alert("Could not load your playlists: " + playlistsResult.error.message); return; }
+  if (!(playlistsResult.data || []).length) { alert("Create a playlist first from the Playlists section."); return; }
+  const options = playlistsResult.data.map((p) => '<option value="' + safe(p.id) + '">' + safe(p.title) + '</option>').join("");
+  let dialog = $("#playlist-picker");
+  if (!dialog) { dialog = document.createElement("dialog"); dialog.id = "playlist-picker"; dialog.className = "action-dialog"; document.body.appendChild(dialog); }
+  dialog.innerHTML = '<form method="dialog" class="action-dialog-form"><h3>Save to playlist</h3><label>Choose playlist<select id="playlist-choice">' + options + '</select></label><div class="action-dialog-buttons"><button value="cancel" class="library-action">Cancel</button><button id="confirm-playlist-save" type="button" class="library-action primary">Save</button></div><p id="playlist-picker-message" role="status"></p></form>';
+  dialog.querySelector("#confirm-playlist-save").addEventListener("click", async () => {
+    const added = await supabase.from("channel_playlist_videos").insert({ playlist_id: dialog.querySelector("#playlist-choice").value, video_id: videoId, position: 0 });
+    if (added.error && added.error.code !== "23505") { dialog.querySelector("#playlist-picker-message").textContent = added.error.message; return; }
+    dialog.close(); alert("Video saved to playlist.");
+  });
+  dialog.showModal();
+}
+async function downloadVideo(videoId) {
+  closeVideoMenus();
+  try {
+    const session = await supabase.auth.getSession();
+    const headers = { apikey: supabase.supabaseKey, Accept: "application/json" };
+    if (session.data?.session?.access_token) headers.Authorization = "Bearer " + session.data.session.access_token;
+    const endpoint = supabase.supabaseUrl.replace(/\/$/, "") + "/functions/v1/video-access?id=" + encodeURIComponent(videoId) + "&format=json";
+    const response = await fetch(endpoint, { headers, cache: "no-store" });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.signed_url) throw new Error(data.error || "Secure video access failed.");
+    if (data.playback_format === "hls" || /\.m3u8($|\?)/i.test(data.signed_url)) { alert("Download is not available for this HLS stream yet."); return; }
+    const link = document.createElement("a"); link.href = data.signed_url; link.download = (data.video?.title || "MeoTube-video") + ".mp4";
+    link.target = "_blank"; link.rel = "noopener"; document.body.appendChild(link); link.click(); link.remove();
+  } catch (error) { alert("Download could not start: " + error.message); }
+}
+async function shareVideo(videoId) {
+  closeVideoMenus();
+  const url = new URL(watchUrl(videoId), window.location.origin).toString();
+  try {
+    if (navigator.share) await navigator.share({ title: "MeoTube video", url });
+    else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(url); alert("Video link copied."); }
+    else alert("Share this link: " + url);
+  } catch (error) { if (error.name !== "AbortError") alert("Could not share this video."); }
+}
+function hideRecommendation(videoId, channelId, hideChannel) {
+  const key = hideChannel ? HIDDEN_CHANNELS_KEY : HIDDEN_VIDEOS_KEY;
+  const hidden = readHidden(key); hidden.add(hideChannel ? channelId : videoId);
+  try { localStorage.setItem(key, JSON.stringify([...hidden])); } catch (_) {}
+  const ids = new Set(loadedVideos.filter((v) => hideChannel ? v.channel_id === channelId : v.id === videoId).map((v) => v.id));
+  loadedVideos = loadedVideos.filter((v) => !ids.has(v.id));
+  renderVideos(loadedVideos);
+  closeVideoMenus();
+}
+function openReportDialog(videoId) {
+  let dialog = $("#report-video-dialog");
+  if (!dialog) { dialog = document.createElement("dialog"); dialog.id = "report-video-dialog"; dialog.className = "action-dialog"; document.body.appendChild(dialog); }
+  dialog.innerHTML = '<form method="dialog" class="action-dialog-form"><h3>Report video</h3><label>Reason<select id="report-reason"><option value="spam">Spam</option><option value="copyright">Copyright</option><option value="nudity">Inappropriate content</option><option value="violence">Violence</option><option value="hate">Hate or harassment</option><option value="other">Other</option></select></label><label>Details (optional)<textarea id="report-details" maxlength="2000" rows="3" placeholder="Add details to help the review team"></textarea></label><div class="action-dialog-buttons"><button value="cancel" class="library-action">Cancel</button><button id="submit-video-report" type="button" class="library-action primary">Submit report</button></div><p id="report-message" role="status"></p></form>';
+  dialog.querySelector("#submit-video-report").addEventListener("click", async () => {
+    if (!currentSession) { dialog.close(); await openSignIn(); return; }
+    const submit = dialog.querySelector("#submit-video-report"); submit.disabled = true;
+    const result = await supabase.from("reports").insert({
+      reporter_id: currentSession.user.id, video_id: videoId,
+      report_type: dialog.querySelector("#report-reason").value,
+      details: dialog.querySelector("#report-details").value.trim() || "Reported from MeoTube website."
+    });
+    submit.disabled = false;
+    if (result.error) { dialog.querySelector("#report-message").textContent = result.error.message; return; }
+    dialog.close(); alert("Thank you. Your report has been submitted for review.");
+  });
+  closeVideoMenus(); dialog.showModal();
+}
+
 function safe(value = "") {
   return String(value).replace(/[&<>"']/g, (c) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
