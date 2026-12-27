@@ -880,7 +880,7 @@ $("#header-upload")?.addEventListener("click", (event) => {
   openUploadMenu();
 });
 
-$("#upload-action-menu")?.addEventListener("click", async (event) => {
+document.addEventListener("click", async (event) => {
   const action = event.target.closest("[data-upload-action]")?.dataset.uploadAction;
   if (!action) return;
   closeUploadMenu();
