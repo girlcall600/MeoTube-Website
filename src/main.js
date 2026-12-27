@@ -167,6 +167,7 @@ async function loadYou() {
       '</div></section>'+
       '<section class="you-library-section"><div class="you-section-heading"><h3>Playlists</h3><button class="you-view-all" data-view="playlists" type="button">View all</button></div><p class="you-library-hint">Your saved playlists and collections.</p></section>'+
     '</section>';
+  $("#you-premium")?.addEventListener("click",()=>alert("MeoTube Premium is coming soon."));
   $("#you-view-channel")?.addEventListener("click",()=>{
     if(ch.handle){const url=BASE_URL+'channel/'+encodeURIComponent(ch.handle);window.location.href=url;}
     else alert("Your channel page is not available yet.");
