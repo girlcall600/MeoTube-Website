@@ -12,11 +12,13 @@
 <aside class="sidebar" id="sidebar" aria-label="Main navigation">
 <button class="nav-item active" data-view="home" type="button"><span class="nav-icon">⌂</span><span>Home</span></button>
 <button class="nav-item" data-view="shorts" type="button"><span class="nav-icon">▷</span><span>Shorts</span></button>
-<button class="nav-item" data-view="channels" type="button"><span class="nav-icon">◎</span><span>Channels</span></button>
-<div class="nav-divider"></div><p class="nav-label">YOU</p>
-<button class="nav-item" data-view="subscriptions" type="button"><span class="nav-icon">▤</span><span>Subscriptions</span></button>
-<button class="nav-item" data-view="saved" type="button"><span class="nav-icon">▱</span><span>Saved videos</span></button>
+<button class="nav-item" data-view="you" type="button"><span class="nav-icon">◎</span><span>You</span></button>
+<button class="nav-item" data-view="history" type="button"><span class="nav-icon">◷</span><span>History</span></button>
+<button class="nav-item" data-view="playlists" type="button"><span class="nav-icon">▤</span><span>Playlists</span></button>
+<button class="nav-item" data-view="watch-later" type="button"><span class="nav-icon">◴</span><span>Watch later</span></button>
+<button class="nav-item" data-view="subscriptions" type="button"><span class="nav-icon">♧</span><span>Subscriptions</span></button>
 </aside>
+<button id="drawer-backdrop" class="drawer-backdrop" type="button" aria-label="Close navigation"></button>
 <main class="content">
 <div class="category-row" aria-label="Video categories">
 <button class="chip selected" data-category="All" type="button">All</button><button class="chip" data-category="Music" type="button">Music</button><button class="chip" data-category="Pakistani dramas" type="button">Pakistani dramas</button><button class="chip" data-category="News" type="button">News</button><button class="chip" data-category="Islamic" type="button">Islamic</button><button class="chip" data-category="Gaming" type="button">Gaming</button><button class="chip" data-category="Movies" type="button">Movies</button><button class="chip" data-category="Dramas" type="button">Dramas</button><button class="chip" data-category="Live" type="button">Live</button>
@@ -27,5 +29,5 @@
 <section id="shorts-shelf" class="shorts-shelf" hidden aria-label="Shorts"><div class="shelf-heading"><h2><span class="shorts-symbol">▶</span> Shorts</h2><button type="button" data-view="shorts" class="text-link">View all</button></div><div id="shorts-grid" class="shorts-grid"></div></section>
 <section id="channel-section" hidden><div class="section-heading"><h2>Popular channels</h2></div><div id="channel-grid" class="channel-grid"></div></section>
 </main></div>
-<nav class="mobile-nav" aria-label="Mobile navigation"><button class="active" data-view="home" type="button"><span>⌂</span><small>Home</small></button><button data-view="shorts" type="button"><span>▷</span><small>Shorts</small></button><button data-view="channels" type="button"><span>◎</span><small>Channels</small></button><button data-view="subscriptions" type="button"><span>▤</span><small>Subscriptions</small></button><button data-view="saved" type="button"><span>▱</span><small>Saved</small></button></nav>
+<nav class="mobile-nav" aria-label="Mobile navigation"><button class="active" data-view="home" type="button"><span>⌂</span><small>Home</small></button><button data-view="shorts" type="button"><span>▷</span><small>Shorts</small></button><button data-view="you" type="button"><span>◎</span><small>You</small></button><button data-view="history" type="button"><span>◷</span><small>History</small></button><button data-view="watch-later" type="button"><span>◴</span><small>Watch later</small></button></nav>
 </div><script type="module" src="/src/main.js"></script></body></html>
