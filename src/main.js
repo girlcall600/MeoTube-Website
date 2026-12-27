@@ -12,6 +12,7 @@ let view = "home";
 let category = "All";
 let loadedVideos = [];
 let activeHls = null;
+let currentSession = null;
 
 function safe(value = "") {
   return String(value).replace(/[&<>"']/g, (c) => ({
@@ -23,6 +24,91 @@ function watchUrl(videoId) {
   const url = new URL(BASE_URL, window.location.origin);
   url.searchParams.set(WATCH_PARAM, videoId);
   return url.pathname + url.search;
+}
+
+function updateAuthButton(session) {
+  currentSession = session || null;
+  const button = $("#sign-in-button");
+  if (!button) return;
+  button.textContent = currentSession ? "My account" : "Sign in";
+  button.setAttribute("aria-label", currentSession ? "Open account options" : "Sign in");
+  const accountEmail = $("#account-email");
+  const signOutButton = $("#sign-out-button");
+  if (accountEmail) accountEmail.textContent = currentSession?.user?.email || "";
+  if (signOutButton) signOutButton.hidden = !currentSession;
+  const loginForm = $("#login-form");
+  if (loginForm) loginForm.hidden = Boolean(currentSession);
+  const resetButton = $("#reset-password-button");
+  if (resetButton) resetButton.hidden = Boolean(currentSession);
+}
+
+function createAuthDialog() {
+  if ($("#auth-dialog")) return;
+  const dialog = document.createElement("dialog");
+  dialog.id = "auth-dialog";
+  dialog.style.cssText = "width:min(420px,calc(100% - 28px));padding:24px;border:1px solid #444;border-radius:16px;background:#1b1b1b;color:#f4f4f4";
+  dialog.innerHTML =
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 style="margin:0 0 18px">MeoTube account</h2><button id="close-auth" type="button" aria-label="Close" style="background:none;border:0;color:#fff;font-size:24px">×</button></div>' +
+    '<p id="account-email" style="color:#ffd600;overflow-wrap:anywhere"></p>' +
+    '<form id="login-form">' +
+    '<label for="login-email">Email</label><input id="login-email" type="email" autocomplete="username" required style="display:block;width:100%;margin:7px 0 14px;padding:12px;border:1px solid #555;border-radius:8px;background:#101010;color:#fff">' +
+    '<label for="login-password">Password</label><input id="login-password" type="password" autocomplete="current-password" required style="display:block;width:100%;margin:7px 0 14px;padding:12px;border:1px solid #555;border-radius:8px;background:#101010;color:#fff">' +
+    '<button type="submit" style="width:100%;padding:12px;border:0;border-radius:8px;background:#ffd600;color:#171717;font-weight:800">Sign in</button></form>' +
+    '<button id="reset-password-button" type="button" style="margin-top:14px;padding:8px 0;border:0;background:none;color:#ffd600">Forgot password?</button>' +
+    '<button id="sign-out-button" type="button" hidden style="width:100%;margin-top:12px;padding:11px;border:1px solid #777;border-radius:8px;background:transparent;color:#fff">Sign out</button>' +
+    '<p id="auth-message" role="status" style="margin:14px 0 0;color:#bbb;line-height:1.5"></p>';
+  document.body.appendChild(dialog);
+  $("#close-auth").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  $("#login-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const message = $("#auth-message");
+    const submit = $("#login-form button[type=submit]");
+    submit.disabled = true;
+    message.textContent = "Signing in…";
+    const email = $("#login-email").value.trim();
+    const password = $("#login-password").value;
+    const result = await supabase.auth.signInWithPassword({ email, password });
+    submit.disabled = false;
+    if (result.error) {
+      message.textContent = result.error.message;
+      return;
+    }
+    updateAuthButton(result.data.session);
+    message.textContent = "Signed in successfully.";
+    $("#login-password").value = "";
+    window.setTimeout(() => dialog.close(), 500);
+  });
+  $("#reset-password-button").addEventListener("click", async () => {
+    const email = $("#login-email").value.trim();
+    const message = $("#auth-message");
+    if (!email) {
+      message.textContent = "Enter your account email first.";
+      $("#login-email").focus();
+      return;
+    }
+    message.textContent = "Sending password reset email…";
+    const result = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: new URL(BASE_URL, window.location.origin).toString()
+    });
+    message.textContent = result.error
+      ? result.error.message
+      : "If an account exists for this email, a password reset message has been sent.";
+  });
+  $("#sign-out-button").addEventListener("click", async () => {
+    const message = $("#auth-message");
+    message.textContent = "Signing out…";
+    const result = await supabase.auth.signOut();
+    if (result.error) {
+      message.textContent = result.error.message;
+      return;
+    }
+    updateAuthButton(null);
+    message.textContent = "You are signed out.";
+  });
+  updateAuthButton(currentSession);
 }
 
 function renderVideos(rows) {
@@ -92,7 +178,13 @@ function setView(next) {
   title.textContent = ({ shorts: "Shorts", channels: "Popular channels", subscriptions: "Subscriptions", saved: "Saved videos" })[next] || "Recommended videos";
   if (next === "channels") loadChannels();
   else if (next === "subscriptions" || next === "saved") {
-    grid.innerHTML = '<div class="empty"><strong>Sign in to continue</strong><span>Shared account features will be enabled after the existing authentication flow is verified.</span></div>';
+    if (!currentSession) {
+      grid.innerHTML = '<div class="empty"><strong>Sign in to continue</strong><span>Use your existing MeoTube account to view this section.</span></div>';
+      createAuthDialog();
+      $("#auth-dialog").showModal();
+    } else {
+      grid.innerHTML = '<div class="empty"><strong>Account connected</strong><span>This section will be connected to your account in the next step.</span></div>';
+    }
   } else loadVideos();
 }
 
@@ -137,27 +229,20 @@ async function loadWatch(videoId) {
     showWatchError("MeoTube connection is not configured.");
     return;
   }
-
   try {
     const { data: sessionData } = await supabase.auth.getSession();
     const headers = { apikey: supabase.supabaseKey, Accept: "application/json" };
-    if (sessionData?.session?.access_token) {
-      headers.Authorization = "Bearer " + sessionData.session.access_token;
-    }
+    if (sessionData?.session?.access_token) headers.Authorization = "Bearer " + sessionData.session.access_token;
     const endpoint = supabase.supabaseUrl.replace(/\/$/, "") +
       "/functions/v1/video-access?id=" + encodeURIComponent(videoId) + "&format=json";
     const response = await fetch(endpoint, { method: "GET", headers, cache: "no-store" });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok || !data.signed_url) {
-      throw new Error(data.error || ("Secure video access failed (" + response.status + ")"));
-    }
-
+    if (!response.ok || !data.signed_url) throw new Error(data.error || ("Secure video access failed (" + response.status + ")"));
     $("#watch-title").textContent = data.video?.title || "MeoTube video";
     $("#watch-description").textContent = data.video?.description || "";
     const player = $("#meotube-player");
     const mediaUrl = data.signed_url;
     const isHls = data.playback_format === "hls" || /\.m3u8($|\?)/i.test(mediaUrl);
-
     if (isHls && player.canPlayType("application/vnd.apple.mpegurl")) {
       player.src = mediaUrl;
     } else if (isHls) {
@@ -170,13 +255,8 @@ async function loadWatch(videoId) {
       activeHls.on(Hls.Events.ERROR, (_event, info) => {
         if (info.fatal) showWatchError("Video playback failed. Please reload and try again.");
       });
-    } else {
-      player.src = mediaUrl;
-    }
-
-    player.addEventListener("error", () => {
-      showWatchError("The video could not be played in this browser. Please try again later.");
-    }, { once: true });
+    } else player.src = mediaUrl;
+    player.addEventListener("error", () => showWatchError("The video could not be played in this browser. Please try again later."), { once: true });
     status.textContent = "Secure video ready";
     player.play().catch(() => {});
   } catch (error) {
@@ -214,8 +294,20 @@ $("#search-form").addEventListener("submit", (event) => {
 });
 
 $("#sign-in-button").addEventListener("click", () => {
-  alert("Shared MeoTube sign-in will be connected after the existing authentication flow is verified.");
+  if (!supabase || !isSupabaseConfigured) {
+    alert("MeoTube sign-in is unavailable because the website connection is not configured.");
+    return;
+  }
+  createAuthDialog();
+  $("#auth-message").textContent = "";
+  updateAuthButton(currentSession);
+  $("#auth-dialog").showModal();
 });
+
+if (supabase) {
+  supabase.auth.getSession().then(({ data }) => updateAuthButton(data?.session || null));
+  supabase.auth.onAuthStateChange((_event, session) => updateAuthButton(session));
+}
 
 window.addEventListener("popstate", () => {
   if (activeHls) { activeHls.destroy(); activeHls = null; }
