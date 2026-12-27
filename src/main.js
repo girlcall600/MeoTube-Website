@@ -172,10 +172,10 @@ function closeVideoMenus() {
 async function saveToWatchLater(videoId, button) {
   if (!currentSession) { await openSignIn(); return; }
   button.disabled = true;
-  const result = await supabase.from("saved_videos").upsert(
-    { user_id: currentSession.user.id, video_id: videoId },
-    { onConflict: "user_id,video_id", ignoreDuplicates: true }
-  );
+  const existing = await supabase.from("saved_videos").select("id").eq("user_id", currentSession.user.id).eq("video_id", videoId).limit(1);
+  const result = existing.error ? existing : (existing.data?.length
+    ? { error: null }
+    : await supabase.from("saved_videos").insert({ user_id: currentSession.user.id, video_id: videoId }));
   button.disabled = false;
   closeVideoMenus();
   alert(result.error ? "Could not save this video: " + result.error.message : "Saved to Watch Later.");
@@ -382,7 +382,7 @@ async function loadVideos() {
     console.error("MeoTube feed:", result.error);
     return;
   }
-  loadedVideos = result.data || [];
+  loadedVideos = filterHiddenVideos(result.data || []);
   status.textContent = "Connected";
   renderVideos(loadedVideos);
   if (view === "home") loadShortsShelf();
@@ -524,8 +524,31 @@ $("#menu-toggle")?.addEventListener("click", toggleDrawer);
 $("#drawer-backdrop")?.addEventListener("click", closeDrawer);
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeDrawer(); });
 document.addEventListener("click", async (event) => {
-  const saveButton = event.target.closest("[data-save-video]");
-  if (saveButton) await saveVideo(saveButton.dataset.saveVideo, saveButton);
+  const menuButton = event.target.closest("[data-video-menu]");
+  if (menuButton) {
+    const menu = document.querySelector('[data-menu-for="' + CSS.escape(menuButton.dataset.videoMenu) + '"]');
+    const opening = menu && menu.hidden;
+    closeVideoMenus();
+    if (menu && opening) { menu.hidden = false; menuButton.setAttribute("aria-expanded", "true"); }
+    return;
+  }
+  const actionButton = event.target.closest("[data-action]");
+  if (actionButton) {
+    const id = actionButton.dataset.videoId;
+    const action = actionButton.dataset.action;
+    if (action === "watch-later") await saveToWatchLater(id, actionButton);
+    else if (action === "playlist") { closeVideoMenus(); await saveToPlaylist(id); }
+    else if (action === "download") await downloadVideo(id);
+    else if (action === "share") await shareVideo(id);
+    else if (action === "not-interested") hideRecommendation(id, "", false);
+    else if (action === "no-channel") {
+      if (!actionButton.dataset.channelId) { alert("This video has no linked channel to hide."); closeVideoMenus(); }
+      else hideRecommendation(id, actionButton.dataset.channelId, true);
+    }
+    else if (action === "report") openReportDialog(id);
+    return;
+  }
+  if (!event.target.closest(".video-menu")) closeVideoMenus();
   if (event.target.id === "you-signout") {
     const result = await supabase.auth.signOut();
     if (!result.error) { updateAuthButton(null); setView("home"); }
