@@ -1166,11 +1166,12 @@ function renderChannelCustomization(tab = "profile") {
     const key=button.dataset.studioNav;
     if(key==="profile"){renderChannelPage("home");return;}
     if(key==="content"){renderChannelContentPage();return;}
-    if(key==="analytics"){renderStudioAnalytics(content, activeChannelData?.channel, activeChannelData?.videos || []); saveRoute({ channel: activeChannelData?.channel?.handle, studio: "analytics", tab: null, page: null }, "push"); return;}
+    
     if(key==="customization"){renderChannelCustomization("profile");return;}
     const ch=activeChannelData?.channel||{}, videos=activeChannelData?.videos||[], posts=activeChannelData?.posts||[];
     const totalViews=videos.reduce((sum,v)=>sum+Number(v.views_count||0),0);
     const content=grid.querySelector(".studio-main"); if(!content)return;
+     if(key==="analytics"){renderStudioAnalytics(content, activeChannelData?.channel, activeChannelData?.videos || []); saveRoute({ channel: activeChannelData?.channel?.handle, studio: "analytics", tab: null, page: null }, "push"); return;}
     grid.querySelectorAll("[data-studio-nav]").forEach(item=>{item.classList.toggle("active",item.dataset.studioNav===key);if(item.dataset.studioNav===key)item.setAttribute("aria-current","page");else item.removeAttribute("aria-current");});
     const sections={
       dashboard:{title:"Dashboard",description:"An overview of your channel.",body:""},
