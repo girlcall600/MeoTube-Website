@@ -93,3 +93,25 @@
  .header-icon-button{width:30px}
  .header-profile{width:29px;height:29px}
 }
+
+
+/* Functional website upload and subscription notifications */
+.header-actions{position:relative}
+.notification-badge{position:absolute;top:1px;right:43px;z-index:62;min-width:17px;height:17px;padding:0 4px;display:grid;place-items:center;border:2px solid #0f0f0f;border-radius:20px;background:#e53935;color:#fff;font-size:10px;font-weight:800}
+.notification-badge[hidden]{display:none!important}
+.notification-panel{max-height:min(70vh,520px);overflow:auto}
+.notification-list{display:grid;gap:6px;margin:10px 0}
+.notification-item{display:grid;gap:4px;padding:10px;border-radius:9px;color:#eee;text-decoration:none;background:#252525}
+.notification-item:hover{background:#343434}
+.notification-item strong{font-size:13px;line-height:1.4}
+.notification-item span{color:#aaa;font-size:11px}
+.upload-dialog{max-height:88vh;overflow:auto}
+.upload-dialog-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.upload-dialog-heading h3{margin:0}
+.upload-dialog-heading button{border:0;background:transparent;color:#eee;font-size:26px;cursor:pointer}
+.upload-dialog-form input[type=file]{width:100%;padding:10px;border:1px solid #454545;border-radius:8px;background:#101010;color:#ddd}
+.upload-dialog-form input[type=text]{width:100%;padding:11px;border:1px solid #454545;border-radius:8px;background:#101010;color:#fff}
+.upload-dialog-form .upload-checkbox{display:flex;align-items:center;gap:9px}
+.upload-dialog-form .upload-checkbox input{width:17px;height:17px}
+.upload-note{margin:0;color:#aaa;font-size:12px;line-height:1.5}
+@media(max-width:700px){.notification-badge{right:35px;top:0}}
