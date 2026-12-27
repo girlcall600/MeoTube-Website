@@ -844,3 +844,8 @@ body.studio-mode .studio-top-search{display:none!important}
 .studio-rail .studio-rail-feedback svg{width:22px;height:22px;flex:0 0 22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .studio-rail .studio-rail-feedback:hover{background:#292929;color:#fff}
 @media(max-width:700px){.studio-post-content p{font-size:13px}.studio-post-image{width:72px;height:72px;flex-basis:72px}.studio-dashboard-footer{gap:14px;font-size:11px}.studio-rail .studio-rail-feedback{min-height:40px;padding:7px 9px;font-size:11px}}
+
+
+/* Keep both rail utility actions together at the bottom */
+.studio-rail .studio-rail-settings{margin-top:0}
+.studio-rail .studio-rail-feedback{margin-top:auto}
