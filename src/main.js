@@ -90,20 +90,90 @@ async function loadSubscriptions() {
   if (!loadedVideos.length) showEmpty("No new videos yet", "Your subscribed channels have not published visible videos.");
   else renderVideos(loadedVideos);
 }
+function youVideoCard(video) {
+  return '<a class="you-history-card" href="' + safe(watchUrl(video.id)) + '">' +
+    '<div class="you-history-thumb">' + (video.thumbnail_url ? '<img src="' + safe(video.thumbnail_url) + '" alt="">' : '<span>▶</span>') + '</div>' +
+    '<strong>' + safe(video.title || "Untitled video") + '</strong>' +
+    '<small>' + Number(video.views_count || 0).toLocaleString() + ' views · ' + safe(video.created_at ? new Date(video.created_at).toLocaleDateString() : "") + '</small></a>';
+}
+
+async function loadOwnVideos() {
+  if (!currentSession) { showEmpty("Sign in to view your videos"); return; }
+  const result = await supabase.from("videos")
+    .select("id,title,description,thumbnail_url,created_at,views_count,is_short,channel_id,channels(channel_name,handle,avatar_url)")
+    .eq("user_id",currentSession.user.id).order("created_at",{ascending:false}).limit(100);
+  if (result.error) { showEmpty("Your videos are unavailable",result.error.message); return; }
+  loadedVideos=result.data||[];
+  title.textContent="Your videos";
+  if (!loadedVideos.length) showEmpty("You haven't uploaded videos yet","Your uploaded videos will appear here.");
+  else renderVideos(loadedVideos);
+}
+
+async function loadLikedVideos() {
+  if (!currentSession) { showEmpty("Sign in to view liked videos"); return; }
+  const reactions=await supabase.from("video_reactions")
+    .select("video_id,created_at").eq("user_id",currentSession.user.id)
+    .eq("reaction_type","like").order("created_at",{ascending:false}).limit(100);
+  if (reactions.error) { showEmpty("Liked videos are unavailable",reactions.error.message); return; }
+  const ids=(reactions.data||[]).map(x=>x.video_id).filter(Boolean);
+  if (!ids.length) { showEmpty("No liked videos yet","Videos you like will appear here."); return; }
+  const result=await supabase.from("videos")
+    .select("id,title,description,thumbnail_url,created_at,views_count,is_short,channel_id,channels(channel_name,handle,avatar_url)")
+    .in("id",ids);
+  if (result.error) { showEmpty("Liked videos are unavailable",result.error.message); return; }
+  const byId=new Map((result.data||[]).map(v=>[v.id,v]));
+  loadedVideos=ids.map(id=>byId.get(id)).filter(Boolean);
+  title.textContent="Liked videos";
+  if(loadedVideos.length) renderVideos(loadedVideos);
+}
+
 async function loadYou() {
   if (!currentSession) { showEmpty("Sign in to open You", "Your account, channel and personal library will appear here."); openSignIn(); return; }
-  const profile = await supabase.from("profiles")
-    .select("username,display_name,avatar_url,bio").eq("id", currentSession.user.id).maybeSingle();
-  const p = profile.data || {};
-  const label = p.display_name || p.username || currentSession.user.email || "MeoTube user";
-  grid.innerHTML = '<section class="library-panel"><h2>' + safe(label) + '</h2><p>' +
-    safe(currentSession.user.email || "") + '</p><p>' + safe(p.bio || "Your MeoTube account and personal library.") +
-    '</p><div class="library-actions">' +
-    '<button class="library-action" data-view="history" type="button">History</button>' +
-    '<button class="library-action" data-view="playlists" type="button">Playlists</button>' +
-    '<button class="library-action" data-view="watch-later" type="button">Watch later</button>' +
-    '<button class="library-action" data-view="subscriptions" type="button">Subscriptions</button>' +
-    '<button class="library-action" id="you-signout" type="button">Sign out</button></div></section>';
+  const userId=currentSession.user.id;
+  const [profile,channel,own,saved,likes]=await Promise.all([
+    supabase.from("profiles").select("username,display_name,avatar_url,bio").eq("id",userId).maybeSingle(),
+    supabase.from("channels").select("id,channel_name,handle,avatar_url,subscriber_count").eq("user_id",userId).limit(1).maybeSingle(),
+    supabase.from("videos").select("id,title,thumbnail_url,created_at,views_count").eq("user_id",userId).order("created_at",{ascending:false}).limit(100),
+    supabase.from("saved_videos").select("video_id",{count:"exact",head:true}).eq("user_id",userId),
+    supabase.from("video_reactions").select("video_id",{count:"exact",head:true}).eq("user_id",userId).eq("reaction_type","like")
+  ]);
+  const p=profile.data||{};
+  const ch=channel.data||{};
+  const label=p.display_name||p.username||currentSession.user.email||"MeoTube user";
+  const historyIds=readHistory().map(x=>x.id).filter(Boolean).slice(0,12);
+  let historyVideos=[];
+  if(historyIds.length){
+    const hr=await supabase.from("videos").select("id,title,thumbnail_url,created_at,views_count")
+      .in("id",historyIds);
+    if(!hr.error){const byId=new Map((hr.data||[]).map(v=>[v.id,v]));historyVideos=historyIds.map(id=>byId.get(id)).filter(Boolean);}
+  }
+  const ownCount=(own.data||[]).length;
+  const savedCount=saved.count||0;
+  const likedCount=likes.count||0;
+  const avatar=p.avatar_url||ch.avatar_url;
+  const avatarHtml=avatar?'<img src="'+safe(avatar)+'" alt="">':'<span>'+safe(label.slice(0,1).toUpperCase())+'</span>';
+  const historyHtml=historyVideos.length?historyVideos.map(youVideoCard).join(""):'<p class="you-empty-shelf">Videos you watch will appear here.</p>';
+  grid.innerHTML=
+    '<section class="you-page">' +
+      '<div class="you-profile-header"><div class="you-avatar">'+avatarHtml+'</div><div class="you-profile-copy"><h2>'+safe(label)+'</h2><p>'+(ch.handle?'@'+safe(ch.handle)+' · ':'')+safe(currentSession.user.email||'')+'</p><p>'+safe(p.bio||'Your MeoTube account and personal library.')+'</p><div class="you-profile-actions">'+
+      (ch.id?'<button class="library-action primary" id="you-view-channel" type="button">View channel</button>':'<span class="you-channel-note">Create your channel to publish videos and posts.</span>')+
+      '<button class="library-action" id="you-signout" type="button">Sign out</button></div></div></div>' +
+      '<section class="you-history-section"><div class="you-section-heading"><h3>History</h3><button class="you-view-all" data-view="history" type="button">View all</button></div><div class="you-history-row">'+historyHtml+'</div></section>' +
+      '<section class="you-library-section"><h3>Library</h3><div class="you-library-grid">'+
+        '<button class="you-library-card" data-view="watch-later" type="button"><span class="you-library-icon">◷</span><span><strong>Watch later</strong><small>'+savedCount+' saved videos · Private</small></span><b>›</b></button>'+
+        '<button class="you-library-card" id="you-own-videos" type="button"><span class="you-library-icon">▣</span><span><strong>Your videos</strong><small>'+ownCount+' uploaded videos</small></span><b>›</b></button>'+
+        '<button class="you-library-card" id="you-liked-videos" type="button"><span class="you-library-icon">♥</span><span><strong>Liked videos</strong><small>'+likedCount+' liked videos</small></span><b>›</b></button>'+
+        '<button class="you-library-card" id="you-downloads" type="button"><span class="you-library-icon">↓</span><span><strong>Downloads</strong><small>Downloads are not available on the website yet</small></span><b>›</b></button>'+
+      '</div></section>'+
+      '<section class="you-library-section"><div class="you-section-heading"><h3>Playlists</h3><button class="you-view-all" data-view="playlists" type="button">View all</button></div><p class="you-library-hint">Your saved playlists and collections.</p></section>'+
+    '</section>';
+  $("#you-view-channel")?.addEventListener("click",()=>{
+    if(ch.handle){const url=BASE_URL+'channel/'+encodeURIComponent(ch.handle);window.location.href=url;}
+    else alert("Your channel page is not available yet.");
+  });
+  $("#you-own-videos")?.addEventListener("click",loadOwnVideos);
+  $("#you-liked-videos")?.addEventListener("click",loadLikedVideos);
+  $("#you-downloads")?.addEventListener("click",()=>alert("Downloads are not available on the MeoTube website yet."));
 }
 async function loadPlaylists() {
   if (!currentSession) { showEmpty("Sign in to view Playlists", "Your channel playlists are connected to your MeoTube account."); openSignIn(); return; }
