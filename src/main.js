@@ -989,8 +989,7 @@ function renderChannelContentPage() {
   };
   const dateLabel = value => value ? new Date(value).toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"}) : "—";
   main.innerHTML =
-    '<div class="studio-heading studio-content-heading"><div><h1>Channel content</h1></div>' +
-    '<div class="studio-heading-actions"><button type="button" data-content-help title="Help">?</button><button type="button" data-content-settings title="Settings">⚙</button><button type="button" data-content-create>＋ Create</button></div></div>' +
+    '<div class="studio-heading studio-content-heading"><div><h1>Channel content</h1></div></div>' +
     '<nav class="studio-content-tabs" aria-label="Channel content categories">' +
     tabs.map(([key,label],i)=>'<button type="button" data-content-tab="'+key+'" class="'+(i===0?'active':'')+'">'+label+'</button>').join("") +
     '<button type="button" class="studio-content-more" data-content-more>Col&nbsp;›</button></nav>' +
@@ -1073,13 +1072,7 @@ function renderChannelContentPage() {
     main.querySelectorAll("[data-content-select]").forEach(box=>box.checked=event.target.checked);
   });
   main.querySelector("[data-content-more]")?.addEventListener("click",()=>alert("Additional content categories will appear here when supported."));
-  main.querySelector("[data-content-help]")?.addEventListener("click",()=>alert("Channel content lists the videos, Shorts, live streams, posts and playlists published on your channel."));
-  main.querySelector("[data-content-settings]")?.addEventListener("click",()=>renderChannelCustomization("profile"));
-  main.querySelector("[data-content-create]")?.addEventListener("click",()=>{document.querySelector("#header-upload")?.click();});
-  grid.querySelector("[data-studio-search]")?.addEventListener("click",()=>{search.hidden=false;search.focus();});
-  grid.querySelector("[data-studio-settings]")?.addEventListener("click",()=>renderChannelCustomization("profile"));
-  grid.querySelector("[data-studio-create]")?.addEventListener("click",()=>{document.querySelector("#header-upload")?.click();});
-  grid.querySelector("[data-studio-help]")?.addEventListener("click",()=>alert("Use the Content tabs to switch between videos, Shorts, live streams, posts and playlists."));
+
   renderRows();
 }
 
@@ -1118,8 +1111,7 @@ function renderChannelCustomization(tab = "profile") {
     '<button type="button" data-link-remove="'+i+'" aria-label="Remove link">×</button></div>').join("");
   grid.classList.add("channel-view-grid");
   grid.innerHTML = '<section class="studio-customize">'+
-    '<header class="studio-topbar"><div class="studio-brand"><b>▶</b> MeoTube Studio</div>'+
-    '</header>'+
+
     '<aside class="studio-rail" aria-label="Studio navigation">'+
     '<button type="button" class="studio-rail-profile" title="Channel profile" data-studio-nav="profile"><span class="studio-rail-avatar">'+(ch.avatar_url?'<img src="'+safe(ch.avatar_url)+'" alt="">':'<span>'+safe((ch.channel_name||"M").slice(0,1).toUpperCase())+'</span>')+'</span><span class="studio-rail-profile-name">'+safe(ch.channel_name||"My channel")+'</span></button>'+
     '<button type="button" class="studio-nav-link" data-studio-nav="dashboard">Dashboard</button>'+
