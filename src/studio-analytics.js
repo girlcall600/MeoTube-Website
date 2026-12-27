@@ -13,9 +13,39 @@ export function renderStudioAnalytics(content, channel, videos = []) {
  <div class="insights-lower-grid"><section class="insights-panel"><div class="insights-panel-title"><h2>48 hour views</h2><strong>—</strong></div><div class="insights-mini-empty">Hourly view history is not connected yet.</div></section><section class="insights-panel"><div class="insights-panel-title"><h2>Total subscribers</h2><strong>${subs.toLocaleString()}</strong></div><p class="insights-muted">Current subscriber count from your channel record.</p></section></div>
  <section class="insights-panel"><div class="insights-panel-title"><div><h2>Watched right now</h2><p>Realtime activity</p></div><span class="insights-live-dot">Not connected</span></div><p class="insights-muted">MeoTube does not currently provide a realtime viewer feed for this page.</p></section>
  <section class="insights-panel"><div class="insights-panel-title"><div><h2>Top content</h2><p>Ranked by available lifetime view totals</p></div></div>${top.length?top.map(v=>'<div class="insights-video-row"><div class="insights-video-thumb">'+(v.thumbnail_url?'<img src="'+esc(v.thumbnail_url)+'" alt="">':'▶')+'</div><div class="insights-video-copy"><strong>'+esc(v.title||"Untitled video")+'</strong><small>'+Number(v.views_count||0).toLocaleString()+' views</small></div></div>').join(""):'<p class="insights-muted">No channel videos are available yet.</p>'}</section>
+
+ <section class="insights-section" id="insights-content"><div class="insights-section-heading"><h2>Content</h2><button type="button" data-insights-viewall="Content">View all</button></div>
+ <div class="insights-section-grid">
+  <article class="insights-panel"><div class="insights-panel-title"><div><h2>Recent video performance</h2><p>Available lifetime data · latest upload</p></div></div>
+   ${rows.length?'<div class="insights-video-row"><div class="insights-video-thumb">'+(rows[0].thumbnail_url?'<img src="'+esc(rows[0].thumbnail_url)+'" alt="">':'▶')+'</div><div class="insights-video-copy"><strong>'+esc(rows[0].title||"Untitled video")+'</strong><small>Latest channel video</small></div></div><div class="insights-kv"><span>Views</span><strong>'+Number(rows[0].views_count||0).toLocaleString()+'</strong></div>':'<p class="insights-muted">No recent video is available.</p>'}
+   <div class="insights-kv"><span>Average percentage viewed</span><strong>—</strong></div><div class="insights-kv"><span>Likes</span><strong>—</strong></div><p class="insights-card-note">Average view duration and likes are not included in the current analytics feed.</p>
+  </article>
+  <article class="insights-panel"><div class="insights-panel-title"><div><h2>Top content</h2><p>Views · available lifetime totals</p></div></div>
+   ${top.length?top.slice(0,3).map(v=>'<div class="insights-video-row"><div class="insights-video-thumb">'+(v.thumbnail_url?'<img src="'+esc(v.thumbnail_url)+'" alt="">':'▶')+'</div><div class="insights-video-copy"><strong>'+esc(v.title||"Untitled video")+'</strong><small>'+Number(v.views_count||0).toLocaleString()+' views</small></div></div>').join(""):'<p class="insights-muted">No video data available.</p>'}
+  </article>
+  <article class="insights-panel"><div class="insights-panel-title"><div><h2>How viewers find your content</h2><p>Views · last 28 days</p></div></div>
+   <p class="insights-muted">Traffic-source reporting is not connected yet.</p>
+   <div class="insights-traffic-row"><span>Other MeoTube features</span><strong>—</strong><i><b style="width:0%"></b></i></div>
+   <div class="insights-traffic-row"><span>Browse features</span><strong>—</strong><i><b style="width:0%"></b></i></div>
+   <div class="insights-traffic-row"><span>MeoTube search</span><strong>—</strong><i><b style="width:0%"></b></i></div>
+  </article>
+ </div></section>
+ <section class="insights-section" id="insights-audience"><div class="insights-section-heading"><h2>Audience</h2><button type="button" data-insights-viewall="Audience">View all</button></div>
+ <div class="insights-section-grid">
+  <article class="insights-panel"><div class="insights-panel-title"><div><h2>Monthly audience</h2><p>Unique viewers · last 28 days</p></div></div><div class="insights-big-empty">—</div><p class="insights-muted">Unique audience history is not available yet.</p></article>
+  <article class="insights-panel"><div class="insights-panel-title"><div><h2>Watch behavior</h2><p>Monthly audience</p></div></div><div class="insights-stacked-empty"><span></span><span></span><span></span></div><div class="insights-kv"><span>New viewers</span><strong>—</strong></div><div class="insights-kv"><span>Casual viewers</span><strong>—</strong></div><div class="insights-kv"><span>Regular viewers</span><strong>—</strong></div><p class="insights-card-note">Viewer-type breakdown is not connected.</p></article>
+  <article class="insights-panel"><div class="insights-panel-title"><div><h2>Top demographics</h2><p>Views · last 28 days</p></div></div><div class="insights-big-empty">—</div><p class="insights-muted">Age and gender information is not collected for this report.</p></article>
+ </div></section>
+ <section class="insights-section" id="insights-revenue"><div class="insights-section-heading"><h2>Revenue</h2><button type="button" data-insights-viewall="Revenue">View all</button></div>
+ <div class="insights-section-grid">
+  <article class="insights-panel"><div class="insights-panel-title"><div><h2>Top earning</h2><p>Estimated revenue · last 28 days</p></div><span>ⓘ</span></div><div class="insights-big-empty">Not enough data</div></article>
+  <article class="insights-panel"><div class="insights-panel-title"><div><h2>Ways of earning</h2><p>Estimated revenue · last 28 days</p></div><span>ⓘ</span></div><div class="insights-big-empty">Not enough data</div></article>
+  <article class="insights-panel"><div class="insights-panel-title"><div><h2>Monthly revenue</h2><p>Estimated revenue</p></div><span>ⓘ</span></div><div class="insights-kv"><span>December (ongoing)</span><strong>—</strong></div><div class="insights-kv"><span>November</span><strong>—</strong></div><p class="insights-card-note">Revenue reporting is not connected to this channel.</p></article>
+ </div></section>
  <p class="insights-disclaimer">Date-range charts, watch time, realtime views and revenue will appear when the required analytics events and reporting data are connected. No sample figures are shown as real results.</p>`;
  content.querySelectorAll("[data-insights-range]").forEach(b=>b.addEventListener("click",()=>content.querySelectorAll("[data-insights-range]").forEach(x=>x.classList.toggle("active",x===b))));
- content.querySelectorAll("[data-insights-tab]").forEach(b=>b.addEventListener("click",()=>{content.querySelectorAll("[data-insights-tab]").forEach(x=>x.classList.toggle("active",x===b));if(b.dataset.insightsTab!=="Overview"){const n=content.querySelector(".insights-disclaimer");if(n)n.textContent=b.dataset.insightsTab+" analytics are not connected yet. Overview shows currently available channel data.";}}));
+ content.querySelectorAll("[data-insights-tab]").forEach(b=>b.addEventListener("click",()=>{content.querySelectorAll("[data-insights-tab]").forEach(x=>x.classList.toggle("active",x===b));const target=content.querySelector("#insights-"+b.dataset.insightsTab.toLowerCase());if(target)target.scrollIntoView({behavior:"smooth",block:"start"});}));
+ content.querySelectorAll("[data-insights-viewall]").forEach(b=>b.addEventListener("click",()=>{const key=b.dataset.insightsViewall;content.querySelectorAll("[data-insights-tab]").forEach(x=>x.classList.toggle("active",x.dataset.insightsTab===key));content.querySelector("#insights-"+key.toLowerCase())?.scrollIntoView({behavior:"smooth",block:"start"});}));
  content.querySelector("[data-insights-advanced]")?.addEventListener("click",()=>{const n=content.querySelector(".insights-disclaimer");if(n)n.textContent="Advanced analytics require detailed view-event and reporting data.";});
  content.querySelector("[data-studio-view]")?.addEventListener("click",()=>{if(channel?.handle)window.location.href=buildRouteUrl({channel:channel.handle});});
 }
