@@ -279,6 +279,13 @@ function updateAuthButton(session) {
   if (resetButton) resetButton.hidden = Boolean(currentSession);
 }
 
+function validImageUrl(value) {
+  try {
+    const url = new URL(String(value || ""));
+    return ["https:", "http:"].includes(url.protocol) ? url.href : "";
+  } catch (_) { return ""; }
+}
+
 async function refreshHeaderProfile(session) {
   const button = $("#header-profile");
   if (!button) return;
@@ -287,15 +294,23 @@ async function refreshHeaderProfile(session) {
     return;
   }
   const userId = session.user.id;
+  const metadata = session.user.user_metadata || {};
+  const identity = session.user.identities?.[0]?.identity_data || {};
+  const googleAvatar = validImageUrl(metadata.picture || metadata.avatar_url || identity.picture || identity.avatar_url);
+  const fallbackLabel = session.user.email || "MeoTube user";
+  button.innerHTML = googleAvatar
+    ? '<img src="' + safe(googleAvatar) + '" alt="">'
+    : '<span class="profile-fallback">' + safe(fallbackLabel.slice(0, 1).toUpperCase()) + '</span>';
   const result = await supabase.from("profiles")
     .select("avatar_url,display_name,username")
     .eq("id", userId).maybeSingle();
   if (currentSession?.user?.id !== userId) return;
   const profile = result.data || {};
-  const label = profile.display_name || profile.username || session.user.email || "MeoTube user";
+  const label = profile.display_name || profile.username || fallbackLabel;
+  const avatar = validImageUrl(profile.avatar_url) || googleAvatar;
   button.setAttribute("aria-label", "Open account profile: " + label);
-  button.innerHTML = profile.avatar_url
-    ? '<img src="' + safe(profile.avatar_url) + '" alt="">'
+  button.innerHTML = avatar
+    ? '<img src="' + safe(avatar) + '" alt="' + safe(label) + '">'
     : '<span class="profile-fallback">' + safe(label.slice(0, 1).toUpperCase()) + '</span>';
 }
 
@@ -581,7 +596,91 @@ document.addEventListener("click", async (event) => {
     showEmpty("Watch history cleared", "New videos you open on this browser will appear here.");
   }
 });
+async function submitWebsiteVideoUpload(form) {
+  const message = $("#video-upload-message");
+  const submit = $("#submit-video-upload");
+  const videoFile = form.elements.video.files?.[0];
+  const thumbnailFile = form.elements.thumbnail.files?.[0];
+  const titleValue = form.elements.title.value.trim();
+  if (!currentSession || !videoFile || !titleValue) return;
+  const allowedVideoTypes = ["video/mp4", "video/webm", "video/quicktime"];
+  if (!allowedVideoTypes.includes(videoFile.type)) {
+    message.textContent = "Choose an MP4, WebM or MOV video file.";
+    return;
+  }
+  if (videoFile.size > 100 * 1024 * 1024) {
+    message.textContent = "This video is larger than the 100 MB website upload limit.";
+    return;
+  }
+  if (thumbnailFile && (!["image/jpeg", "image/png", "image/webp"].includes(thumbnailFile.type) || thumbnailFile.size > 5 * 1024 * 1024)) {
+    message.textContent = "Thumbnail must be JPG, PNG or WebP and no larger than 5 MB.";
+    return;
+  }
+  submit.disabled = true;
+  try {
+    const userId = currentSession.user.id;
+    const videoId = crypto.randomUUID();
+    const videoExt = ({ "video/mp4":"mp4", "video/webm":"webm", "video/quicktime":"mov" })[videoFile.type];
+    const videoPath = userId + "/" + videoId + "/source." + videoExt;
+    message.textContent = "Uploading video to your private storage…";
+    const videoUpload = await supabase.storage.from("MeoTube-videos").upload(videoPath, videoFile, {
+      cacheControl: "3600", contentType: videoFile.type, upsert: false
+    });
+    if (videoUpload.error) throw new Error(videoUpload.error.message);
+    let thumbnailUrl = null;
+    let thumbnailPath = null;
+    if (thumbnailFile) {
+      const thumbExt = ({ "image/jpeg":"jpg", "image/png":"png", "image/webp":"webp" })[thumbnailFile.type];
+      thumbnailPath = userId + "/" + videoId + "/thumbnail." + thumbExt;
+      message.textContent = "Uploading thumbnail…";
+      const thumbUpload = await supabase.storage.from("meotube-thumbnails").upload(thumbnailPath, thumbnailFile, {
+        cacheControl: "3600", contentType: thumbnailFile.type, upsert: false
+      });
+      if (thumbUpload.error) {
+        await supabase.storage.from("MeoTube-videos").remove([videoPath]);
+        throw new Error("Thumbnail upload failed: " + thumbUpload.error.message);
+      }
+      thumbnailUrl = supabase.storage.from("meotube-thumbnails").getPublicUrl(thumbnailPath).data.publicUrl;
+    }
+    message.textContent = "Submitting video for MeoTube review…";
+    const channel = await supabase.from("channels").select("id").eq("user_id", userId).limit(1).maybeSingle();
+    if (channel.error) throw new Error("Could not check your channel: " + channel.error.message);
+    const videoRow = {
+      id: videoId, user_id: userId, title: titleValue,
+      description: form.elements.description.value.trim(),
+      category: form.elements.category.value,
+      video_url: videoPath, thumbnail_url: thumbnailUrl,
+      channel_id: channel.data?.id || null,
+      status: "pending_review", moderation_status: "pending",
+      copyright_status: "pending", visibility: "public",
+      is_short: Boolean(form.elements.is_short.checked),
+      views_count: 0
+    };
+    const inserted = await supabase.from("videos").insert(videoRow);
+    if (inserted.error) {
+      await supabase.storage.from("MeoTube-videos").remove([videoPath]);
+      if (thumbnailPath) await supabase.storage.from("meotube-thumbnails").remove([thumbnailPath]);
+      throw new Error(inserted.error.message);
+    }
+    message.textContent = "Upload complete. Your video is waiting for review before it appears publicly.";
+    form.reset();
+    setTimeout(() => {
+      if ($("#video-upload-dialog")?.open) $("#video-upload-dialog").close();
+    }, 1800);
+  } catch (error) {
+    message.textContent = "Upload failed: " + (error.message || "Please try again.");
+    console.error("MeoTube website upload:", error);
+  } finally {
+    submit.disabled = false;
+  }
+}
+
 document.addEventListener("submit", async (event) => {
+  if (event.target.id === "video-upload-form") {
+    event.preventDefault();
+    await submitWebsiteVideoUpload(event.target);
+    return;
+  }
   if (event.target.id !== "create-playlist-form") return;
   event.preventDefault();
   if (!currentSession) { openSignIn(); return; }
@@ -640,25 +739,118 @@ $("#header-profile")?.addEventListener("click", async () => {
   $("#auth-dialog").showModal();
 });
 
-$("#header-notifications")?.addEventListener("click", () => {
+const NOTIFICATION_READ_KEY = "meotube_web_notifications_read_at";
+
+async function loadHeaderNotifications() {
+  const message = $("#notification-message");
+  const list = $("#notification-list");
+  if (!currentSession) {
+    message.textContent = "Sign in to view new videos from your subscribed channels.";
+    if (list) list.innerHTML = "";
+    updateNotificationBadge(0);
+    return;
+  }
+  message.textContent = "Checking your subscribed channels…";
+  if (list) list.innerHTML = "";
+  const subs = await supabase.from("subscriptions")
+    .select("channel_id").eq("subscriber_id", currentSession.user.id);
+  if (subs.error) {
+    message.textContent = "Notifications could not be loaded: " + subs.error.message;
+    updateNotificationBadge(0);
+    return;
+  }
+  const channelIds = [...new Set((subs.data || []).map((x) => x.channel_id).filter(Boolean))];
+  if (!channelIds.length) {
+    message.textContent = "No subscriptions yet. Subscribe to channels to see their new videos here.";
+    updateNotificationBadge(0);
+    return;
+  }
+  const result = await supabase.from("videos")
+    .select("id,title,created_at,channel_id,channels(channel_name)")
+    .in("channel_id", channelIds).eq("status", "approved")
+    .order("created_at", { ascending: false }).limit(20);
+  if (result.error) {
+    message.textContent = "New videos could not be loaded: " + result.error.message;
+    updateNotificationBadge(0);
+    return;
+  }
+  const rows = result.data || [];
+  const lastRead = Number(localStorage.getItem(NOTIFICATION_READ_KEY) || 0);
+  const unread = rows.filter((v) => new Date(v.created_at).getTime() > lastRead).length;
+  updateNotificationBadge(unread);
+  message.textContent = rows.length ? "Latest uploads from channels you follow" : "No new videos from your subscribed channels yet.";
+  if (list) list.innerHTML = rows.map((v) => {
+    const channel = Array.isArray(v.channels) ? v.channels[0] : v.channels;
+    return '<a class="notification-item" data-notification-video="' + safe(v.id) + '" href="' + safe(watchUrl(v.id)) + '"><strong>' +
+      safe(v.title || "New video") + '</strong><span>' + safe(channel?.channel_name || "Subscribed channel") +
+      ' · ' + safe(new Date(v.created_at).toLocaleDateString()) + '</span></a>';
+  }).join("");
+}
+
+function updateNotificationBadge(count) {
+  const badge = $("#notification-badge");
+  if (!badge) return;
+  badge.textContent = count > 9 ? "9+" : String(count);
+  badge.hidden = !count;
+}
+
+$("#header-notifications")?.addEventListener("click", async () => {
   const panel = $("#notification-panel");
   if (!panel) return;
   const opening = panel.hidden;
   panel.hidden = !opening;
   $("#header-notifications").setAttribute("aria-expanded", String(opening));
-  $("#notification-message").textContent = currentSession
-    ? "Your MeoTube notifications will appear here when website notifications are connected."
-    : "Sign in to view your notifications.";
+  if (opening) {
+    await loadHeaderNotifications();
+    try { localStorage.setItem(NOTIFICATION_READ_KEY, String(Date.now())); } catch (_) {}
+    updateNotificationBadge(0);
+  }
 });
 
 $("#notification-close")?.addEventListener("click", () => {
   $("#notification-panel").hidden = true;
   $("#header-notifications")?.setAttribute("aria-expanded", "false");
 });
+$("#notification-list")?.addEventListener("click", (event) => {
+  const link = event.target.closest("[data-notification-video]");
+  if (!link) return;
+  event.preventDefault();
+  const videoId = link.dataset.notificationVideo;
+  $("#notification-panel").hidden = true;
+  $("#header-notifications")?.setAttribute("aria-expanded", "false");
+  const url = new URL(watchUrl(videoId), window.location.origin);
+  history.pushState({}, "", url.pathname + url.search);
+  loadWatch(videoId);
+});
+
+function openUploadDialog() {
+  let dialog = $("#video-upload-dialog");
+  if (!dialog) {
+    dialog = document.createElement("dialog");
+    dialog.id = "video-upload-dialog";
+    dialog.className = "action-dialog upload-dialog";
+    dialog.innerHTML = '<form id="video-upload-form" class="action-dialog-form"><div class="upload-dialog-heading"><h3>Upload to MeoTube</h3><button id="close-video-upload" type="button" aria-label="Close">×</button></div>' +
+      '<label>Video file<input name="video" type="file" accept="video/mp4,video/webm,video/quicktime" required></label>' +
+      '<label>Video title<input name="title" type="text" maxlength="150" required placeholder="Add a title"></label>' +
+      '<label>Description<textarea name="description" rows="3" maxlength="5000" placeholder="Tell viewers about your video"></textarea></label>' +
+      '<label>Category<select name="category"><option>General</option><option>Music</option><option>Islamic</option><option>Gaming</option><option>Movies</option><option>Dramas</option></select></label>' +
+      '<label>Thumbnail (optional)<input name="thumbnail" type="file" accept="image/jpeg,image/png,image/webp"></label>' +
+      '<label class="upload-checkbox"><input name="is_short" type="checkbox"> Upload as a Short</label>' +
+      '<p class="upload-note">Maximum video size: 100 MB. Your video stays private while it is reviewed.</p>' +
+      '<p id="video-upload-message" role="status"></p><div class="action-dialog-buttons"><button id="cancel-video-upload" type="button" class="library-action">Cancel</button><button id="submit-video-upload" type="submit" class="library-action primary">Upload video</button></div></form>';
+    document.body.appendChild(dialog);
+    $("#close-video-upload").addEventListener("click", () => dialog.close());
+    $("#cancel-video-upload").addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+  }
+  $("#video-upload-message").textContent = "";
+  $("#video-upload-form").reset();
+  dialog.showModal();
+}
 
 $("#header-upload")?.addEventListener("click", async () => {
   if (!currentSession) { await startGoogleSignIn(); return; }
-  alert("Video upload from the website is not connected yet. Your private video storage and secure processing have been left unchanged.");
+  openUploadDialog();
 });
 
 document.addEventListener("click", (event) => {
@@ -671,7 +863,7 @@ document.addEventListener("click", (event) => {
 
 if (supabase) {
   supabase.auth.getSession().then(({ data }) => updateAuthButton(data?.session || null));
-  supabase.auth.onAuthStateChange((_event, session) => { updateAuthButton(session); if (["you","watch-later","subscriptions","playlists"].includes(view)) setView(view); });
+  supabase.auth.onAuthStateChange((_event, session) => { updateAuthButton(session); updateNotificationBadge(0); if (["you","watch-later","subscriptions","playlists"].includes(view)) setView(view); });
 }
 
 window.addEventListener("popstate", () => {
