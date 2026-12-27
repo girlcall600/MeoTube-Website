@@ -1124,7 +1124,7 @@ function renderChannelCustomization(tab = "profile") {
     '<button type="button" class="studio-nav-link active" data-studio-nav="customization" aria-current="page">Customization</button>'+
     '<button type="button" class="studio-nav-link" data-studio-nav="audio">Audio library</button>'+
     '<div class="studio-rail-bottom-actions">'+
-    '<button type="button" class="studio-rail-settings" data-account-action="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.1 1.9-1.4-.5a7.8 7.8 0 0 1-1.5.9l-.2 1.5h-2.2l-.3-1.5a7.8 7.8 0 0 1-1.7 0l-.8 1.3-1.9-1.1.5-1.4a7.8 7.8 0 0 1-.9-1.5l-1.5-.2v-2.2l1.5-.3a7.8 7.8 0 0 1 0-1.7l-1.3-.8 1.1-1.9 1.4.5a7.8 7.8 0 0 1 1.5-.9l.2-1.5h2.2l.3 1.5a7.8 7.8 0 0 1 1.7 0l.8-1.3 1.9 1.1-.5 1.4a7.8 7.8 0 0 1 .9 1.5l1.5.2v2.2l-1.5.3a7.8 7.8 0 0 1 0 1.7Z"/></svg><span>Settings</span></button>'+
+    '<button type="button" class="studio-rail-settings" data-account-action="settings">Settings</button>'+
     '<button type="button" class="studio-nav-link studio-rail-feedback" data-account-action="feedback" aria-label="Send feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H9l-5 3v-14Z"/><path d="M12 8v4"/><path d="M12 14.8h.01"/></svg><span>Send feedback</span></button>'+
     '</div>'+
     '</aside>'+
