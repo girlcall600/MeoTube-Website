@@ -68,3 +68,28 @@
 .action-dialog-form select,.action-dialog-form textarea{width:100%;padding:11px;border:1px solid #454545;border-radius:8px;background:#101010;color:#fff;font:inherit}
 .action-dialog-buttons{display:flex;justify-content:flex-end;gap:9px}
 .action-dialog-form p{margin:0;color:#ffd600;font-size:12px;overflow-wrap:anywhere}
+
+
+/* Header upload, notifications, and signed-in profile controls */
+.header-actions{position:relative;display:flex;align-items:center;gap:8px;flex:none}
+.header-icon-button{width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:#eee;cursor:pointer}
+.header-icon-button:hover,.header-icon-button[aria-expanded="true"]{background:#292929;color:#ffd600}
+.header-icon-button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.header-profile{width:38px;height:38px;display:grid;place-items:center;overflow:hidden;flex:none;padding:0;border:1px solid #555;border-radius:50%;background:#252525;color:#ffd600;cursor:pointer}
+.header-profile img{width:100%;height:100%;object-fit:cover}
+.profile-fallback{width:100%;height:100%;display:grid;place-items:center;border-radius:50%;background:#3a3212;color:#ffd600;font-size:15px;font-weight:800}
+.notification-panel{position:absolute;top:49px;right:0;z-index:60;width:min(310px,calc(100vw - 24px));padding:17px;border:1px solid #3c3c3c;border-radius:13px;background:#1c1c1c;box-shadow:0 12px 32px #000b}
+.notification-panel strong{display:block;font-size:15px}
+.notification-panel p{margin:10px 0;color:#aaa;font-size:13px;line-height:1.5}
+.notification-panel button{padding:7px 12px;border:1px solid #555;border-radius:8px;background:#292929;color:#eee;cursor:pointer}
+@media(max-width:700px){
+ .header-actions{gap:1px}
+ .header-icon-button{width:34px;height:36px}
+ .header-icon-button svg{width:20px;height:20px}
+ .header-profile{width:32px;height:32px}
+ .topbar{gap:6px}
+}
+@media(max-width:380px){
+ .header-icon-button{width:30px}
+ .header-profile{width:29px;height:29px}
+}
