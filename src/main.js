@@ -155,9 +155,9 @@ async function loadYou() {
   const historyHtml=historyVideos.length?historyVideos.map(youVideoCard).join(""):'<p class="you-empty-shelf">Videos you watch will appear here.</p>';
   grid.innerHTML=
     '<section class="you-page">' +
-      '<div class="you-profile-header"><div class="you-profile-main"><div class="you-avatar">'+avatarHtml+'</div><div class="you-profile-copy"><h2>'+safe(label)+'</h2><p class="you-profile-handle">'+(ch.handle?'@'+safe(ch.handle):'')+'</p></div></div><div class="you-profile-actions">'+
-      (ch.id?'<button class="library-action primary" id="you-view-channel" type="button">View channel</button>':'<span class="you-channel-note">Create your channel to publish videos and posts.</span>')+
-      '<button class="library-action" id="you-premium" type="button">Get Premium</button></div></div>' +
+      '<div class="you-profile-header"><div class="you-profile-main"><div class="you-profile-left"><div class="you-avatar">'+avatarHtml+'</div><div class="you-profile-actions">'+
+      (ch.id?'<button class="library-action primary" id="you-view-channel" type="button">View channel</button>':'')+
+      '<button class="library-action" id="you-premium" type="button">Get Premium</button></div></div><div class="you-profile-copy"><h2>'+safe(label)+'</h2><p class="you-profile-handle">'+(ch.handle?'@'+safe(ch.handle):'')+'</p></div></div></div>' +
       '<section class="you-history-section"><div class="you-section-heading"><h3>History</h3><button class="you-view-all" data-view="history" type="button">View all</button></div><div class="you-history-row">'+historyHtml+'</div></section>' +
       '<section class="you-library-section"><h3>Library</h3><div class="you-library-grid">'+
         '<button class="you-library-card" data-view="watch-later" type="button"><span class="you-library-icon">◷</span><span><strong>Watch later</strong><small>'+savedCount+' saved videos · Private</small></span><b>›</b></button>'+
@@ -526,7 +526,7 @@ function setView(next) {
   if (shortsShelf) shortsShelf.hidden = next !== "home" || category !== "All";
   $(".welcome")?.toggleAttribute("hidden", next !== "home");
   $(".category-row")?.toggleAttribute("hidden", next !== "home");
-  title.textContent = ({ home: "Recommended videos", shorts: "Shorts", you: "You", history: "History", playlists: "Playlists", "watch-later": "Watch later", subscriptions: "Subscriptions" })[next] || "Recommended videos";
+  title.textContent = ({ home: "Recommended videos", shorts: "Shorts", you: "", history: "History", playlists: "Playlists", "watch-later": "Watch later", subscriptions: "Subscriptions" })[next] || "Recommended videos";
   if (next === "you") loadYou();
   else if (next === "history") loadHistory();
   else if (next === "playlists") loadPlaylists();
