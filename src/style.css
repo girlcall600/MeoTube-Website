@@ -926,3 +926,20 @@ body.studio-mode .studio-top-search{display:none!important}
  .studio-content-title strong{font-size:12px}
  .studio-content-title small{font-size:10px}
 }
+
+
+/* Channel content pagination */
+.studio-content-pagination{display:flex;align-items:center;justify-content:flex-end;gap:24px;min-height:58px;padding:0 12px;border-top:1px solid #303030;border-bottom:1px solid #303030;color:#aaa;font-size:12px}
+.studio-content-pagination label{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.studio-content-pagination select{appearance:none;min-width:32px;padding:7px 18px 7px 5px;border:0;background:#181818;color:#f2f2f2;font-size:12px;font-weight:700;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,#ddd 50%),linear-gradient(135deg,#ddd 50%,transparent 50%);background-position:calc(100% - 8px) 11px,calc(100% - 4px) 11px;background-size:4px 4px,4px 4px;background-repeat:no-repeat}
+.studio-content-page-buttons{display:flex;align-items:center;gap:8px}
+.studio-content-page-buttons button{display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:50%;background:transparent;color:#eee;font-size:19px;line-height:1;cursor:pointer}
+.studio-content-page-buttons button:hover:not(:disabled){background:#303030}
+.studio-content-page-buttons button:disabled{color:#555;cursor:default}
+@media(max-width:700px){
+ .studio-content-pagination{justify-content:space-between;gap:8px;min-height:54px;padding:0 4px;font-size:10px}
+ .studio-content-pagination label{gap:4px}
+ .studio-content-pagination select{font-size:11px}
+ .studio-content-page-buttons{gap:1px}
+ .studio-content-page-buttons button{width:27px;height:28px;font-size:17px}
+}
