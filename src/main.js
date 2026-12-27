@@ -383,7 +383,14 @@ function readHidden(key) {
 function filterHiddenVideos(rows) {
   const hiddenVideos = readHidden(HIDDEN_VIDEOS_KEY);
   const hiddenChannels = readHidden(HIDDEN_CHANNELS_KEY);
-  return rows.filter((v) => !hiddenVideos.has(v.id) && (!v.channel_id || !hiddenChannels.has(v.channel_id)));
+  const restrictedTerms = ["explicit", "adult content", "mature content", "casino", "gambling", "alcohol", "vaping", "drug use"];
+  const prefs = getAccountPreferences();
+  return rows.filter((v) => {
+    if (hiddenVideos.has(v.id) || (v.channel_id && hiddenChannels.has(v.channel_id))) return false;
+    if (!prefs.restricted) return true;
+    const text = [v.title, v.description, v.category, v.tags, v.hashtags].join(" ").toLowerCase();
+    return !restrictedTerms.some(term => text.includes(term));
+  });
 }
 function closeVideoMenus() {
   document.querySelectorAll(".video-menu:not([hidden])").forEach((menu) => { menu.hidden = true; });
@@ -546,6 +553,179 @@ function closeAccountMenu() {
   $("#header-profile")?.setAttribute("aria-expanded", "false");
 }
 
+function getAccountPreferences() {
+  try {
+    return Object.assign({ theme: "dark", language: "en", restricted: false, location: "Pakistan" },
+      JSON.parse(localStorage.getItem("meotube_account_preferences") || "{}"));
+  } catch (_) {
+    return { theme: "dark", language: "en", restricted: false, location: "Pakistan" };
+  }
+}
+function saveAccountPreferences(prefs) {
+  const next = Object.assign(getAccountPreferences(), prefs);
+  localStorage.setItem("meotube_account_preferences", JSON.stringify(next));
+  applyAccountPreferences();
+  return next;
+}
+function applyAccountPreferences() {
+  const prefs = getAccountPreferences();
+  document.body.classList.toggle("light-theme", prefs.theme === "light");
+  document.documentElement.lang = prefs.language === "ur" ? "ur" : "en";
+  document.documentElement.dir = "ltr";
+}
+function showAccountDialog(titleText, contentHtml) {
+  let dialog = $("#account-action-dialog");
+  if (!dialog) {
+    dialog = document.createElement("dialog");
+    dialog.id = "account-action-dialog";
+    dialog.className = "account-action-dialog";
+    document.body.appendChild(dialog);
+  }
+  dialog.innerHTML = '<form method="dialog" class="account-action-form"><div class="account-action-heading"><h2>' +
+    safe(titleText) + '</h2><button type="submit" value="close" aria-label="Close">×</button></div>' +
+    contentHtml + '</form>';
+  dialog.showModal();
+  return dialog;
+}
+function openAccountSettings() {
+  const p = getAccountPreferences();
+  const dialog = showAccountDialog("MeoTube settings", 
+    '<label>Appearance<select name="theme"><option value="dark">Dark theme</option><option value="light">Light theme</option></select></label>' +
+    '<label>Display language<select name="language"><option value="en">English</option><option value="ur">اردو</option></select></label>' +
+    '<label>Restricted Mode<select name="restricted"><option value="false">Off</option><option value="true">On</option></select></label>' +
+    '<label>Location<select name="location"><option>Pakistan</option><option>United States</option><option>United Kingdom</option><option>India</option><option>United Arab Emirates</option><option>Saudi Arabia</option><option>Canada</option><option>Australia</option></select></label>' +
+    '<p class="account-action-note">These preferences are saved on this browser. Restricted Mode applies a basic filter to video titles, descriptions and categories.</p>' +
+    '<div class="account-action-buttons"><button type="submit" value="close">Cancel</button><button type="button" class="primary" id="save-account-preferences">Save settings</button></div>');
+  dialog.querySelector('[name="theme"]').value = p.theme;
+  dialog.querySelector('[name="language"]').value = p.language;
+  dialog.querySelector('[name="restricted"]').value = String(Boolean(p.restricted));
+  dialog.querySelector('[name="location"]').value = p.location;
+  dialog.querySelector("#save-account-preferences").addEventListener("click", () => {
+    const form = dialog.querySelector("form");
+    saveAccountPreferences({
+      theme: form.elements.theme.value,
+      language: form.elements.language.value,
+      restricted: form.elements.restricted.value === "true",
+      location: form.elements.location.value
+    });
+    dialog.close();
+    renderAccountMenu();
+    alert("Your MeoTube settings have been saved on this browser.");
+    if (view === "home" || view === "shorts") loadVideos();
+  });
+}
+async function openReportHistory() {
+  if (!currentSession) { await startGoogleSignIn(); return; }
+  const dialog = showAccountDialog("Report history", '<p>Loading your submitted reports…</p>');
+  const result = await supabase.from("reports")
+    .select("id,report_type,details,status,created_at")
+    .eq("reporter_id", currentSession.user.id)
+    .order("created_at", { ascending: false }).limit(100);
+  if (result.error) {
+    dialog.querySelector(".account-action-form").insertAdjacentHTML("beforeend",
+      '<p class="account-action-note">Could not load report history: ' + safe(result.error.message) + '</p>');
+    return;
+  }
+  const rows = result.data || [];
+  dialog.querySelector(".account-action-form").insertAdjacentHTML("beforeend",
+    rows.length ? '<div class="account-report-list">' + rows.map(r =>
+      '<article><strong>' + safe(r.report_type) + ' · ' + safe(r.status) + '</strong><p>' +
+      safe(r.details || "No details") + '</p><small>' + safe(new Date(r.created_at).toLocaleString()) +
+      '</small></article>').join("") + '</div>' : '<p>You have not submitted any reports yet.</p>');
+}
+async function openMemberships() {
+  if (!currentSession) { await startGoogleSignIn(); return; }
+  const dialog = showAccountDialog("Purchases and memberships", '<p>Loading membership information…</p>');
+  const [membershipResult, plansResult] = await Promise.all([
+    supabase.from("premium_memberships")
+      .select("plan_id,status,source,starts_at,expires_at")
+      .eq("user_id", currentSession.user.id).order("created_at", { ascending: false }).limit(20),
+    supabase.from("premium_plans")
+      .select("id,name,description,price,currency,billing_period")
+      .eq("is_active", true).order("sort_order", { ascending: true })
+  ]);
+  const form = dialog.querySelector(".account-action-form");
+  if (membershipResult.error) {
+    form.insertAdjacentHTML("beforeend", '<p class="account-action-note">Membership details are unavailable: ' + safe(membershipResult.error.message) + '</p>');
+    return;
+  }
+  const plans = plansResult.data || [];
+  const planById = new Map(plans.map(x => [x.id, x]));
+  const memberships = membershipResult.data || [];
+  form.insertAdjacentHTML("beforeend",
+    '<h3>Your memberships</h3>' +
+    (memberships.length ? memberships.map(m => {
+      const plan = planById.get(m.plan_id);
+      return '<article class="account-membership"><strong>' + safe(plan?.name || "MeoTube membership") +
+        '</strong><span>' + safe(m.status || "unknown") + '</span><small>Source: ' + safe(m.source || "not specified") +
+        ' · Expires: ' + safe(m.expires_at ? new Date(m.expires_at).toLocaleDateString() : "Not set") + '</small></article>';
+    }).join("") : '<p>No membership is currently linked to this account.</p>') +
+    '<h3>Available plans</h3>' +
+    (plans.length ? plans.map(p => '<article class="account-membership"><strong>' + safe(p.name) +
+      '</strong><small>' + safe(p.description || "") + '</small><small>' +
+      safe(String(p.price) + " " + (p.currency || "") + " · " + (p.billing_period || "")) +
+      '</small></article>').join("") : '<p>No active plans are available.</p>') +
+    '<p class="account-action-note">This page currently displays membership information only. Online checkout and payment activation are not connected.</p>');
+}
+async function exportAccountData() {
+  if (!currentSession) { await startGoogleSignIn(); return; }
+  const uid = currentSession.user.id;
+  const requests = {
+    profile: supabase.from("profiles").select("id,username,display_name,avatar_url,bio,created_at,updated_at").eq("id", uid).maybeSingle(),
+    channels: supabase.from("channels").select("id,channel_name,handle,description,avatar_url,created_at").eq("user_id", uid),
+    videos: supabase.from("videos").select("id,title,description,category,visibility,created_at,views_count").eq("user_id", uid).limit(500),
+    subscriptions: supabase.from("subscriptions").select("channel_id,created_at,notifications_enabled").eq("subscriber_id", uid),
+    saved_videos: supabase.from("saved_videos").select("video_id,created_at").eq("user_id", uid),
+    reactions: supabase.from("video_reactions").select("video_id,reaction_type,created_at").eq("user_id", uid),
+    reports: supabase.from("reports").select("report_type,details,status,created_at").eq("reporter_id", uid),
+    feedback: supabase.from("user_feedback").select("category,subject,message,status,created_at").eq("user_id", uid)
+  };
+  const entries = await Promise.all(Object.entries(requests).map(async ([key, query]) => {
+    const result = await query;
+    return [key, result.error ? { unavailable: result.error.message } : result.data];
+  }));
+  const blob = new Blob([JSON.stringify({ exported_at: new Date().toISOString(), account_id: uid, data: Object.fromEntries(entries) }, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url; link.download = "meotube-account-data.json"; link.click();
+  URL.revokeObjectURL(url);
+}
+async function sendAccountFeedback() {
+  if (!currentSession) { await startGoogleSignIn(); return; }
+  const subject = window.prompt("Feedback subject:");
+  if (!subject || !subject.trim()) return;
+  const message = window.prompt("Write your feedback:");
+  if (!message || !message.trim()) return;
+  const result = await supabase.from("user_feedback").insert({
+    user_id: currentSession.user.id, category: "website", subject: subject.trim(),
+    message: message.trim(), status: "open"
+  });
+  alert(result.error ? "Feedback could not be sent: " + result.error.message : "Thank you. Your feedback has been submitted.");
+}
+async function openOwnChannel() {
+  if (!headerAccountProfile.channelId) { alert("Your MeoTube channel is not available yet."); return; }
+  const [channelResult, videosResult] = await Promise.all([
+    supabase.from("channels").select("id,channel_name,handle,avatar_url,banner_url,description,subscriber_count").eq("id", headerAccountProfile.channelId).maybeSingle(),
+    supabase.from("videos").select("id,title,description,thumbnail_url,created_at,views_count,is_short,channel_id,channels(channel_name,handle,avatar_url)")
+      .eq("channel_id", headerAccountProfile.channelId).eq("visibility", "public").eq("status", "approved")
+      .order("created_at", { ascending: false }).limit(100)
+  ]);
+  if (channelResult.error || !channelResult.data) { alert("Your channel could not be loaded."); return; }
+  const ch = channelResult.data;
+  view = "channel";
+  closeDrawer();
+  $(".welcome")?.setAttribute("hidden", "");
+  $(".category-row")?.setAttribute("hidden", "");
+  $(".section-heading")?.setAttribute("hidden", "");
+  title.textContent = ch.channel_name || "Your channel";
+  loadedVideos = videosResult.data || [];
+  renderVideos(loadedVideos);
+  grid.insertAdjacentHTML("afterbegin", '<section class="account-channel-header">' +
+    (ch.banner_url ? '<img class="account-channel-banner" src="' + safe(ch.banner_url) + '" alt="">' : '') +
+    '<div class="account-channel-main">' + (ch.avatar_url ? '<img src="' + safe(ch.avatar_url) + '" alt="">' : '<span>' + safe((ch.channel_name || "M").slice(0,1)) + '</span>') +
+    '<div><h2>' + safe(ch.channel_name) + '</h2><p>@' + safe(ch.handle || "") + ' · ' +
+    Number(ch.subscriber_count || 0).toLocaleString() + ' subscribers</p><small>' + safe(ch.description || "") + '</small></div></div></section>');
+}
 function renderAccountMenu() {
   if (!currentSession) return;
   let menu = $("#account-menu");
@@ -557,41 +737,54 @@ function renderAccountMenu() {
     menu.setAttribute("role", "menu");
     $(".header-actions")?.appendChild(menu);
   }
+  const prefs = getAccountPreferences();
   const userEmail = currentSession.user.email || "";
   const avatar = headerAccountProfile.avatar
     ? '<img class="account-menu-avatar" src="' + safe(headerAccountProfile.avatar) + '" alt="">'
     : '<span class="account-menu-avatar account-menu-avatar-fallback">' + safe((headerAccountProfile.name || "M").slice(0,1).toUpperCase()) + '</span>';
   const channelUrl = headerAccountProfile.handle ? BASE_URL + 'channel/' + encodeURIComponent(headerAccountProfile.handle) : "";
-  const row = (icon, label, action, trailing = "", disabled = false) =>
-    '<button class="account-menu-row' + (disabled ? ' is-disabled' : '') + '" type="button" role="menuitem"' +
-    (action ? ' data-account-action="' + safe(action) + '"' : ' disabled') + '>' +
+  const row = (icon, label, action, trailing = "") =>
+    '<button class="account-menu-row" type="button" role="menuitem" data-account-action="' + safe(action) + '">' +
     '<span class="account-menu-icon" aria-hidden="true">' + icon + '</span><span class="account-menu-label">' + label + '</span>' +
     (trailing ? '<span class="account-menu-trailing">' + trailing + '</span>' : '') + '</button>';
   const divider = '<div class="account-menu-divider"></div>';
+  const ur = prefs.language === "ur";
+  const t = ur ? {
+    google:"گوگل اکاؤنٹ", switch:"اکاؤنٹ تبدیل کریں", family:"فیملی سینٹر", signout:"سائن آؤٹ",
+    studio:"میوٹیوب کریئیٹر اسٹوڈیو", purchases:"خریداری اور ممبرشپس", data:"میوٹیوب میں آپ کا ڈیٹا",
+    appearance:"ظاہری شکل", language:"زبان", restricted:"Restricted Mode", location:"مقام",
+    shortcuts:"کی بورڈ شارٹ کٹس", settings:"ترتیبات", reports:"رپورٹ ہسٹری", help:"مدد", feedback:"رائے بھیجیں",
+    view:"اپنا چینل دیکھیں"
+  } : {
+    google:"Google Account", switch:"Switch account", family:"Family Centre", signout:"Sign out",
+    studio:"MeoTube Creator Studio", purchases:"Purchases and memberships", data:"Your data in MeoTube",
+    appearance:"Appearance", language:"Display language", restricted:"Restricted Mode", location:"Location",
+    shortcuts:"Keyboard shortcuts", settings:"Settings", reports:"Report history", help:"Help", feedback:"Send feedback",
+    view:"View your channel"
+  };
   menu.innerHTML =
     '<div class="account-menu-profile">' + avatar +
       '<div class="account-menu-identity"><strong>' + safe(headerAccountProfile.name) + '</strong>' +
       '<small>' + safe(headerAccountProfile.handle ? '@' + headerAccountProfile.handle : userEmail) + '</small>' +
-      (channelUrl ? '<button type="button" class="account-channel-link" data-account-action="channel">View your channel</button>' : '<small class="account-no-channel">Channel not set up</small>') +
+      (channelUrl ? '<button type="button" class="account-channel-link" data-account-action="channel">' + t.view + '</button>' : '<small class="account-no-channel">Channel not set up</small>') +
       '</div></div>' + divider +
-    row('Ⓖ', 'Google Account', 'google') +
-    row('♙', 'Switch account', 'switch', '›') +
-    row('♧', 'Family Centre', '', 'Coming soon', true) +
-    row('⇥', 'Sign out', 'signout') + divider +
-    row('⬡', 'MeoTube Creator Studio', 'studio') +
-    row('＄', 'Purchases and memberships', '', 'Coming soon', true) + divider +
-    row('◈', 'Your data in MeoTube', 'data') +
-    row('☾', 'Appearance: Dark theme', '', '›', true) +
-    row('文', 'Display language: English', '', '›', true) +
-    row('◉', 'Restricted Mode: Off', '', '›', true) +
-    row('◎', 'Location: Pakistan', '', '›', true) +
-    row('⌨', 'Keyboard shortcuts', 'shortcuts') + divider +
-    row('⚙', 'Settings', 'settings') +
-    row('⚑', 'Report history', 'reports') +
-    row('ⓘ', 'Help', 'help') +
-    row('▣', 'Send feedback', 'feedback');
+    row('Ⓖ', t.google, 'google') +
+    row('♙', t.switch, 'switch', '›') +
+    row('♧', t.family, 'family', '›') +
+    row('⇥', t.signout, 'signout') + divider +
+    row('⬡', t.studio, 'studio') +
+    row('＄', t.purchases, 'purchases', '›') + divider +
+    row('◈', t.data, 'data') +
+    row('☾', t.appearance + ': ' + (prefs.theme === "light" ? (ur ? "روشن" : "Light theme") : (ur ? "ڈارک" : "Dark theme")), 'appearance', '›') +
+    row('文', t.language + ': ' + (prefs.language === "ur" ? "اردو" : "English"), 'language', '›') +
+    row('◉', t.restricted + ': ' + (prefs.restricted ? "On" : "Off"), 'restricted', '›') +
+    row('◎', t.location + ': ' + safe(prefs.location), 'location', '›') +
+    row('⌨', t.shortcuts, 'shortcuts') + divider +
+    row('⚙', t.settings, 'settings') +
+    row('⚑', t.reports, 'reports') +
+    row('ⓘ', t.help, 'help') +
+    row('▣', t.feedback, 'feedback');
 }
-
 function openAccountMenu() {
   if (!currentSession) return;
   renderAccountMenu();
@@ -600,12 +793,10 @@ function openAccountMenu() {
   menu.hidden = false;
   $("#header-profile")?.setAttribute("aria-expanded", "true");
 }
-
 async function handleAccountMenuAction(action) {
   closeAccountMenu();
   if (action === "channel") {
-    if (headerAccountProfile.handle) window.location.href = BASE_URL + "channel/" + encodeURIComponent(headerAccountProfile.handle);
-    else alert("Your MeoTube channel is not available yet.");
+    await openOwnChannel();
   } else if (action === "google") {
     window.open("https://myaccount.google.com/", "_blank", "noopener,noreferrer");
   } else if (action === "switch") {
@@ -620,27 +811,24 @@ async function handleAccountMenuAction(action) {
     setView("home");
   } else if (action === "studio") {
     await loadOwnVideos();
+  } else if (action === "family") {
+    showAccountDialog("Family Centre",
+      '<p>Family Centre is not yet connected to guardian accounts on MeoTube.</p>' +
+      '<p class="account-action-note">You can manage this browser’s Restricted Mode in Settings. Guardian linking and shared family controls require a separate verified feature.</p>');
+  } else if (action === "purchases") {
+    await openMemberships();
   } else if (action === "data") {
-    alert("Your MeoTube account data includes your profile, channel, uploads, subscriptions and library activity.");
+    await exportAccountData();
+  } else if (action === "appearance" || action === "language" || action === "restricted" || action === "location" || action === "settings") {
+    openAccountSettings();
   } else if (action === "shortcuts") {
-    alert("Keyboard shortcuts: / focuses search. Esc closes open menus.");
-  } else if (action === "settings") {
-    alert("MeoTube account settings are coming soon.");
+    showAccountDialog("Keyboard shortcuts", '<ul><li><strong>/</strong> focuses video search.</li><li><strong>Esc</strong> closes open menus and dialogs.</li></ul>');
   } else if (action === "reports") {
-    alert("Your report history is not available on the website yet.");
+    await openReportHistory();
   } else if (action === "help") {
-    window.open("https://support.google.com/youtube/", "_blank", "noopener,noreferrer");
+    showAccountDialog("MeoTube Help", '<p>For help, use the MeoTube website feedback option. Your message will be sent to the MeoTube feedback inbox for review.</p>');
   } else if (action === "feedback") {
-    const feedback = window.prompt("Share feedback about MeoTube:");
-    if (feedback && feedback.trim()) {
-      if (navigator.clipboard?.writeText) {
-        navigator.clipboard.writeText(feedback.trim())
-          .then(() => alert("Your feedback text has been copied. You can send it to the MeoTube team through your usual contact method."))
-          .catch(() => alert("Thank you for your feedback. The website feedback form is coming soon."));
-      } else {
-        alert("Thank you for your feedback. The website feedback form is coming soon.");
-      }
-    }
+    await sendAccountFeedback();
   }
 }
 function createAuthDialog() {
@@ -1455,6 +1643,8 @@ document.addEventListener("click", (event) => {
     $("#header-notifications")?.setAttribute("aria-expanded", "false");
   }
 });
+
+applyAccountPreferences();
 
 if (supabase) {
   supabase.auth.getSession().then(({ data }) => updateAuthButton(data?.session || null));
