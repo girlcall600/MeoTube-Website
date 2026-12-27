@@ -265,3 +265,35 @@
 .you-profile-copy{margin-left:0;text-align:left}
 .you-profile-actions{justify-content:flex-start;margin-left:0}
 @media(max-width:700px){.you-page{margin-left:0!important;margin-right:0!important}.you-profile-main{justify-content:flex-start}}
+
+
+/* Keep the You profile block left-to-right inside the RTL video grid. */
+.you-page,
+.you-profile-header,
+.you-profile-main,
+.you-profile-left,
+.you-profile-copy,
+.you-profile-actions {
+  direction: ltr !important;
+}
+.you-profile-header,
+.you-profile-main {
+  justify-content: flex-start !important;
+  align-items: flex-start !important;
+}
+.you-profile-main {
+  width: 100%;
+  margin: 0 !important;
+}
+.you-profile-left,
+.you-profile-copy,
+.you-profile-actions {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+.you-profile-copy {
+  text-align: left !important;
+}
+.you-profile-actions {
+  justify-content: flex-start !important;
+}
