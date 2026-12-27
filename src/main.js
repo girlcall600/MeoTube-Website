@@ -506,34 +506,139 @@ function validImageUrl(value) {
   } catch (_) { return ""; }
 }
 
+let headerAccountProfile = { name: "MeoTube user", handle: "", avatar: "", channelId: "" };
+
 async function refreshHeaderProfile(session) {
   const button = $("#header-profile");
   if (!button) return;
   if (!session?.user?.id || !supabase) {
+    headerAccountProfile = { name: "MeoTube user", handle: "", avatar: "", channelId: "" };
     button.innerHTML = '<span class="profile-fallback">?</span>';
+    closeAccountMenu();
     return;
   }
   const userId = session.user.id;
   const metadata = session.user.user_metadata || {};
   const identity = session.user.identities?.[0]?.identity_data || {};
   const googleAvatar = validImageUrl(metadata.picture || metadata.avatar_url || identity.picture || identity.avatar_url);
-  const fallbackLabel = session.user.email || "MeoTube user";
-  button.innerHTML = googleAvatar
-    ? '<img src="' + safe(googleAvatar) + '" alt="">'
-    : '<span class="profile-fallback">' + safe(fallbackLabel.slice(0, 1).toUpperCase()) + '</span>';
-  const result = await supabase.from("profiles")
-    .select("avatar_url,display_name,username")
-    .eq("id", userId).maybeSingle();
+  const fallbackLabel = metadata.full_name || metadata.name || session.user.email || "MeoTube user";
+  const [profileResult, channelResult] = await Promise.all([
+    supabase.from("profiles").select("avatar_url,display_name,username").eq("id", userId).maybeSingle(),
+    supabase.from("channels").select("id,channel_name,handle,avatar_url").eq("user_id", userId).limit(1).maybeSingle()
+  ]);
   if (currentSession?.user?.id !== userId) return;
-  const profile = result.data || {};
-  const label = profile.display_name || profile.username || fallbackLabel;
-  const avatar = validImageUrl(profile.avatar_url) || googleAvatar;
+  const profile = profileResult.data || {};
+  const channel = channelResult.data || {};
+  const label = channel.channel_name || profile.display_name || profile.username || fallbackLabel;
+  const avatar = validImageUrl(profile.avatar_url) || validImageUrl(channel.avatar_url) || googleAvatar;
+  headerAccountProfile = { name: label, handle: channel.handle || profile.username || "", avatar, channelId: channel.id || "" };
   button.setAttribute("aria-label", "Open account profile: " + label);
   button.innerHTML = avatar
     ? '<img src="' + safe(avatar) + '" alt="' + safe(label) + '">'
     : '<span class="profile-fallback">' + safe(label.slice(0, 1).toUpperCase()) + '</span>';
+  const menu = $("#account-menu");
+  if (menu && !menu.hidden) renderAccountMenu();
 }
 
+function closeAccountMenu() {
+  const menu = $("#account-menu");
+  if (menu) menu.hidden = true;
+  $("#header-profile")?.setAttribute("aria-expanded", "false");
+}
+
+function renderAccountMenu() {
+  if (!currentSession) return;
+  let menu = $("#account-menu");
+  if (!menu) {
+    menu = document.createElement("div");
+    menu.id = "account-menu";
+    menu.className = "account-menu";
+    menu.hidden = true;
+    menu.setAttribute("role", "menu");
+    $(".header-actions")?.appendChild(menu);
+  }
+  const userEmail = currentSession.user.email || "";
+  const avatar = headerAccountProfile.avatar
+    ? '<img class="account-menu-avatar" src="' + safe(headerAccountProfile.avatar) + '" alt="">'
+    : '<span class="account-menu-avatar account-menu-avatar-fallback">' + safe((headerAccountProfile.name || "M").slice(0,1).toUpperCase()) + '</span>';
+  const channelUrl = headerAccountProfile.handle ? BASE_URL + 'channel/' + encodeURIComponent(headerAccountProfile.handle) : "";
+  const row = (icon, label, action, trailing = "", disabled = false) =>
+    '<button class="account-menu-row' + (disabled ? ' is-disabled' : '') + '" type="button" role="menuitem"' +
+    (action ? ' data-account-action="' + safe(action) + '"' : ' disabled') + '>' +
+    '<span class="account-menu-icon" aria-hidden="true">' + icon + '</span><span class="account-menu-label">' + label + '</span>' +
+    (trailing ? '<span class="account-menu-trailing">' + trailing + '</span>' : '') + '</button>';
+  const divider = '<div class="account-menu-divider"></div>';
+  menu.innerHTML =
+    '<div class="account-menu-profile">' + avatar +
+      '<div class="account-menu-identity"><strong>' + safe(headerAccountProfile.name) + '</strong>' +
+      '<small>' + safe(headerAccountProfile.handle ? '@' + headerAccountProfile.handle : userEmail) + '</small>' +
+      (channelUrl ? '<button type="button" class="account-channel-link" data-account-action="channel">View your channel</button>' : '<small class="account-no-channel">Channel not set up</small>') +
+      '</div></div>' + divider +
+    row('Ⓖ', 'Google Account', 'google') +
+    row('♙', 'Switch account', 'switch', '›') +
+    row('♧', 'Family Centre', '', 'Coming soon', true) +
+    row('⇥', 'Sign out', 'signout') + divider +
+    row('⬡', 'MeoTube Creator Studio', 'studio') +
+    row('＄', 'Purchases and memberships', '', 'Coming soon', true) + divider +
+    row('◈', 'Your data in MeoTube', 'data') +
+    row('☾', 'Appearance: Dark theme', '', '›', true) +
+    row('文', 'Display language: English', '', '›', true) +
+    row('◉', 'Restricted Mode: Off', '', '›', true) +
+    row('◎', 'Location: Pakistan', '', '›', true) +
+    row('⌨', 'Keyboard shortcuts', 'shortcuts') + divider +
+    row('⚙', 'Settings', 'settings') +
+    row('⚑', 'Report history', 'reports') +
+    row('ⓘ', 'Help', 'help') +
+    row('▣', 'Send feedback', 'feedback');
+}
+
+function openAccountMenu() {
+  if (!currentSession) return;
+  renderAccountMenu();
+  const menu = $("#account-menu");
+  if (!menu) return;
+  menu.hidden = false;
+  $("#header-profile")?.setAttribute("aria-expanded", "true");
+}
+
+async function handleAccountMenuAction(action) {
+  closeAccountMenu();
+  if (action === "channel") {
+    if (headerAccountProfile.handle) window.location.href = BASE_URL + "channel/" + encodeURIComponent(headerAccountProfile.handle);
+    else alert("Your MeoTube channel is not available yet.");
+  } else if (action === "google") {
+    window.open("https://myaccount.google.com/", "_blank", "noopener,noreferrer");
+  } else if (action === "switch") {
+    const result = await supabase.auth.signOut();
+    if (result.error) { alert(result.error.message); return; }
+    updateAuthButton(null);
+    await startGoogleSignIn();
+  } else if (action === "signout") {
+    const result = await supabase.auth.signOut();
+    if (result.error) { alert(result.error.message); return; }
+    updateAuthButton(null);
+    setView("home");
+  } else if (action === "studio") {
+    await loadOwnVideos();
+  } else if (action === "data") {
+    alert("Your MeoTube account data includes your profile, channel, uploads, subscriptions and library activity.");
+  } else if (action === "shortcuts") {
+    alert("Keyboard shortcuts: / focuses search. Esc closes open menus.");
+  } else if (action === "settings") {
+    alert("MeoTube account settings are coming soon.");
+  } else if (action === "reports") {
+    alert("Your report history is not available on the website yet.");
+  } else if (action === "help") {
+    window.open("https://support.google.com/youtube/", "_blank", "noopener,noreferrer");
+  } else if (action === "feedback") {
+    const feedback = window.prompt("Share feedback about MeoTube:");
+    if (feedback && feedback.trim()) {
+      const subject = encodeURIComponent("MeoTube website feedback");
+      const body = encodeURIComponent(feedback.trim());
+      window.location.href = "mailto:feedback@meotube.com?subject=" + subject + "&body=" + body;
+    }
+  }
+}
 function createAuthDialog() {
   if ($("#auth-dialog")) return;
   const dialog = document.createElement("dialog");
@@ -1048,11 +1153,25 @@ $("#search-form").addEventListener("submit", (event) => {
   ));
 });
 
-$("#header-profile")?.addEventListener("click", async () => {
+$("#header-profile")?.addEventListener("click", async (event) => {
+  event.stopPropagation();
   if (!currentSession) { await startGoogleSignIn(); return; }
-  createAuthDialog();
-  updateAuthButton(currentSession);
-  $("#auth-dialog").showModal();
+  const menu = $("#account-menu");
+  if (menu && !menu.hidden) closeAccountMenu();
+  else openAccountMenu();
+});
+
+document.addEventListener("click", (event) => {
+  const actionButton = event.target.closest("[data-account-action]");
+  if (actionButton) {
+    event.preventDefault();
+    handleAccountMenuAction(actionButton.dataset.accountAction);
+    return;
+  }
+  if (!event.target.closest("#account-menu") && !event.target.closest("#header-profile")) closeAccountMenu();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeAccountMenu();
 });
 
 const NOTIFICATION_READ_KEY = "meotube_web_notifications_read_at";
