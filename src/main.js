@@ -741,6 +741,7 @@ function channelShelf(label, rows, action = "videos") {
     '<div class="channel-horizontal-row">' + rows.map(channelVideoCard).join("") + '</div></section>';
 }
 function renderChannelPage(tab = "home") {
+  document.body.classList.remove("studio-mode");
   if (!activeChannelData) return;
   const { channel: ch, videos, playlists, posts } = activeChannelData;
   const longVideos = videos.filter(v => !v.is_short && !v.is_live);
@@ -839,6 +840,7 @@ function renderChannelCustomization(tab = "profile") {
     alert("Only the channel owner can customize this channel.");
     return;
   }
+  document.body.classList.add("studio-mode");
   const ch = activeChannelData.channel;
   if (!channelCustomizationState) {
     const wm = ch.watermark_settings || {};
@@ -1233,6 +1235,7 @@ async function loadChannels() {
 }
 
 function setView(next) {
+  document.body.classList.remove("studio-mode");
   view = next;
   grid.classList.remove("channel-view-grid");
   activeChannelData = null;
