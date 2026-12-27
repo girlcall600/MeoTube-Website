@@ -192,6 +192,8 @@ function createAuthDialog() {
   dialog.innerHTML =
     '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 style="margin:0 0 18px">MeoTube account</h2><button id="close-auth" type="button" aria-label="Close" style="background:none;border:0;color:#fff;font-size:24px">×</button></div>' +
     '<p id="account-email" style="color:#ffd600;overflow-wrap:anywhere"></p>' +
+    '<button id="google-sign-in-button" type="button" style="width:100%;display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0 16px;padding:12px;border:1px solid #666;border-radius:8px;background:#fff;color:#202124;font-weight:750;cursor:pointer"><span aria-hidden="true" style="font-size:18px;font-weight:900">G</span> Continue with Google</button>' +
+    '<div style="display:flex;align-items:center;gap:10px;margin:8px 0 14px;color:#999;font-size:12px"><span style="height:1px;flex:1;background:#444"></span>OR EMAIL SIGN IN<span style="height:1px;flex:1;background:#444"></span></div>' +
     '<form id="login-form">' +
     '<label for="login-email">Email</label><input id="login-email" type="email" autocomplete="username" required style="display:block;width:100%;margin:7px 0 14px;padding:12px;border:1px solid #555;border-radius:8px;background:#101010;color:#fff">' +
     '<label for="login-password">Password</label><input id="login-password" type="password" autocomplete="current-password" required style="display:block;width:100%;margin:7px 0 14px;padding:12px;border:1px solid #555;border-radius:8px;background:#101010;color:#fff">' +
@@ -200,6 +202,23 @@ function createAuthDialog() {
     '<button id="sign-out-button" type="button" hidden style="width:100%;margin-top:12px;padding:11px;border:1px solid #777;border-radius:8px;background:transparent;color:#fff">Sign out</button>' +
     '<p id="auth-message" role="status" style="margin:14px 0 0;color:#bbb;line-height:1.5"></p>';
   document.body.appendChild(dialog);
+  $("#google-sign-in-button").addEventListener("click", async () => {
+    const button = $("#google-sign-in-button");
+    const message = $("#auth-message");
+    button.disabled = true;
+    message.textContent = "Opening Google account selection…";
+    const result = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: new URL(BASE_URL, window.location.origin).toString(),
+        queryParams: { prompt: "select_account" }
+      }
+    });
+    if (result.error) {
+      message.textContent = result.error.message;
+      button.disabled = false;
+    }
+  });
   $("#close-auth").addEventListener("click", () => dialog.close());
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog) dialog.close();
