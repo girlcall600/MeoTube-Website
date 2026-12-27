@@ -741,6 +741,7 @@ function channelShelf(label, rows, action = "videos") {
     '<div class="channel-horizontal-row">' + rows.map(channelVideoCard).join("") + '</div></section>';
 }
 function renderChannelPage(tab = "home") {
+  if (activeChannelData?.channel?.handle) saveRoute({ channel: activeChannelData.channel.handle, tab, studio: null, page: null });
   document.body.classList.remove("studio-mode");
   if (!activeChannelData) return;
   const { channel: ch, videos, playlists, posts } = activeChannelData;
@@ -832,7 +833,7 @@ function renderChannelPage(tab = "home") {
 let channelCustomizationState = null;
 function channelCustomizationUrl() {
   const handle = activeChannelData?.channel?.handle || "";
-  return handle ? BASE_URL + "channel/" + encodeURIComponent(handle) : BASE_URL;
+  return handle ? buildRouteUrl({ channel: handle }) : buildRouteUrl({ page: "home" });
 }
 function renderChannelCustomization(tab = "profile") {
   if (!activeChannelData || !currentSession?.user?.id ||
@@ -840,6 +841,7 @@ function renderChannelCustomization(tab = "profile") {
     alert("Only the channel owner can customize this channel.");
     return;
   }
+  saveRoute({ channel: activeChannelData.channel.handle, studio: tab, tab: null, page: null });
   document.body.classList.add("studio-mode");
   const ch = activeChannelData.channel;
   if (!channelCustomizationState) {
@@ -986,6 +988,7 @@ async function openOwnChannel() {
     posts: postsResult.error ? [] : postsResult.data || []
   };
   view = "channel";
+  saveRoute({ channel: channelResult.data.handle, tab: "home", studio: null, page: null }, "push");
   closeDrawer();
   closeAccountMenu();
   $(".welcome")?.setAttribute("hidden", "");
@@ -1012,7 +1015,7 @@ function renderAccountMenu() {
   const avatar = headerAccountProfile.avatar
     ? '<img class="account-menu-avatar" src="' + safe(headerAccountProfile.avatar) + '" alt="">'
     : '<span class="account-menu-avatar account-menu-avatar-fallback">' + safe((headerAccountProfile.name || "M").slice(0,1).toUpperCase()) + '</span>';
-  const channelUrl = headerAccountProfile.handle ? BASE_URL + 'channel/' + encodeURIComponent(headerAccountProfile.handle) : "";
+  const channelUrl = headerAccountProfile.handle ? buildRouteUrl({ channel: headerAccountProfile.handle }) : "";
   const row = (icon, label, action, trailing = "") =>
     '<button class="account-menu-row" type="button" role="menuitem" data-account-action="' + safe(action) + '">' +
     '<span class="account-menu-icon" aria-hidden="true">' + icon + '</span><span class="account-menu-label">' + label + '</span>' +
@@ -1234,7 +1237,52 @@ async function loadChannels() {
   ).join("") || '<div class="empty">No public channels to show.</div>';
 }
 
+
+function buildRouteUrl(params = {}) {
+  const url = new URL(BASE_URL, window.location.origin);
+  Object.entries(params).forEach(([key, value]) => {
+    if (value === null || value === undefined || value === "") url.searchParams.delete(key);
+    else url.searchParams.set(key, String(value));
+  });
+  return url.pathname + url.search;
+}
+function saveRoute(params = {}, mode = "replace") {
+  const url = buildRouteUrl(params);
+  if (mode === "push") history.pushState({}, "", url);
+  else history.replaceState({}, "", url);
+}
+function currentRouteParams() { return new URLSearchParams(window.location.search); }
+async function loadChannelByHandle(handle, tab = "home", studioTab = "") {
+  if (!supabase || !handle) { showEmpty("Channel is unavailable"); return; }
+  const { data: channel, error } = await supabase.from("channels")
+    .select("id,user_id,channel_name,handle,avatar_url,banner_url,description,subscriber_count,links,contact_email,watermark_settings")
+    .ilike("handle", handle).maybeSingle();
+  if (error || !channel) { showEmpty("Channel not found", error?.message || "This channel may no longer be available."); return; }
+  const [videosResult, playlistsResult, postsResult] = await Promise.all([
+    supabase.from("videos").select("id,title,description,thumbnail_url,created_at,views_count,is_short,is_live,duration_seconds,channel_id")
+      .eq("channel_id", channel.id).eq("visibility", "public").eq("status", "approved").order("created_at", { ascending: false }).limit(100),
+    supabase.from("channel_playlists").select("id,title,description,is_public,created_at,channel_playlist_videos(position,videos(id,title,thumbnail_url,duration_seconds,views_count,created_at))")
+      .eq("channel_id", channel.id).eq("is_public", true).order("created_at", { ascending: false }).limit(24),
+    supabase.from("community_posts").select("id,content,post_type,created_at")
+      .eq("channel_id", channel.id).order("created_at", { ascending: false }).limit(30)
+  ]);
+  if (videosResult.error) { showEmpty("Channel videos could not be loaded", videosResult.error.message); return; }
+  activeChannelData = { channel, videos: videosResult.data || [], playlists: playlistsResult.error ? [] : playlistsResult.data || [], posts: postsResult.error ? [] : postsResult.data || [] };
+  view = "channel";
+  closeDrawer();
+  $(".welcome")?.setAttribute("hidden", "");
+  $(".category-row")?.setAttribute("hidden", "");
+  $(".section-heading")?.setAttribute("hidden", "");
+  if (shortsShelf) shortsShelf.hidden = true;
+  channelSection.hidden = true;
+  if (studioTab && currentSession?.user?.id === channel.user_id) {
+    channelCustomizationState = null;
+    renderChannelCustomization(studioTab);
+  } else renderChannelPage(tab);
+}
+
 function setView(next) {
+  saveRoute({ page: next });
   document.body.classList.remove("studio-mode");
   view = next;
   grid.classList.remove("channel-view-grid");
@@ -1372,7 +1420,7 @@ document.addEventListener("click", (event) => {
   if (!next) return;
   event.preventDefault();
   const url = new URL(BASE_URL, window.location.origin);
-  history.pushState({}, "", url.pathname);
+  saveRoute({ page: next }, "push");
   if (activeHls) { activeHls.destroy(); activeHls = null; }
   grid.style.display = "";
   closeDrawer();
@@ -1385,6 +1433,7 @@ document.addEventListener("click", async (event) => {
   const channelTab = event.target.closest("[data-channel-tab]");
   if (channelTab && activeChannelData) {
     event.preventDefault();
+    saveRoute({ channel: activeChannelData.channel.handle, tab: channelTab.dataset.channelTab, studio: null, page: null }, "push");
     renderChannelPage(channelTab.dataset.channelTab);
     return;
   }
@@ -1392,7 +1441,7 @@ document.addEventListener("click", async (event) => {
   if (channelAction) {
     event.preventDefault();
     if (channelAction.dataset.channelAction === "manage") await loadOwnVideos();
-    else { channelCustomizationState = null; renderChannelCustomization("profile"); }
+    else { channelCustomizationState = null; saveRoute({ channel: activeChannelData?.channel?.handle, studio: "profile", tab: null, page: null }, "push"); renderChannelCustomization("profile"); }
     return;
   }
 
@@ -1409,8 +1458,8 @@ document.addEventListener("click", async (event) => {
   const removeStudio=event.target.closest("[data-studio-remove]");
   if(removeStudio){const s=channelCustomizationState,k=removeStudio.dataset.studioRemove;if(k==="avatar"){s.avatarFile=null;s.avatarUrl="";}else if(k==="banner"){s.bannerFile=null;s.bannerUrl="";}else{s.watermarkFile=null;s.watermarkUrl="";}renderChannelCustomization("profile");return;}
   if(event.target.closest("[data-studio-publish]")){await saveChannelCustomization();return;}
-  if(event.target.closest("[data-studio-cancel]")){channelCustomizationState=null;renderChannelPage("home");return;}
-  if(event.target.closest("[data-studio-view]")){channelCustomizationState=null;renderChannelPage("home");return;}
+  if(event.target.closest("[data-studio-cancel]")){channelCustomizationState=null;saveRoute({channel:activeChannelData?.channel?.handle,tab:"home",studio:null,page:null},"push");renderChannelPage("home");return;}
+  if(event.target.closest("[data-studio-view]")){channelCustomizationState=null;saveRoute({channel:activeChannelData?.channel?.handle,tab:"home",studio:null,page:null},"push");renderChannelPage("home");return;}
   if(event.target.closest("[data-studio-copy]")){const input=grid.querySelector(".studio-copy-row input");if(input){input.select();navigator.clipboard?.writeText(input.value).catch(()=>{});}return;}
   if(event.target.closest("[data-link-add]")){const s=channelCustomizationState;if(s.links.length>=10){alert("You can add up to 10 links.");return;}s.links.push({title:"",url:""});renderChannelCustomization("profile");return;}
   const removeLink=event.target.closest("[data-link-remove]");if(removeLink){channelCustomizationState.links.splice(Number(removeLink.dataset.linkRemove),1);renderChannelCustomization("profile");return;}
@@ -2000,16 +2049,17 @@ if (supabase) {
   supabase.auth.onAuthStateChange((_event, session) => { updateAuthButton(session); updateNotificationBadge(0); if (["you","watch-later","subscriptions","playlists"].includes(view)) setView(view); });
 }
 
-window.addEventListener("popstate", () => {
+async function restoreRouteFromUrl() {
   if (activeHls) { activeHls.destroy(); activeHls = null; }
-  const videoId = new URLSearchParams(location.search).get(WATCH_PARAM);
-  if (videoId) loadWatch(videoId);
-  else {
-    grid.style.display = "";
-    setView("home");
-  }
-});
-
-const initialVideoId = new URLSearchParams(location.search).get(WATCH_PARAM);
-if (initialVideoId) loadWatch(initialVideoId);
-else loadVideos();
+  const params = currentRouteParams();
+  const videoId = params.get(WATCH_PARAM);
+  grid.style.display = "";
+  if (videoId) { loadWatch(videoId); return; }
+  const handle = params.get("channel");
+  if (handle) { await loadChannelByHandle(handle, params.get("tab") || "home", params.get("studio") || ""); return; }
+  channelCustomizationState = null;
+  activeChannelData = null;
+  setView(params.get("page") || "home");
+}
+window.addEventListener("popstate", restoreRouteFromUrl);
+restoreRouteFromUrl();
