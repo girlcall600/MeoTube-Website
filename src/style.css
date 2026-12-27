@@ -132,3 +132,48 @@
 .post-dialog .post-channel-label{margin:0;padding:9px 11px;border:1px solid #3b3b3b;border-radius:8px;background:#151515;color:#ffd600;font-size:12px}
 .post-dialog textarea{min-height:130px;resize:vertical}
 .post-dialog #creator-post-message{min-height:18px;color:#ffd600;font-size:12px;overflow-wrap:anywhere}
+
+
+/* Multi-video creator upload workflow */
+.upload-dialog{width:min(720px,calc(100% - 18px));max-width:720px;min-height:min(520px,88vh);background:#202020}
+.upload-drop-area{min-height:330px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:25px;border:1px dashed #555;border-radius:12px;background:#191919;text-align:center}
+.upload-drop-area.dragging{border-color:#ffd600;background:#28230e}
+.upload-arrow{width:88px;height:88px;display:grid;place-items:center;border-radius:50%;background:#383838;color:#ddd;font-size:42px}
+.upload-drop-area p{margin:0;color:#ddd;font-size:14px}
+.upload-drop-area small{color:#999;font-size:11px}
+.select-files-button{position:relative;display:inline-flex!important;align-items:center;justify-content:center;padding:10px 18px;border-radius:24px;background:#f3f3f3;color:#171717!important;font-size:12px!important;font-weight:750;cursor:pointer}
+.select-files-button input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.upload-queue-panel{position:fixed;right:14px;bottom:18px;z-index:100;width:min(360px,calc(100vw - 24px));max-height:min(65vh,520px);display:flex;flex-direction:column;gap:9px;padding:12px;border:1px solid #484848;border-radius:14px;background:#202020;box-shadow:0 12px 35px #000b;color:#fff}
+.upload-queue-panel[hidden]{display:none!important}
+.upload-queue-panel header{display:flex;align-items:center;gap:10px}
+.upload-queue-panel header strong{flex:1;font-size:14px}
+.upload-queue-panel header span{color:#aaa;font-size:11px}
+.upload-queue-panel header button{width:28px;height:28px;border:0;border-radius:50%;background:#353535;color:#fff;font-size:19px}
+#upload-queue-list{display:grid;gap:6px;overflow:auto;max-height:38vh}
+.upload-queue-item{display:flex;align-items:center;gap:9px;width:100%;padding:9px;border:1px solid #383838;border-radius:9px;background:#292929;color:#fff;text-align:left;cursor:pointer}
+.upload-queue-thumb{width:40px;height:34px;display:grid;place-items:center;flex:none;border-radius:6px;background:#414141;color:#ffd600}
+.upload-queue-copy{min-width:0;flex:1}
+.upload-queue-copy strong,.upload-queue-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.upload-queue-copy strong{font-size:12px}
+.upload-queue-copy small{margin-top:4px;color:#aaa;font-size:10px}
+.upload-queue-state{color:#ffd600}
+.upload-queue-panel.minimized{max-height:54px;overflow:hidden}
+.upload-queue-panel.minimized #upload-queue-list,.upload-queue-panel.minimized #start-upload-queue{display:none}
+.upload-details-dialog{width:100vw;max-width:none;height:100dvh;max-height:100dvh;margin:0;padding:0;border:0;border-radius:0;background:#171717;color:#f5f5f5}
+.upload-details-dialog::backdrop{background:#000}
+.upload-details-form{width:min(760px,100%);height:100%;margin:0 auto;display:flex;flex-direction:column;gap:13px;overflow:auto;padding:18px 18px calc(24px + env(safe-area-inset-bottom))}
+.upload-details-form .upload-dialog-heading{position:sticky;top:-18px;z-index:2;margin:-18px -18px 0;padding:16px 18px;background:#171717;border-bottom:1px solid #333}
+.upload-details-form h2{margin:0;font-size:19px}
+.upload-details-form label{display:grid;gap:7px;color:#ddd;font-size:13px}
+.upload-details-form input:not([type=file]),.upload-details-form select,.upload-details-form textarea{width:100%;padding:12px;border:1px solid #454545;border-radius:8px;background:#101010;color:#fff;font:inherit}
+.upload-details-form input[type=file]{width:100%;padding:9px;border:1px solid #454545;border-radius:8px;background:#101010;color:#ddd}
+.upload-details-form video{width:100%;max-height:34vh;aspect-ratio:16/9;object-fit:contain;background:#000;border-radius:10px}
+.upload-details-form .upload-checkbox{display:flex;align-items:center;gap:9px}
+.upload-details-form .upload-checkbox input{width:18px;height:18px}
+.upload-details-form .action-dialog-buttons{position:sticky;bottom:-24px;margin:0 -18px -24px;padding:14px 18px calc(14px + env(safe-area-inset-bottom));background:#171717;border-top:1px solid #333}
+@media(max-width:700px){
+ .upload-dialog{width:calc(100% - 14px);max-height:92dvh}
+ .upload-drop-area{min-height:300px}
+ .upload-queue-panel{right:10px;bottom:calc(12px + env(safe-area-inset-bottom));width:min(340px,calc(100vw - 20px))}
+ .upload-details-form{padding-left:14px;padding-right:14px}
+}
