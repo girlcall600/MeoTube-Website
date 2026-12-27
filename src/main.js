@@ -827,11 +827,127 @@ function renderChannelPage(tab = "home") {
     else if (area && !term) renderChannelPage(tab);
   });
 }
+
+let channelCustomizationState = null;
+function channelCustomizationUrl() {
+  const handle = activeChannelData?.channel?.handle || "";
+  return handle ? BASE_URL + "channel/" + encodeURIComponent(handle) : BASE_URL;
+}
+function renderChannelCustomization(tab = "profile") {
+  if (!activeChannelData || !currentSession?.user?.id ||
+      activeChannelData.channel.user_id !== currentSession.user.id) {
+    alert("Only the channel owner can customize this channel.");
+    return;
+  }
+  const ch = activeChannelData.channel;
+  if (!channelCustomizationState) {
+    const wm = ch.watermark_settings || {};
+    channelCustomizationState = {
+      original: JSON.parse(JSON.stringify(ch)),
+      name: ch.channel_name || "", handle: ch.handle || "", description: ch.description || "",
+      contactEmail: ch.contact_email || "",
+      links: Array.isArray(ch.links) ? ch.links.map(x => ({title:x.title||"",url:x.url||""})) : [],
+      avatarUrl: ch.avatar_url || "", bannerUrl: ch.banner_url || "",
+      watermarkUrl: wm.image_url || "", displayTime: wm.display_time || "entire_video",
+      startTime: Number(wm.start_time_seconds || 0),
+      avatarFile:null,bannerFile:null,watermarkFile:null
+    };
+  }
+  const s = channelCustomizationState;
+  const imageCard = (kind,label,url,help) =>
+    '<div class="studio-image-setting"><div><h3>'+label+'</h3><p>'+help+'</p>'+
+    '<div class="studio-image-preview studio-'+kind+'">'+(url?'<img src="'+safe(url)+'" alt="">':'<span>'+label+'</span>')+'</div></div>'+
+    '<div class="studio-image-actions"><button type="button" data-studio-file="'+kind+'">Change</button>'+
+    '<button type="button" class="studio-muted-button" data-studio-remove="'+kind+'">Remove</button>'+
+    '<input type="file" accept="image/jpeg,image/png,image/webp" data-studio-input="'+kind+'" hidden></div></div>';
+  const links = s.links.map((x,i)=>'<div class="studio-link-row" data-link-row="'+i+'">'+
+    '<input data-link-title="'+i+'" maxlength="40" placeholder="Link title" value="'+safe(x.title)+'">'+
+    '<input data-link-url="'+i+'" type="url" placeholder="URL (https://…)" value="'+safe(x.url)+'">'+
+    '<button type="button" data-link-remove="'+i+'" aria-label="Remove link">×</button></div>').join("");
+  grid.classList.add("channel-view-grid");
+  grid.innerHTML = '<section class="studio-customize">'+
+    '<header class="studio-topbar"><div class="studio-brand"><b>▶</b> MeoTube Studio</div><div class="studio-top-search">Search across your channel</div>'+
+    '<div class="studio-top-actions"><button type="button" title="Help">?</button><button type="button" title="Notifications">♢</button><button type="button">Ask Studio</button><button type="button">＋ Create</button></div></header>'+
+    '<aside class="studio-rail"><button title="Dashboard">▦</button><button title="Content">▤</button><button title="Analytics">▥</button><button title="Comments">☷</button><button title="Settings">⚙</button><button title="Feedback">ⓘ</button></aside>'+
+    '<div class="studio-main"><div class="studio-heading"><div><h1>Channel customization</h1><p>Customize how your channel looks to viewers.</p></div>'+
+    '<div class="studio-heading-actions"><button type="button" data-studio-view>View channel</button><button type="button" data-studio-cancel>Cancel</button><button type="button" class="studio-publish" data-studio-publish>Publish</button></div></div>'+
+    '<nav class="studio-tabs"><button type="button" data-studio-tab="profile" class="'+(tab==="profile"?"active":"")+'">Profile</button><button type="button" data-studio-tab="home" class="'+(tab==="home"?"active":"")+'">Home tab</button></nav>'+
+    (tab==="profile" ?
+    '<div class="studio-form"><section class="studio-block"><h2>Banner image</h2><p>Displayed across the top of your channel.</p>'+
+    imageCard("banner","Banner image",s.bannerUrl,"For best results on all devices, use a wide image.")+
+    '<div class="studio-banner-guides"><span>TV</span><span>Desktop</span><span>All devices</span></div></section>'+
+    '<section class="studio-block"><h2>Picture</h2><p>Your profile picture appears across MeoTube.</p>'+
+    imageCard("avatar","Profile picture",s.avatarUrl,"Use a clear square image.")+'</section>'+
+    '<section class="studio-block"><h2>Name</h2><label>Channel name<input id="studio-name" maxlength="100" value="'+safe(s.name)+'"></label>'+
+    '<label>Handle<input id="studio-handle" maxlength="30" value="'+safe(s.handle)+'" placeholder="@yourhandle"></label>'+
+    '<label>Description<textarea id="studio-description" maxlength="1000" rows="5">'+safe(s.description)+'</textarea><small><span id="studio-description-count">'+s.description.length+'</span>/1000</small></label>'+
+    '<button type="button" class="studio-text-action" data-studio-language>Add language</button></section>'+
+    '<section class="studio-block"><h2>Channel URL</h2><p>People can use this URL to find your channel.</p><div class="studio-copy-row"><input readonly value="'+safe(channelCustomizationUrl())+'"><button type="button" data-studio-copy>Copy</button></div></section>'+
+    '<section class="studio-block"><h2>Links</h2><p>Share links with your audience. Up to 10 links.</p><div id="studio-links">'+links+'</div><button type="button" class="studio-text-action" data-link-add>＋ Add link</button></section>'+
+    '<section class="studio-block"><h2>Contact info</h2><label>Email address<input id="studio-contact-email" type="email" maxlength="254" value="'+safe(s.contactEmail)+'" placeholder="contact@example.com"></label><p>Use an email address viewers can use to contact your channel.</p></section>'+
+    '<section class="studio-block studio-watermark-block"><h2>Video watermark</h2><p>The watermark will appear on your videos in the right-hand corner of the video player.</p>'+
+    imageCard("watermark","Watermark",s.watermarkUrl,"Recommended: square image, at least 150 × 150 pixels.")+
+    '<label>Display time<select id="studio-watermark-time">'+
+    '<option value="end_of_video" '+(s.displayTime==="end_of_video"?"selected":"")+'>End of video</option>'+
+    '<option value="custom_start_time" '+(s.displayTime==="custom_start_time"?"selected":"")+'>Custom start time</option>'+
+    '<option value="entire_video" '+(s.displayTime==="entire_video"?"selected":"")+'>Entire video</option></select></label>'+
+    '<label id="studio-watermark-start-wrap" '+(s.displayTime==="custom_start_time"?"":"hidden")+'>Custom start time (seconds)<input id="studio-watermark-start" type="number" min="0" max="86400" value="'+s.startTime+'"></label>'+
+    '</section></div>' :
+    '<div class="studio-form"><section class="studio-block"><h2>Home tab</h2><p>Organize the sections viewers see when they visit your channel.</p>'+
+    '<div class="studio-home-preview"><div class="studio-home-banner"></div><div class="studio-home-line"></div><div class="studio-home-cards"><i></i><i></i><i></i></div></div>'+
+    '<p class="studio-note">Your channel Home tab currently displays available videos, Shorts, playlists and posts automatically. More layout controls will be added here.</p></section></div>')+
+    '</div></section>';
+  grid.querySelectorAll("[data-studio-tab]").forEach(b=>b.addEventListener("click",()=>renderChannelCustomization(b.dataset.studioTab)));
+  grid.querySelector("#studio-description")?.addEventListener("input",e=>{grid.querySelector("#studio-description-count").textContent=e.target.value.length;s.description=e.target.value;});
+  grid.querySelector("#studio-watermark-time")?.addEventListener("change",e=>{grid.querySelector("#studio-watermark-start-wrap").hidden=e.target.value!=="custom_start_time";});
+  grid.querySelectorAll("[data-link-title]").forEach(e=>e.addEventListener("input",()=>{const i=Number(e.dataset.linkTitle);s.links[i].title=e.value;}));
+  grid.querySelectorAll("[data-link-url]").forEach(e=>e.addEventListener("input",()=>{const i=Number(e.dataset.linkUrl);s.links[i].url=e.value;}));
+}
+async function saveChannelCustomization() {
+  const s=channelCustomizationState, ch=activeChannelData?.channel, user=currentSession?.user;
+  if(!s||!ch||!user?.id||ch.user_id!==user.id){alert("Channel owner verification failed.");return;}
+  s.name=grid.querySelector("#studio-name")?.value.trim()??s.name;
+  s.handle=(grid.querySelector("#studio-handle")?.value||s.handle).trim().replace(/^@/,"");
+  s.description=grid.querySelector("#studio-description")?.value??s.description;
+  s.contactEmail=grid.querySelector("#studio-contact-email")?.value.trim()??s.contactEmail;
+  s.displayTime=grid.querySelector("#studio-watermark-time")?.value||s.displayTime;
+  s.startTime=Math.max(0,Number(grid.querySelector("#studio-watermark-start")?.value||0));
+  if(!s.name||!s.handle){alert("Channel name and handle are required.");return;}
+  if(s.contactEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.contactEmail)){alert("Enter a valid contact email.");return;}
+  for(const l of s.links){if((l.title||l.url)&&(!l.title||!validImageUrl(l.url))){alert("Each link needs a title and a valid http/https URL.");return;}}
+  const upload=async(file,kind)=>{
+    if(!file)return null;
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)throw new Error("Choose a JPG, PNG or WebP image up to 5 MB.");
+    const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+    const path=user.id+"/channel-assets/"+kind+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"."+ext;
+    const {error}=await supabase.storage.from("meotube-channel-assets").upload(path,file,{contentType:file.type,upsert:false});
+    if(error)throw error;
+    return supabase.storage.from("meotube-channel-assets").getPublicUrl(path).data.publicUrl;
+  };
+  const button=grid.querySelector("[data-studio-publish]"); if(button){button.disabled=true;button.textContent="Publishing…";}
+  try{
+    const avatar=await upload(s.avatarFile,"avatar");
+    const banner=await upload(s.bannerFile,"banner");
+    const watermark=await upload(s.watermarkFile,"watermark");
+    if(avatar)s.avatarUrl=avatar;if(banner)s.bannerUrl=banner;if(watermark)s.watermarkUrl=watermark;
+    const {data,error}=await supabase.from("channels").update({
+      channel_name:s.name,handle:s.handle,description:s.description,
+      avatar_url:s.avatarUrl||null,banner_url:s.bannerUrl||null,
+      links:s.links.filter(x=>x.title&&x.url),contact_email:s.contactEmail||null,
+      watermark_settings:{image_url:s.watermarkUrl||null,display_time:s.displayTime,start_time_seconds:s.startTime}
+    }).eq("id",ch.id).eq("user_id",user.id)
+      .select("id,user_id,channel_name,handle,avatar_url,banner_url,description,subscriber_count,links,contact_email,watermark_settings").single();
+    if(error)throw error;
+    activeChannelData.channel=data;headerAccountProfile.name=data.channel_name;headerAccountProfile.handle=data.handle;headerAccountProfile.avatar=data.avatar_url;
+    channelCustomizationState=null;renderChannelPage("home");alert("Channel customization published.");
+  }catch(error){console.error("Channel customization:",error);alert("Could not publish channel changes: "+(error.message||"Please try again."));if(button){button.disabled=false;button.textContent="Publish";}}
+}
+
 async function openOwnChannel() {
   if (!headerAccountProfile.channelId) { alert("Your MeoTube channel is not available yet."); return; }
   const channelId = headerAccountProfile.channelId;
   const [channelResult, videosResult, playlistsResult, postsResult] = await Promise.all([
-    supabase.from("channels").select("id,channel_name,handle,avatar_url,banner_url,description,subscriber_count")
+    supabase.from("channels").select("id,user_id,channel_name,handle,avatar_url,banner_url,description,subscriber_count,links,contact_email,watermark_settings")
       .eq("id", channelId).maybeSingle(),
     supabase.from("videos").select("id,title,description,thumbnail_url,created_at,views_count,is_short,is_live,duration_seconds,channel_id")
       .eq("channel_id", channelId).eq("visibility", "public").eq("status", "approved")
@@ -1233,9 +1349,30 @@ document.addEventListener("click", async (event) => {
   if (channelAction) {
     event.preventDefault();
     if (channelAction.dataset.channelAction === "manage") await loadOwnVideos();
-    else alert("Channel customization will be available when channel editing is connected.");
+    else { channelCustomizationState = null; renderChannelCustomization("profile"); }
     return;
   }
+
+  const studioFileButton=event.target.closest("[data-studio-file]");
+  if(studioFileButton){grid.querySelector('[data-studio-input="'+studioFileButton.dataset.studioFile+'"]')?.click();return;}
+  const studioInput=event.target.closest("[data-studio-input]");
+  if(studioInput&&studioInput.files?.[0]){
+    const kind=studioInput.dataset.studioInput,file=studioInput.files[0],s=channelCustomizationState;
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){alert("Choose a JPG, PNG or WebP image up to 5 MB.");studioInput.value="";return;}
+    const url=URL.createObjectURL(file);
+    if(kind==="avatar"){s.avatarFile=file;s.avatarUrl=url;}else if(kind==="banner"){s.bannerFile=file;s.bannerUrl=url;}else{s.watermarkFile=file;s.watermarkUrl=url;}
+    renderChannelCustomization("profile");return;
+  }
+  const removeStudio=event.target.closest("[data-studio-remove]");
+  if(removeStudio){const s=channelCustomizationState,k=removeStudio.dataset.studioRemove;if(k==="avatar"){s.avatarFile=null;s.avatarUrl="";}else if(k==="banner"){s.bannerFile=null;s.bannerUrl="";}else{s.watermarkFile=null;s.watermarkUrl="";}renderChannelCustomization("profile");return;}
+  if(event.target.closest("[data-studio-publish]")){await saveChannelCustomization();return;}
+  if(event.target.closest("[data-studio-cancel]")){channelCustomizationState=null;renderChannelPage("home");return;}
+  if(event.target.closest("[data-studio-view]")){channelCustomizationState=null;renderChannelPage("home");return;}
+  if(event.target.closest("[data-studio-copy]")){const input=grid.querySelector(".studio-copy-row input");if(input){input.select();navigator.clipboard?.writeText(input.value).catch(()=>{});}return;}
+  if(event.target.closest("[data-link-add]")){const s=channelCustomizationState;if(s.links.length>=10){alert("You can add up to 10 links.");return;}s.links.push({title:"",url:""});renderChannelCustomization("profile");return;}
+  const removeLink=event.target.closest("[data-link-remove]");if(removeLink){channelCustomizationState.links.splice(Number(removeLink.dataset.linkRemove),1);renderChannelCustomization("profile");return;}
+  if(event.target.closest("[data-studio-language]")){alert("Additional channel languages will be available in a future update.");return;}
+
   const menuButton = event.target.closest("[data-video-menu]");
   if (menuButton) {
     const menu = document.querySelector('[data-menu-for="' + CSS.escape(menuButton.dataset.videoMenu) + '"]');
