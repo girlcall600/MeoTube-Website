@@ -189,37 +189,174 @@ async function loadYou() {
   $("#you-downloads")?.addEventListener("click",()=>alert("Downloads are not available on the MeoTube website yet."));
 }
 async function loadPlaylists() {
-  if (!currentSession) { showEmpty("Sign in to view Playlists", "Your channel playlists are connected to your MeoTube account."); openSignIn(); return; }
-  const channelResult = await supabase.from("channels").select("id,channel_name").eq("user_id", currentSession.user.id).limit(1).maybeSingle();
-  if (channelResult.error) { showEmpty("Could not load your channel", channelResult.error.message); return; }
-  const channel = channelResult.data;
-  if (!channel) { showEmpty("Create your MeoTube channel first", "Playlists are stored under your own channel. Once your channel exists, you can create playlists here."); return; }
-  const [playlistResult, ownVideos] = await Promise.all([
+  if (!currentSession) {
+    showEmpty("Sign in to view Playlists", "Your playlists are connected to your MeoTube account.");
+    openSignIn();
+    return;
+  }
+
+  const userId = currentSession.user.id;
+  const [channelResult, playlistResult, savedResult, likedResult] = await Promise.all([
+    supabase.from("channels").select("id").eq("user_id", userId).limit(1).maybeSingle(),
     supabase.from("channel_playlists").select("id,title,description,is_public,created_at")
-      .eq("user_id", currentSession.user.id).order("created_at", { ascending: false }),
-    supabase.from("videos").select("id,title").eq("user_id", currentSession.user.id).order("created_at", { ascending: false }).limit(100)
+      .eq("user_id", userId).order("created_at", { ascending: false }),
+    supabase.from("saved_videos").select("video_id,created_at")
+      .eq("user_id", userId).order("created_at", { ascending: false }).limit(100),
+    supabase.from("video_reactions").select("video_id,created_at")
+      .eq("user_id", userId).eq("reaction_type", "like")
+      .order("created_at", { ascending: false }).limit(100)
   ]);
+
+  if (channelResult.error) { showEmpty("Could not load your channel", channelResult.error.message); return; }
   if (playlistResult.error) { showEmpty("Playlists are unavailable", playlistResult.error.message); return; }
-  const options = (ownVideos.data || []).map((v) => '<option value="' + safe(v.id) + '">' + safe(v.title || "Untitled video") + '</option>').join("");
-  let html = '<section class="library-panel"><h2>Your Playlists</h2><p>Create a playlist and optionally add one of your own videos.</p>' +
-    '<form id="create-playlist-form" class="library-form"><label>Playlist name<input name="title" maxlength="100" required placeholder="My playlist"></label>' +
-    '<label>Description<textarea name="description" rows="2" maxlength="500" placeholder="Optional description"></textarea></label>' +
-    '<label>Add one of your videos (optional)<select name="video_id"><option value="">Do not add a video yet</option>' + options + '</select></label>' +
-    '<button class="playlist-submit" type="submit">Create playlist</button><p id="playlist-message" role="status"></p></form><div class="library-list">';
-  const playlists = playlistResult.data || [];
-  for (const playlist of playlists) {
+
+  const ownPlaylists = playlistResult.data || [];
+  const savedIds = (savedResult.data || []).map((row) => row.video_id).filter(Boolean);
+  const likedIds = (likedResult.data || []).map((row) => row.video_id).filter(Boolean);
+  const allPreviewIds = [...new Set([...savedIds.slice(0, 1), ...likedIds.slice(0, 1)])];
+  let previewVideos = [];
+  if (allPreviewIds.length) {
+    const previews = await supabase.from("videos").select("id,title,thumbnail_url")
+      .in("id", allPreviewIds);
+    if (!previews.error) previewVideos = previews.data || [];
+  }
+  const previewById = new Map(previewVideos.map((video) => [video.id, video]));
+  const savedPreview = previewById.get(savedIds[0]) || null;
+  const likedPreview = previewById.get(likedIds[0]) || null;
+
+  const cards = [
+    {
+      id: "watch-later", title: "Watch Later", system: true, count: savedIds.length,
+      privacy: "Private Playlist", updated: savedResult.data?.[0]?.created_at,
+      preview: savedPreview
+    },
+    {
+      id: "liked-videos", title: "Liked videos", system: true, count: likedIds.length,
+      privacy: "Private Playlist", updated: likedResult.data?.[0]?.created_at,
+      preview: likedPreview
+    }
+  ];
+
+  for (const playlist of ownPlaylists) {
     const items = await supabase.from("channel_playlist_videos")
-      .select("position,videos(id,title,thumbnail_url,views_count,is_short,channel_id,channels(channel_name,handle,avatar_url))")
+      .select("position,videos(id,title,thumbnail_url)")
       .eq("playlist_id", playlist.id).order("position", { ascending: true });
     const videos = (items.data || []).map((item) => item.videos).filter(Boolean);
-    html += '<article class="library-row"><strong>' + safe(playlist.title) + '</strong><small>' +
-      (playlist.is_public ? "Public" : "Private") + ' · ' + videos.length + ' videos</small>' +
-      (playlist.description ? '<p>' + safe(playlist.description) + '</p>' : '') +
-      (videos.length ? '<div class="library-actions">' + videos.map((v) => '<a class="library-action" href="' + watchUrl(v.id) + '">' + safe(v.title || "Video") + '</a>').join("") + '</div>' : '') +
-      '</article>';
+    cards.push({
+      id: playlist.id,
+      title: playlist.title || "Untitled playlist",
+      description: playlist.description || "",
+      system: false,
+      count: videos.length,
+      privacy: playlist.is_public ? "Public Playlist" : "Private Playlist",
+      updated: playlist.created_at,
+      preview: videos[0] || null,
+      videos
+    });
   }
-  if (!playlists.length) html += '<p>No playlists yet. Create your first playlist above.</p>';
-  grid.innerHTML = html + '</div></section>';
+
+  const dateLabel = (value) => {
+    if (!value) return "Updated recently";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "Updated recently";
+    return date.toDateString() === new Date().toDateString()
+      ? "Updated today"
+      : "Updated " + date.toLocaleDateString();
+  };
+  const cardHtml = (card) => {
+    const image = card.preview?.thumbnail_url
+      ? '<img src="' + safe(card.preview.thumbnail_url) + '" alt="" loading="lazy">'
+      : '<span class="playlist-thumb-fallback">▶</span>';
+    const countText = card.count ? card.count.toLocaleString() + " videos" : "No videos";
+    return '<article class="playlist-card" data-playlist-card="' + safe(card.id) + '" data-system="' + (card.system ? "true" : "false") + '">' +
+      '<button class="playlist-card-open" type="button" data-playlist-open="' + safe(card.id) + '" aria-label="Open ' + safe(card.title) + '">' +
+        '<div class="playlist-thumb-stack"><div class="playlist-stack-back"></div><div class="playlist-stack-middle"></div><div class="playlist-thumb">' + image +
+          '<span class="playlist-count">' + countText + '</span></div></div>' +
+      '</button><div class="playlist-card-info"><div class="playlist-card-title-row"><strong>' + safe(card.title) + '</strong>' +
+        '<button class="playlist-more" type="button" data-playlist-open="' + safe(card.id) + '" aria-label="More options">⋮</button></div>' +
+        '<small>' + safe(card.privacy) + '</small><small>' + safe(dateLabel(card.updated)) + '</small>' +
+        '<button class="playlist-view-link" type="button" data-playlist-open="' + safe(card.id) + '">View full playlist</button>' +
+      '</div></article>';
+  };
+
+  const renderCardGrid = (filter = "playlists", sort = "recent") => {
+    let visible = cards.filter((card) => filter !== "owned" || !card.system);
+    visible = [...visible].sort((a, b) => {
+      const aTime = new Date(a.updated || 0).getTime() || 0;
+      const bTime = new Date(b.updated || 0).getTime() || 0;
+      return sort === "oldest" ? aTime - bTime : bTime - aTime;
+    });
+    const gridHtml = visible.length
+      ? visible.map(cardHtml).join("")
+      : '<p class="playlist-empty">You have not created any playlists yet.</p>';
+    const host = $("#playlist-cards-grid");
+    if (host) host.innerHTML = gridHtml;
+    document.querySelectorAll("[data-playlist-filter]").forEach((button) => {
+      button.classList.toggle("selected", button.dataset.playlistFilter === filter);
+    });
+  };
+
+  grid.innerHTML =
+    '<section class="playlists-page">' +
+      '<div class="playlists-heading"><h2>Playlists</h2><button class="playlist-create-toggle" id="playlist-create-toggle" type="button">＋ Create playlist</button></div>' +
+      '<form id="create-playlist-form" class="library-form playlist-create-form" hidden>' +
+        '<label>Playlist name<input name="title" maxlength="100" required placeholder="My playlist"></label>' +
+        '<label>Description<textarea name="description" rows="2" maxlength="500" placeholder="Optional description"></textarea></label>' +
+        '<label>Add one of your videos (optional)<select name="video_id"><option value="">Do not add a video yet</option></select></label>' +
+        '<div class="playlist-create-actions"><button class="playlist-submit" type="submit">Create playlist</button><button class="library-action" id="playlist-create-cancel" type="button">Cancel</button></div>' +
+        '<p id="playlist-message" role="status"></p></form>' +
+      '<div class="playlist-filters"><select id="playlist-sort" aria-label="Sort playlists"><option value="recent">Recently added</option><option value="oldest">Oldest first</option></select>' +
+        '<button type="button" class="playlist-filter-chip selected" data-playlist-filter="playlists">Playlists</button>' +
+        '<button type="button" class="playlist-filter-chip" data-playlist-filter="owned">Owned</button></div>' +
+      '<div class="playlist-cards-grid" id="playlist-cards-grid"></div>' +
+    '</section>';
+
+  const ownVideos = await supabase.from("videos").select("id,title")
+    .eq("user_id", userId).order("created_at", { ascending: false }).limit(100);
+  const videoSelect = $("#create-playlist-form select[name=video_id]");
+  if (videoSelect && !ownVideos.error) {
+    videoSelect.insertAdjacentHTML("beforeend", (ownVideos.data || []).map((video) =>
+      '<option value="' + safe(video.id) + '">' + safe(video.title || "Untitled video") + '</option>'
+    ).join(""));
+  }
+
+  let activeFilter = "playlists";
+  let activeSort = "recent";
+  renderCardGrid(activeFilter, activeSort);
+  document.querySelectorAll("[data-playlist-filter]").forEach((button) => {
+    button.addEventListener("click", () => {
+      activeFilter = button.dataset.playlistFilter;
+      renderCardGrid(activeFilter, activeSort);
+    });
+  });
+  $("#playlist-sort")?.addEventListener("change", (event) => {
+    activeSort = event.target.value;
+    renderCardGrid(activeFilter, activeSort);
+  });
+  $("#playlist-create-toggle")?.addEventListener("click", () => {
+    const form = $("#create-playlist-form");
+    if (form) form.hidden = !form.hidden;
+  });
+  $("#playlist-create-cancel")?.addEventListener("click", () => {
+    const form = $("#create-playlist-form");
+    if (form) form.hidden = true;
+  });
+
+  const openPlaylist = async (id) => {
+    if (id === "watch-later") { title.textContent = "Watch Later"; await loadWatchLater(); return; }
+    if (id === "liked-videos") { title.textContent = "Liked videos"; await loadLikedVideos(); return; }
+    const selected = cards.find((card) => card.id === id);
+    if (!selected) return;
+    title.textContent = selected.title;
+    const videos = selected.videos || [];
+    if (!videos.length) { showEmpty("This playlist is empty", "Add videos to this playlist to see them here."); return; }
+    loadedVideos = videos;
+    renderVideos(videos);
+  };
+  $("#playlist-cards-grid")?.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-playlist-open]");
+    if (button) openPlaylist(button.dataset.playlistOpen);
+  });
 }
 async function saveVideo(videoId, button) {
   if (!currentSession) { openSignIn(); return; }
