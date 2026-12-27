@@ -125,3 +125,10 @@
 .upload-action-menu button:disabled{color:#888;cursor:not-allowed}
 .upload-action-menu small{flex:none;padding:4px 7px;border:1px solid #65591e;border-radius:20px;background:#332d13;color:#ffd600;font-size:10px;font-weight:750}
 @media(max-width:700px){.upload-action-menu{top:45px;right:38px;width:min(235px,calc(100vw - 18px))}}
+
+
+/* Creator text post dialog */
+.post-dialog{max-height:88vh;overflow:auto}
+.post-dialog .post-channel-label{margin:0;padding:9px 11px;border:1px solid #3b3b3b;border-radius:8px;background:#151515;color:#ffd600;font-size:12px}
+.post-dialog textarea{min-height:130px;resize:vertical}
+.post-dialog #creator-post-message{min-height:18px;color:#ffd600;font-size:12px;overflow-wrap:anywhere}
