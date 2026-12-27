@@ -848,6 +848,93 @@ function openUploadDialog() {
   dialog.showModal();
 }
 
+async function openCreatePostDialog() {
+  if (!supabase || !isSupabaseConfigured) {
+    alert("MeoTube is not connected. Please try again later.");
+    return;
+  }
+  if (!currentSession?.user?.id) {
+    await startGoogleSignIn();
+    return;
+  }
+
+  const channelResult = await supabase.from("channels")
+    .select("id,channel_name")
+    .eq("user_id", currentSession.user.id)
+    .order("created_at", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
+  if (channelResult.error) {
+    alert("Could not load your channel: " + channelResult.error.message);
+    return;
+  }
+  if (!channelResult.data) {
+    alert("Create your MeoTube channel first, then you can publish a post.");
+    return;
+  }
+
+  let dialog = $("#creator-post-dialog");
+  if (!dialog) {
+    dialog = document.createElement("dialog");
+    dialog.id = "creator-post-dialog";
+    dialog.className = "action-dialog post-dialog";
+    dialog.innerHTML =
+      '<form id="creator-post-form" class="action-dialog-form">' +
+      '<div class="upload-dialog-heading"><h3>Create post</h3><button id="close-creator-post" type="button" aria-label="Close">×</button></div>' +
+      '<p class="post-channel-label"></p>' +
+      '<label>Write your post<textarea name="content" rows="6" maxlength="5000" required placeholder="Share an update with your viewers…"></textarea></label>' +
+      '<p class="upload-note">Text posts only for now. Maximum 5,000 characters.</p>' +
+      '<p id="creator-post-message" role="status"></p>' +
+      '<div class="action-dialog-buttons"><button id="cancel-creator-post" type="button" class="library-action">Cancel</button><button id="submit-creator-post" type="submit" class="library-action primary">Publish post</button></div>' +
+      '</form>';
+    document.body.appendChild(dialog);
+    $("#close-creator-post").addEventListener("click", () => dialog.close());
+    $("#cancel-creator-post").addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+    $("#creator-post-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!currentSession?.user?.id) {
+        dialog.close();
+        await startGoogleSignIn();
+        return;
+      }
+      const form = event.currentTarget;
+      const submit = $("#submit-creator-post");
+      const message = $("#creator-post-message");
+      const content = form.elements.content.value.trim();
+      if (!content) {
+        message.textContent = "Please write something before publishing.";
+        return;
+      }
+      submit.disabled = true;
+      submit.textContent = "Publishing…";
+      message.textContent = "";
+      const result = await supabase.from("community_posts").insert({
+        channel_id: dialog.dataset.channelId,
+        author_user_id: currentSession.user.id,
+        content,
+        post_type: "text"
+      });
+      submit.disabled = false;
+      submit.textContent = "Publish post";
+      if (result.error) {
+        message.textContent = "Post could not be published: " + result.error.message;
+        return;
+      }
+      message.textContent = "Your post has been published to your channel.";
+      form.elements.content.value = "";
+    });
+  }
+
+  dialog.dataset.channelId = channelResult.data.id;
+  dialog.querySelector(".post-channel-label").textContent =
+    "Posting to: " + (channelResult.data.channel_name || "Your channel");
+  $("#creator-post-message").textContent = "";
+  $("#creator-post-form").reset();
+  dialog.showModal();
+}
+
 function closeUploadMenu() {
   const menu = $("#upload-action-menu");
   if (menu) menu.hidden = true;
@@ -891,7 +978,7 @@ document.addEventListener("click", async (event) => {
     setView("playlists");
     closeDrawer();
   } else if (action === "post") {
-    alert("Creator post publishing is not available yet.");
+    await openCreatePostDialog();
   }
 });
 
