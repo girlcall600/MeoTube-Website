@@ -904,7 +904,7 @@ async function renderStudioAudio(content) {
   if(response.error){results.innerHTML='<p class="studio-note">Audio library could not be loaded: '+safe(response.error.message)+'</p>';return;}
   const tracks=response.data||[], categories=[...new Set(tracks.map(t=>t.category).filter(Boolean))];
   const select=content.querySelector("[data-audio-category]");
-  select.innerHTML+ = categories.map(c=>'<option value="'+safe(c)+'">'+safe(c)+'</option>').join("");
+  select.innerHTML += categories.map(c=>'<option value="'+safe(c)+'">'+safe(c)+'</option>').join("");
   const render=()=>{
     const term=(content.querySelector("[data-audio-search]")?.value||"").toLowerCase();
     const category=select.value;
