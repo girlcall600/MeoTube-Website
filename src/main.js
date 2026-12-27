@@ -1407,6 +1407,19 @@ document.addEventListener("click", async (event) => {
     showEmpty("Watch history cleared", "New videos you open on this browser will appear here.");
   }
 });
+
+document.addEventListener("change", (event) => {
+  const input=event.target.closest("[data-studio-input]");
+  if(!input||!input.files?.[0]||!channelCustomizationState)return;
+  const kind=input.dataset.studioInput,file=input.files[0];
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){alert("Choose a JPG, PNG or WebP image up to 5 MB.");input.value="";return;}
+  const url=URL.createObjectURL(file),s=channelCustomizationState;
+  if(kind==="avatar"){s.avatarFile=file;s.avatarUrl=url;}
+  else if(kind==="banner"){s.bannerFile=file;s.bannerUrl=url;}
+  else{s.watermarkFile=file;s.watermarkUrl=url;}
+  renderChannelCustomization("profile");
+});
+
 const websiteUploadQueue = [];
 let websiteUploadBusy = false;
 
