@@ -1119,7 +1119,7 @@ function renderChannelCustomization(tab = "profile") {
   grid.classList.add("channel-view-grid");
   grid.innerHTML = '<section class="studio-customize">'+
     '<header class="studio-topbar"><div class="studio-brand"><b>▶</b> MeoTube Studio</div>'+
-    '<div class="studio-top-actions"><button type="button" title="Search" data-studio-search>⌕</button><button type="button" title="Help" data-studio-help>?</button><button type="button" title="Settings" data-studio-settings>⚙</button><button type="button">Ask Studio</button><button type="button" data-studio-create>＋ Create</button></div></header>'+
+    '</header>'+
     '<aside class="studio-rail" aria-label="Studio navigation">'+
     '<button type="button" class="studio-rail-profile" title="Channel profile" data-studio-nav="profile"><span class="studio-rail-avatar">'+(ch.avatar_url?'<img src="'+safe(ch.avatar_url)+'" alt="">':'<span>'+safe((ch.channel_name||"M").slice(0,1).toUpperCase())+'</span>')+'</span><span class="studio-rail-profile-name">'+safe(ch.channel_name||"My channel")+'</span></button>'+
     '<button type="button" class="studio-nav-link" data-studio-nav="dashboard">Dashboard</button>'+
