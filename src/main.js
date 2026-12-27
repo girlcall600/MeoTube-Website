@@ -2215,6 +2215,10 @@ if (supabase) {
 
 async function restoreRouteFromUrl() {
   if (activeHls) { activeHls.destroy(); activeHls = null; }
+  if (supabase) {
+    const sessionResult = await supabase.auth.getSession();
+    updateAuthButton(sessionResult.data?.session || null);
+  }
   const params = currentRouteParams();
   const videoId = params.get(WATCH_PARAM);
   grid.style.display = "";
