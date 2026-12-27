@@ -343,3 +343,29 @@
  .playlist-filters select,.playlist-filter-chip{min-height:34px;padding:7px 11px;font-size:11px}
 }
 @media(max-width:360px){.playlist-cards-grid{gap:18px 9px}.playlists-heading{align-items:flex-start;flex-direction:column}}
+
+
+/* Dark account profile dropdown */
+.account-menu{position:absolute;top:49px;right:0;z-index:120;width:min(318px,calc(100vw - 18px));max-height:min(88vh,760px);overflow-y:auto;overscroll-behavior:contain;padding:8px 0;border:1px solid #3d3d3d;border-radius:13px;background:#242424;color:#f1f1f1;box-shadow:0 14px 38px #000b;text-align:left;direction:ltr;scrollbar-width:thin;scrollbar-color:#666 transparent}
+.account-menu[hidden]{display:none!important}
+.account-menu-profile{display:flex;align-items:flex-start;gap:13px;padding:13px 16px 15px}
+.account-menu-avatar{width:44px;height:44px;flex:none;display:grid;place-items:center;overflow:hidden;border-radius:50%;object-fit:cover}
+.account-menu-avatar-fallback{background:#3a3212;color:#ffd600;font-size:18px;font-weight:800}
+.account-menu-identity{display:flex;min-width:0;flex-direction:column;align-items:flex-start;gap:4px}
+.account-menu-identity strong{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:700}
+.account-menu-identity small{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#aaa;font-size:11px}
+.account-channel-link{margin-top:3px;padding:0;border:0;background:transparent;color:#3ea6ff;font-size:12px;font-weight:600;cursor:pointer}
+.account-channel-link:hover{text-decoration:underline}
+.account-menu-divider{height:1px;margin:7px 0;background:#414141}
+.account-menu-row{width:100%;min-height:42px;display:flex;align-items:center;gap:15px;padding:8px 16px;border:0;background:transparent;color:#eee;text-align:left;font-size:13px;cursor:pointer}
+.account-menu-row:hover:not(:disabled){background:#383838}
+.account-menu-icon{width:22px;flex:none;color:#e6e6e6;text-align:center;font-size:19px;line-height:1}
+.account-menu-label{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-menu-trailing{flex:none;color:#aaa;font-size:11px}
+.account-menu-row.is-disabled{color:#a0a0a0;cursor:default;opacity:.76}
+.account-menu-row.is-disabled .account-menu-icon{color:#aaa}
+@media(max-width:700px){
+ .account-menu{top:47px;right:-4px;width:min(310px,calc(100vw - 14px));max-height:calc(100vh - 66px)}
+ .account-menu-row{min-height:40px;padding:7px 14px;font-size:12px}
+ .account-menu-profile{padding:12px 14px}
+}
