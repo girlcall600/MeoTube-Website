@@ -180,10 +180,7 @@ async function loadYou() {
       '<section class="you-library-section"><div class="you-section-heading"><h3>Playlists</h3><button class="you-view-all" data-view="playlists" type="button">View all</button></div><p class="you-library-hint">Your saved playlists and collections.</p></section>'+
     '</section>';
   $("#you-premium")?.addEventListener("click",()=>alert("MeoTube Premium is coming soon."));
-  $("#you-view-channel")?.addEventListener("click",()=>{
-    if(ch.handle){const url=BASE_URL+'channel/'+encodeURIComponent(ch.handle);window.location.href=url;}
-    else alert("Your channel page is not available yet.");
-  });
+  $("#you-view-channel")?.addEventListener("click", openOwnChannel);
   $("#you-own-videos")?.addEventListener("click",loadOwnVideos);
   $("#you-liked-videos")?.addEventListener("click",loadLikedVideos);
   $("#you-downloads")?.addEventListener("click",()=>alert("Downloads are not available on the MeoTube website yet."));
@@ -702,30 +699,174 @@ async function sendAccountFeedback() {
   });
   alert(result.error ? "Feedback could not be sent: " + result.error.message : "Thank you. Your feedback has been submitted.");
 }
+function channelTimeLabel(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const days = Math.max(0, Math.floor((Date.now() - date.getTime()) / 86400000));
+  if (days < 1) return "today";
+  if (days < 30) return days + "d ago";
+  if (days < 365) return Math.floor(days / 30) + "mo ago";
+  return Math.floor(days / 365) + "y ago";
+}
+function channelDuration(seconds) {
+  const value = Number(seconds || 0);
+  if (!value) return "";
+  const h = Math.floor(value / 3600);
+  const m = Math.floor((value % 3600) / 60);
+  const s = value % 60;
+  return h ? h + ":" + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0")
+    : m + ":" + String(s).padStart(2, "0");
+}
+let activeChannelData = null;
+function channelVideoCard(video) {
+  const image = video.thumbnail_url
+    ? '<img src="' + safe(video.thumbnail_url) + '" alt="" loading="lazy">'
+    : '<span class="channel-video-placeholder">▶</span>';
+  const duration = channelDuration(video.duration_seconds);
+  return '<article class="channel-video-card"><a class="channel-video-thumb" href="' + safe(watchUrl(video.id)) + '">' +
+    image + (duration ? '<span class="channel-video-duration">' + safe(duration) + '</span>' : '') +
+    '</a><a class="channel-video-title" href="' + safe(watchUrl(video.id)) + '">' + safe(video.title || "Untitled video") +
+    '</a><p class="channel-video-meta">' + Number(video.views_count || 0).toLocaleString() + ' views · ' +
+    safe(channelTimeLabel(video.created_at)) + '</p></article>';
+}
+function channelVideoGrid(rows) {
+  return rows.length ? '<div class="channel-video-grid">' + rows.map(channelVideoCard).join("") + '</div>'
+    : '<div class="channel-empty">No videos in this section yet.</div>';
+}
+function channelShelf(label, rows, action = "videos") {
+  if (!rows.length) return "";
+  return '<section class="channel-shelf"><div class="channel-shelf-heading"><h2>' + safe(label) +
+    '</h2><button type="button" class="channel-text-button" data-channel-tab="' + safe(action) + '">View all</button></div>' +
+    '<div class="channel-horizontal-row">' + rows.map(channelVideoCard).join("") + '</div></section>';
+}
+function renderChannelPage(tab = "home") {
+  if (!activeChannelData) return;
+  const { channel: ch, videos, playlists, posts } = activeChannelData;
+  const longVideos = videos.filter(v => !v.is_short && !v.is_live);
+  const shorts = videos.filter(v => v.is_short);
+  const live = videos.filter(v => v.is_live);
+  const featured = [...longVideos].sort((a,b) => Number(b.views_count||0)-Number(a.views_count||0))[0] || longVideos[0];
+  const banner = ch.banner_url ? '<img class="channel-banner-image" src="' + safe(ch.banner_url) + '" alt="">' : "";
+  const avatar = ch.avatar_url ? '<img src="' + safe(ch.avatar_url) + '" alt="">' :
+    '<span class="channel-avatar-fallback">' + safe((ch.channel_name || "M").slice(0,1).toUpperCase()) + '</span>';
+  const tabs = [["home","Home"],["videos","Videos"],["shorts","Shorts"],["live","Live"],["playlists","Playlists"],["posts","Posts"]];
+  let body = "";
+  if (tab === "home") {
+    body = (featured ? '<section class="channel-featured"><a class="channel-featured-thumb" href="' + safe(watchUrl(featured.id)) + '">' +
+      (featured.thumbnail_url ? '<img src="' + safe(featured.thumbnail_url) + '" alt="">' : '<span>▶</span>') +
+      (channelDuration(featured.duration_seconds) ? '<b>' + safe(channelDuration(featured.duration_seconds)) + '</b>' : '') +
+      '</a><div class="channel-featured-copy"><span class="channel-eyebrow">FEATURED VIDEO</span><h2><a href="' + safe(watchUrl(featured.id)) + '">' +
+      safe(featured.title || "Featured video") + '</a></h2><p>' + Number(featured.views_count || 0).toLocaleString() +
+      ' views · ' + safe(channelTimeLabel(featured.created_at)) + '</p><details><summary>READ MORE</summary><p>' +
+      safe(featured.description || "Watch this featured video from the channel.") + '</p></details></div></section>' : "") +
+      channelShelf("For You", [...longVideos].sort((a,b)=>Number(b.views_count||0)-Number(a.views_count||0)).slice(0,12)) +
+      channelShelf("Videos", longVideos.slice(0,12)) +
+      (playlists.length ? '<section class="channel-shelf"><div class="channel-shelf-heading"><h2>Playlists</h2><button type="button" class="channel-text-button" data-channel-tab="playlists">View all</button></div><div class="channel-playlist-grid">' +
+        playlists.slice(0,6).map(p => {
+          const items = p.channel_playlist_videos || [];
+          const first = items.map(x=>x.videos).find(Boolean);
+          return '<button class="channel-playlist-card" type="button" data-channel-tab="playlists"><span class="channel-playlist-cover">' +
+            (first?.thumbnail_url ? '<img src="' + safe(first.thumbnail_url) + '" alt="">' : '<span>▶</span>') +
+            '<b>' + items.length + ' videos</b></span><strong>' + safe(p.title || "Playlist") +
+            '</strong><small>' + safe(p.description || "Playlist") + '</small></button>';
+        }).join("") + '</div></section>' : "") +
+      (posts.length ? '<section class="channel-shelf"><div class="channel-shelf-heading"><h2>Community</h2><button type="button" class="channel-text-button" data-channel-tab="posts">View all</button></div>' +
+        '<div class="channel-post-preview">' + posts.slice(0,2).map(p=>'<article><p>' + safe(p.content || "") +
+        '</p><small>' + safe(channelTimeLabel(p.created_at)) + '</small></article>').join("") + '</div></section>' : "");
+  } else if (tab === "videos") {
+    body = '<section class="channel-tab-content"><h2>Videos</h2>' + channelVideoGrid(longVideos) + '</section>';
+  } else if (tab === "shorts") {
+    body = '<section class="channel-tab-content"><h2>Shorts</h2>' + channelVideoGrid(shorts) + '</section>';
+  } else if (tab === "live") {
+    body = '<section class="channel-tab-content"><h2>Live</h2>' + channelVideoGrid(live) + '</section>';
+  } else if (tab === "playlists") {
+    body = '<section class="channel-tab-content"><h2>Playlists</h2>' +
+      (playlists.length ? '<div class="channel-playlist-grid">' + playlists.map(p => {
+        const items = p.channel_playlist_videos || [];
+        const first = items.map(x=>x.videos).find(Boolean);
+        return '<article class="channel-playlist-card"><span class="channel-playlist-cover">' +
+          (first?.thumbnail_url ? '<img src="' + safe(first.thumbnail_url) + '" alt="">' : '<span>▶</span>') +
+          '<b>' + items.length + ' videos</b></span><strong>' + safe(p.title || "Playlist") +
+          '</strong><small>' + safe(p.description || "") + '</small></article>';
+      }).join("") + '</div>' : '<div class="channel-empty">No public playlists yet.</div>') + '</section>';
+  } else if (tab === "posts") {
+    body = '<section class="channel-tab-content"><h2>Posts</h2>' +
+      (posts.length ? '<div class="channel-post-list">' + posts.map(p=>'<article><p>' + safe(p.content || "") +
+        '</p><small>' + safe(p.post_type || "post") + ' · ' + safe(channelTimeLabel(p.created_at)) + '</small></article>').join("") +
+      '</div>' : '<div class="channel-empty">No community posts yet.</div>') + '</section>';
+  }
+  grid.innerHTML = '<section class="channel-page">' +
+    '<div class="channel-banner">' + banner + '</div>' +
+    '<header class="channel-profile-header"><div class="channel-profile-avatar">' + avatar + '</div>' +
+    '<div class="channel-profile-details"><h1>' + safe(ch.channel_name || "MeoTube channel") + '</h1>' +
+    '<p class="channel-profile-meta">@' + safe(ch.handle || "channel") + ' · ' +
+    Number(ch.subscriber_count || 0).toLocaleString() + ' subscribers · ' + videos.length + ' videos</p>' +
+    '<p class="channel-description">' + safe(ch.description || "Welcome to this MeoTube channel.") + '</p>' +
+    '<div class="channel-owner-actions"><button type="button" class="channel-owner-button" data-channel-action="customize">Customize channel</button>' +
+    '<button type="button" class="channel-owner-button" data-channel-action="manage">Manage videos</button>' +
+    '<button type="button" class="channel-owner-button" data-channel-tab="posts">Community</button></div></div></header>' +
+    '<nav class="channel-tabs" aria-label="Channel sections">' +
+    tabs.map(([key,label])=>'<button type="button" data-channel-tab="' + key + '" class="' + (tab===key?'active':'') + '">' + label + '</button>').join("") +
+    '<button type="button" class="channel-search-toggle" aria-label="Search this channel" data-channel-search-toggle>⌕</button>' +
+    '</nav><div class="channel-search-box" hidden><input id="channel-search-input" type="search" placeholder="Search this channel"></div>' +
+    '<div class="channel-tab-body">' + body + '</div></section>';
+  grid.classList.add("channel-view-grid");
+  title.textContent = ch.channel_name || "Channel";
+  grid.querySelector("[data-channel-search-toggle]")?.addEventListener("click", () => {
+    const box = grid.querySelector(".channel-search-box");
+    box.hidden = !box.hidden;
+    if (!box.hidden) grid.querySelector("#channel-search-input")?.focus();
+  });
+  grid.querySelector("#channel-search-input")?.addEventListener("input", (event) => {
+    const term = event.target.value.trim().toLowerCase();
+    const filtered = videos.filter(v => (v.title || "").toLowerCase().includes(term) ||
+      (v.description || "").toLowerCase().includes(term));
+    const area = grid.querySelector(".channel-tab-body");
+    if (area && term) area.innerHTML = '<section class="channel-tab-content"><h2>Search results</h2>' + channelVideoGrid(filtered) + '</section>';
+    else if (area && !term) renderChannelPage(tab);
+  });
+}
 async function openOwnChannel() {
   if (!headerAccountProfile.channelId) { alert("Your MeoTube channel is not available yet."); return; }
-  const [channelResult, videosResult] = await Promise.all([
-    supabase.from("channels").select("id,channel_name,handle,avatar_url,banner_url,description,subscriber_count").eq("id", headerAccountProfile.channelId).maybeSingle(),
-    supabase.from("videos").select("id,title,description,thumbnail_url,created_at,views_count,is_short,channel_id,channels(channel_name,handle,avatar_url)")
-      .eq("channel_id", headerAccountProfile.channelId).eq("visibility", "public").eq("status", "approved")
-      .order("created_at", { ascending: false }).limit(100)
+  const channelId = headerAccountProfile.channelId;
+  const [channelResult, videosResult, playlistsResult, postsResult] = await Promise.all([
+    supabase.from("channels").select("id,channel_name,handle,avatar_url,banner_url,description,subscriber_count")
+      .eq("id", channelId).maybeSingle(),
+    supabase.from("videos").select("id,title,description,thumbnail_url,created_at,views_count,is_short,is_live,duration_seconds,channel_id")
+      .eq("channel_id", channelId).eq("visibility", "public").eq("status", "approved")
+      .order("created_at", { ascending: false }).limit(100),
+    supabase.from("channel_playlists")
+      .select("id,title,description,is_public,created_at,channel_playlist_videos(position,videos(id,title,thumbnail_url,duration_seconds,views_count,created_at))")
+      .eq("channel_id", channelId).eq("is_public", true).order("created_at", { ascending: false }).limit(24),
+    supabase.from("community_posts").select("id,content,post_type,created_at")
+      .eq("channel_id", channelId).order("created_at", { ascending: false }).limit(30)
   ]);
-  if (channelResult.error || !channelResult.data) { alert("Your channel could not be loaded."); return; }
-  const ch = channelResult.data;
+  if (channelResult.error || !channelResult.data) {
+    alert("Your channel could not be loaded: " + (channelResult.error?.message || "Channel not found."));
+    return;
+  }
+  if (videosResult.error) {
+    alert("Channel videos could not be loaded: " + videosResult.error.message);
+    return;
+  }
+  activeChannelData = {
+    channel: channelResult.data,
+    videos: videosResult.data || [],
+    playlists: playlistsResult.error ? [] : playlistsResult.data || [],
+    posts: postsResult.error ? [] : postsResult.data || []
+  };
   view = "channel";
   closeDrawer();
+  closeAccountMenu();
   $(".welcome")?.setAttribute("hidden", "");
   $(".category-row")?.setAttribute("hidden", "");
   $(".section-heading")?.setAttribute("hidden", "");
-  title.textContent = ch.channel_name || "Your channel";
-  loadedVideos = videosResult.data || [];
-  renderVideos(loadedVideos);
-  grid.insertAdjacentHTML("afterbegin", '<section class="account-channel-header">' +
-    (ch.banner_url ? '<img class="account-channel-banner" src="' + safe(ch.banner_url) + '" alt="">' : '') +
-    '<div class="account-channel-main">' + (ch.avatar_url ? '<img src="' + safe(ch.avatar_url) + '" alt="">' : '<span>' + safe((ch.channel_name || "M").slice(0,1)) + '</span>') +
-    '<div><h2>' + safe(ch.channel_name) + '</h2><p>@' + safe(ch.handle || "") + ' · ' +
-    Number(ch.subscriber_count || 0).toLocaleString() + ' subscribers</p><small>' + safe(ch.description || "") + '</small></div></div></section>');
+  if (shortsShelf) shortsShelf.hidden = true;
+  channelSection.hidden = true;
+  renderChannelPage("home");
 }
+
 function renderAccountMenu() {
   if (!currentSession) return;
   let menu = $("#account-menu");
@@ -966,6 +1107,8 @@ async function loadChannels() {
 
 function setView(next) {
   view = next;
+  grid.classList.remove("channel-view-grid");
+  activeChannelData = null;
   if (next === "shorts") category = "All";
   document.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("active", b.dataset.view === next));
   channelSection.hidden = true;
