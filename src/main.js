@@ -1054,6 +1054,10 @@ function renderChannelContentPage() {
   main.querySelector("[data-content-help]")?.addEventListener("click",()=>alert("Channel content lists the videos, Shorts, live streams, posts and playlists published on your channel."));
   main.querySelector("[data-content-settings]")?.addEventListener("click",()=>renderChannelCustomization("profile"));
   main.querySelector("[data-content-create]")?.addEventListener("click",()=>{document.querySelector("#header-upload")?.click();});
+  grid.querySelector("[data-studio-search]")?.addEventListener("click",()=>{search.hidden=false;search.focus();});
+  grid.querySelector("[data-studio-settings]")?.addEventListener("click",()=>renderChannelCustomization("profile"));
+  grid.querySelector("[data-studio-create]")?.addEventListener("click",()=>{document.querySelector("#header-upload")?.click();});
+  grid.querySelector("[data-studio-help]")?.addEventListener("click",()=>alert("Use the Content tabs to switch between videos, Shorts, live streams, posts and playlists."));
   renderRows();
 }
 
@@ -1093,7 +1097,7 @@ function renderChannelCustomization(tab = "profile") {
   grid.classList.add("channel-view-grid");
   grid.innerHTML = '<section class="studio-customize">'+
     '<header class="studio-topbar"><div class="studio-brand"><b>▶</b> MeoTube Studio</div>'+
-    '<div class="studio-top-actions"><button type="button" title="Help">?</button><button type="button" title="Notifications">♢</button><button type="button">Ask Studio</button><button type="button">＋ Create</button></div></header>'+
+    '<div class="studio-top-actions"><button type="button" title="Search" data-studio-search>⌕</button><button type="button" title="Help" data-studio-help>?</button><button type="button" title="Settings" data-studio-settings>⚙</button><button type="button">Ask Studio</button><button type="button" data-studio-create>＋ Create</button></div></header>'+
     '<aside class="studio-rail" aria-label="Studio navigation">'+
     '<button type="button" class="studio-rail-profile" title="Channel profile" data-studio-nav="profile"><span class="studio-rail-avatar">'+(ch.avatar_url?'<img src="'+safe(ch.avatar_url)+'" alt="">':'<span>'+safe((ch.channel_name||"M").slice(0,1).toUpperCase())+'</span>')+'</span><span class="studio-rail-profile-name">'+safe(ch.channel_name||"My channel")+'</span></button>'+
     '<button type="button" class="studio-nav-link" data-studio-nav="dashboard">Dashboard</button>'+
