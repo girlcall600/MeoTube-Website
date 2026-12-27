@@ -597,3 +597,7 @@ body.light-theme .studio-heading h1,body.light-theme .studio-block h2{color:#222
 body.light-theme .studio-block input,body.light-theme .studio-block textarea,body.light-theme .studio-block select,body.light-theme .studio-link-row input{background:#fff;color:#222;border-color:#ccc}
 body.light-theme .studio-tabs{border-color:#ddd}
 body.light-theme .studio-tabs button.active{color:#111}
+
+.meotube-video-watermark{position:absolute;right:16px;bottom:54px;z-index:4;width:54px;height:54px;max-width:14%;object-fit:contain;opacity:.82;pointer-events:none}
+.meotube-video-watermark[hidden]{display:none}
+@media(max-width:600px){.meotube-video-watermark{right:9px;bottom:42px;width:38px;height:38px}}
