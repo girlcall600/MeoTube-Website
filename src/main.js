@@ -262,10 +262,13 @@ function watchUrl(videoId) {
 
 function updateAuthButton(session) {
   currentSession = session || null;
-  const button = $("#sign-in-button");
-  if (!button) return;
-  button.textContent = currentSession ? "My account" : "Sign in";
-  button.setAttribute("aria-label", currentSession ? "Open account options" : "Sign in");
+  const profileButton = $("#header-profile");
+  if (profileButton) {
+    profileButton.setAttribute("aria-label", currentSession ? "Open account profile" : "Sign in");
+    profileButton.innerHTML = '<span class="profile-fallback">' +
+      safe((currentSession?.user?.email || "M").slice(0, 1).toUpperCase()) + '</span>';
+  }
+  refreshHeaderProfile(currentSession);
   const accountEmail = $("#account-email");
   const signOutButton = $("#sign-out-button");
   if (accountEmail) accountEmail.textContent = currentSession?.user?.email || "";
@@ -274,6 +277,26 @@ function updateAuthButton(session) {
   if (loginForm) loginForm.hidden = Boolean(currentSession);
   const resetButton = $("#reset-password-button");
   if (resetButton) resetButton.hidden = Boolean(currentSession);
+}
+
+async function refreshHeaderProfile(session) {
+  const button = $("#header-profile");
+  if (!button) return;
+  if (!session?.user?.id || !supabase) {
+    button.innerHTML = '<span class="profile-fallback">?</span>';
+    return;
+  }
+  const userId = session.user.id;
+  const result = await supabase.from("profiles")
+    .select("avatar_url,display_name,username")
+    .eq("id", userId).maybeSingle();
+  if (currentSession?.user?.id !== userId) return;
+  const profile = result.data || {};
+  const label = profile.display_name || profile.username || session.user.email || "MeoTube user";
+  button.setAttribute("aria-label", "Open account profile: " + label);
+  button.innerHTML = profile.avatar_url
+    ? '<img src="' + safe(profile.avatar_url) + '" alt="">'
+    : '<span class="profile-fallback">' + safe(label.slice(0, 1).toUpperCase()) + '</span>';
 }
 
 function createAuthDialog() {
@@ -610,14 +633,40 @@ $("#search-form").addEventListener("submit", (event) => {
   ));
 });
 
-$("#sign-in-button").addEventListener("click", async () => {
-  if (currentSession) {
-    createAuthDialog();
-    updateAuthButton(currentSession);
-    $("#auth-dialog").showModal();
-    return;
+$("#header-profile")?.addEventListener("click", async () => {
+  if (!currentSession) { await startGoogleSignIn(); return; }
+  createAuthDialog();
+  updateAuthButton(currentSession);
+  $("#auth-dialog").showModal();
+});
+
+$("#header-notifications")?.addEventListener("click", () => {
+  const panel = $("#notification-panel");
+  if (!panel) return;
+  const opening = panel.hidden;
+  panel.hidden = !opening;
+  $("#header-notifications").setAttribute("aria-expanded", String(opening));
+  $("#notification-message").textContent = currentSession
+    ? "Your MeoTube notifications will appear here when website notifications are connected."
+    : "Sign in to view your notifications.";
+});
+
+$("#notification-close")?.addEventListener("click", () => {
+  $("#notification-panel").hidden = true;
+  $("#header-notifications")?.setAttribute("aria-expanded", "false");
+});
+
+$("#header-upload")?.addEventListener("click", async () => {
+  if (!currentSession) { await startGoogleSignIn(); return; }
+  alert("Video upload from the website is not connected yet. Your private video storage and secure processing have been left unchanged.");
+});
+
+document.addEventListener("click", (event) => {
+  if (!event.target.closest(".header-actions")) {
+    const panel = $("#notification-panel");
+    if (panel) panel.hidden = true;
+    $("#header-notifications")?.setAttribute("aria-expanded", "false");
   }
-  await startGoogleSignIn();
 });
 
 if (supabase) {
