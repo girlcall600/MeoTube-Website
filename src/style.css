@@ -1081,3 +1081,40 @@ body.studio-mode .studio-rail .studio-rail-bottom-actions .studio-rail-settings{
   body.studio-mode .studio-rail .studio-rail-bottom-actions .studio-rail-settings{flex-basis:36px;width:36px;}
   body.studio-mode .studio-rail .studio-rail-bottom-actions .studio-rail-feedback{font-size:9px;}
 }
+
+
+/* Text-only Settings action beside Send feedback in the Studio sidebar */
+body.studio-mode .studio-rail .studio-rail-bottom-actions .studio-rail-settings{
+  display:flex;
+  flex:0 1 auto;
+  width:auto;
+  min-width:52px;
+  min-height:44px;
+  height:auto;
+  align-items:center;
+  justify-content:center;
+  padding:7px 8px;
+  border:1px solid #665500;
+  border-radius:9px;
+  background:#29230b;
+  color:#ffd600;
+  font-size:11px;
+  font-weight:700;
+  line-height:1.2;
+  white-space:nowrap;
+}
+body.studio-mode .studio-rail .studio-rail-bottom-actions .studio-rail-settings svg{
+  display:none;
+}
+body.studio-mode .studio-rail .studio-rail-bottom-actions .studio-rail-feedback{
+  flex:1 1 auto;
+  min-width:0;
+}
+@media(max-width:700px){
+  body.studio-mode .studio-rail .studio-rail-bottom-actions .studio-rail-settings{
+    min-width:0;
+    flex:0 1 auto;
+    padding:6px 5px;
+    font-size:10px;
+  }
+}
