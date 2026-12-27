@@ -840,8 +840,9 @@ function channelCustomizationUrl() {
 async function renderStudioDashboard(content, channel, videos) {
  const shorts=videos.filter(v=>v.is_short), latest=shorts[0]||videos[0]||null;
  const totalViews=videos.reduce((n,v)=>n+Number(v.views_count||0),0), ids=videos.map(v=>v.id);
- let comments=[];
+ let comments=[], latestPost=null;
  if(ids.length){const r=await supabase.from("comments").select("id,video_id,user_id,content,created_at,videos(title)").in("video_id",ids).order("created_at",{ascending:false}).limit(5);if(!r.error)comments=r.data||[];}
+ if(channel?.id){const p=await supabase.from("community_posts").select("id,content,post_type,created_at,media_paths").eq("channel_id",channel.id).order("created_at",{ascending:false}).limit(1).maybeSingle();if(!p.error)latestPost=p.data||null;}
  const thumb=v=>v?.thumbnail_url?'<img src="'+safe(v.thumbnail_url)+'" alt="" loading="lazy">':'<span class="studio-dash-thumb-placeholder">▶</span>';
  const link=v=>v?'<a href="'+safe(watchUrl(v.id))+'">'+safe(v.title||"Untitled video")+'</a>':'No published videos yet';
  const card=(title,body)=>'<article class="studio-dash-card"><h2>'+title+'</h2>'+body+'</article>';
@@ -854,7 +855,14 @@ async function renderStudioDashboard(content, channel, videos) {
  const videosCard=card("Published videos",(published||'<p class="studio-note">No published videos yet.</p>')+'<button type="button" data-dash-go="content">Go to videos</button>');
  const analytics=card("Channel analytics",'<div class="studio-dash-subscriber"><span>Current subscribers</span><strong>'+Number(channel.subscriber_count||0).toLocaleString()+'</strong></div><div class="studio-dash-metrics"><div><strong>'+totalViews.toLocaleString()+'</strong><span>Views on loaded videos</span></div><div><strong>'+videos.length+'</strong><span>Published videos loaded</span></div></div><p class="studio-note">28-day watch time and live subscriber history are not connected.</p><button type="button" data-dash-go="analytics">Go to channel insights</button>');
  const subscribers=card("Recent subscribers",'<div class="studio-dash-subscriber"><span>Lifetime subscribers</span><strong>'+Number(channel.subscriber_count||0).toLocaleString()+'</strong></div><p class="studio-note">Individual subscriber profiles are not available in connected channel data.</p><button type="button" data-dash-go="analytics">See all</button>');
- content.querySelector(".studio-heading")?.insertAdjacentHTML("afterend",'<div class="studio-dashboard-grid">'+short+notice+news+comment+videosCard+analytics+subscribers+'</div>');
+ const topRows=[...videos].sort((a,b)=>Number(b.views_count||0)-Number(a.views_count||0)).slice(0,3).map(v=>'<div class="studio-top-content-row"><span title="'+safe(v.title||"Untitled video")+'">'+safe(v.title||"Untitled video")+'</span><strong>'+Number(v.views_count||0).toLocaleString()+'</strong></div>').join("");
+ const topContent=card("Top content",'<p class="studio-dash-subtitle">Views · available totals</p>'+(topRows||'<p class="studio-note">No published videos yet.</p>')+'<p class="studio-note">48-hour view history is not available in the current analytics data.</p><button type="button" data-dash-go="analytics">View realtime data</button>');
+ const avatar=channel.avatar_url?'<img class="studio-post-avatar" src="'+safe(channel.avatar_url)+'" alt="">':'<span class="studio-post-avatar studio-post-avatar-fallback">'+safe((channel.channel_name||"M").slice(0,1).toUpperCase())+'</span>';
+ const rawMedia=Array.isArray(latestPost?.media_paths)?latestPost.media_paths[0]:"";
+ const postImage=/^https?:\/\//i.test(rawMedia||"")?'<img class="studio-post-image" src="'+safe(rawMedia)+'" alt="Post image">':'<div class="studio-post-image studio-post-image-empty">Post</div>';
+ const postDate=latestPost?.created_at?new Date(latestPost.created_at).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"No posts yet";
+ const latestPostCard=card("Latest post",latestPost?'<div class="studio-post-author">'+avatar+'<strong>'+safe(channel.channel_name||"Your channel")+'</strong><span>·</span><small>'+safe(postDate)+'</small></div><div class="studio-post-content"><p>'+safe(latestPost.content||"")+'</p>'+postImage+'</div><div class="studio-post-metrics"><div><span>Likes</span><strong>—</strong></div><div><span>Comments</span><strong>—</strong></div></div><p class="studio-note">Post likes and comment totals are not currently available.</p>':'<p class="studio-note">You have not published a community post yet.</p>')+'<button type="button" data-dash-go="community">Go to Posts tab</button>');
+ content.querySelector(".studio-heading")?.insertAdjacentHTML("afterend",'<div class="studio-dashboard-grid">'+short+notice+news+comment+videosCard+analytics+subscribers+topContent+latestPostCard+'</div><footer class="studio-dashboard-footer"><a href="#terms-of-use">Terms of use</a><a href="#privacy-policy">Privacy policy</a><a href="#policies-safety">Policies &amp; Safety</a></footer>');
  content.querySelectorAll("[data-dash-go]").forEach(b=>b.addEventListener("click",()=>content.closest(".channel-view-grid")?.querySelector('[data-studio-nav="'+b.dataset.dashGo+'"]')?.click()));
 }
 async function renderStudioComments(content, videos) {
@@ -992,6 +1000,7 @@ function renderChannelCustomization(tab = "profile") {
     '<button type="button" class="studio-nav-link active" data-studio-nav="customization" aria-current="page">Customization</button>'+
     '<button type="button" class="studio-nav-link" data-studio-nav="audio">Audio library</button>'+
     '<button type="button" class="studio-nav-link studio-rail-settings" data-studio-nav="settings" aria-label="Studio settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.1 1.9-1.4-.5a7.7 7.7 0 0 1-1.5.9l-.2 1.5h-2.2l-.3-1.5a7.7 7.7 0 0 1-1.7 0l-.8 1.3-1.9-1.1.5-1.4a7.7 7.7 0 0 1-.9-1.5l-1.5-.2v-2.2l1.5-.3a7.7 7.7 0 0 1 0-1.7l-1.3-.8 1.1-1.9 1.4.5a7.7 7.7 0 0 1 1.5-.9l.2-1.5h2.2l.3 1.5a7.7 7.7 0 0 1 1.7 0l.8-1.3 1.9 1.1-.5 1.4a7.7 7.7 0 0 1 .9 1.5l1.5.2v2.2l-1.5.3a7.7 7.7 0 0 1 0 1.7Z"/></svg><span>Settings</span></button>'+
+    '<button type="button" class="studio-nav-link studio-rail-feedback" data-account-action="feedback" aria-label="Send feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H9l-5 3v-14Z"/><path d="M12 8v4"/><path d="M12 14.8h.01"/></svg><span>Send feedback</span></button>'+
     '</aside>'+
     '<div class="studio-main"><div class="studio-heading"><div><h1>Channel customization</h1><p>Customize how your channel looks to viewers.</p></div>'+
     '<div class="studio-heading-actions"><button type="button" data-studio-view>View channel</button><button type="button" data-studio-cancel>Cancel</button><button type="button" class="studio-publish" data-studio-publish>Publish</button></div></div>'+
