@@ -134,8 +134,8 @@ async function loadYou() {
     supabase.from("profiles").select("username,display_name,avatar_url,bio").eq("id",userId).maybeSingle(),
     supabase.from("channels").select("id,channel_name,handle,avatar_url,subscriber_count").eq("user_id",userId).limit(1).maybeSingle(),
     supabase.from("videos").select("id,title,thumbnail_url,created_at,views_count").eq("user_id",userId).order("created_at",{ascending:false}).limit(100),
-    supabase.from("saved_videos").select("video_id",{count:"exact",head:true}).eq("user_id",userId),
-    supabase.from("video_reactions").select("video_id",{count:"exact",head:true}).eq("user_id",userId).eq("reaction_type","like")
+    supabase.from("saved_videos").select("video_id").eq("user_id",userId).limit(100),
+    supabase.from("video_reactions").select("video_id").eq("user_id",userId).eq("reaction_type","like").limit(100)
   ]);
   const p=profile.data||{};
   const ch=channel.data||{};
@@ -147,9 +147,21 @@ async function loadYou() {
       .in("id",historyIds);
     if(!hr.error){const byId=new Map((hr.data||[]).map(v=>[v.id,v]));historyVideos=historyIds.map(id=>byId.get(id)).filter(Boolean);}
   }
-  const ownCount=(own.data||[]).length;
-  const savedCount=saved.count||0;
-  const likedCount=likes.count||0;
+  const ownVideos=own.data||[];
+  const savedIds=(saved.data||[]).map(x=>x.video_id).filter(Boolean);
+  const likedIds=(likes.data||[]).map(x=>x.video_id).filter(Boolean);
+  const ownCount=ownVideos.length;
+  const savedCount=savedIds.length;
+  const likedCount=likedIds.length;
+  const [savedPreview,likedPreview]=await Promise.all([
+    savedIds.length?supabase.from("videos").select("id,title,thumbnail_url").in("id",savedIds).limit(1):Promise.resolve({data:[]}),
+    likedIds.length?supabase.from("videos").select("id,title,thumbnail_url").in("id",likedIds).limit(1):Promise.resolve({data:[]})
+  ]);
+  const savedVideo=savedPreview.data?.[0]||null;
+  const ownVideo=ownVideos[0]||null;
+  const likedVideo=likedPreview.data?.[0]||null;
+  const downloadsPreview=historyVideos[0]||ownVideo||null;
+  const thumb=(v)=>v&&v.thumbnail_url?'<img class="you-library-thumb" src="'+safe(v.thumbnail_url)+'" alt="" loading="lazy">':'<span class="you-library-thumb you-library-thumb-fallback">▶</span>';
   const avatar=p.avatar_url||ch.avatar_url;
   const avatarHtml=avatar?'<img src="'+safe(avatar)+'" alt="">':'<span>'+safe(label.slice(0,1).toUpperCase())+'</span>';
   const historyHtml=historyVideos.length?historyVideos.map(youVideoCard).join(""):'<p class="you-empty-shelf">Videos you watch will appear here.</p>';
@@ -160,10 +172,10 @@ async function loadYou() {
       '<button class="library-action" id="you-premium" type="button">Get Premium</button></div></div><div class="you-profile-copy"><h2>'+safe(label)+'</h2><p class="you-profile-handle">'+(ch.handle?'@'+safe(ch.handle):'')+'</p></div></div></div>' +
       '<section class="you-history-section"><div class="you-section-heading"><h3>History</h3><button class="you-view-all" data-view="history" type="button">View all</button></div><div class="you-history-row">'+historyHtml+'</div></section>' +
       '<section class="you-library-section"><h3>Library</h3><div class="you-library-grid">'+
-        '<button class="you-library-card" data-view="watch-later" type="button"><span class="you-library-icon">◷</span><span><strong>Watch later</strong><small>'+savedCount+' saved videos · Private</small></span><b>›</b></button>'+
-        '<button class="you-library-card" id="you-own-videos" type="button"><span class="you-library-icon">▣</span><span><strong>Your videos</strong><small>'+ownCount+' uploaded videos</small></span><b>›</b></button>'+
-        '<button class="you-library-card" id="you-liked-videos" type="button"><span class="you-library-icon">♥</span><span><strong>Liked videos</strong><small>'+likedCount+' liked videos</small></span><b>›</b></button>'+
-        '<button class="you-library-card" id="you-downloads" type="button"><span class="you-library-icon">↓</span><span><strong>Downloads</strong><small>Downloads are not available on the website yet</small></span><b>›</b></button>'+
+        '<button class="you-library-card" data-view="watch-later" type="button">'+thumb(savedVideo)+'<span class="you-library-copy"><strong>Watch later</strong><small>'+savedCount+' saved videos · Private</small></span><b>›</b></button>'+
+        '<button class="you-library-card" id="you-own-videos" type="button">'+thumb(ownVideo)+'<span class="you-library-copy"><strong>Your videos</strong><small>'+ownCount+' uploaded videos</small></span><b>›</b></button>'+
+        '<button class="you-library-card" id="you-liked-videos" type="button">'+thumb(likedVideo)+'<span class="you-library-copy"><strong>Liked videos</strong><small>'+likedCount+' liked videos</small></span><b>›</b></button>'+
+        '<button class="you-library-card" id="you-downloads" type="button">'+thumb(downloadsPreview)+'<span class="you-library-copy"><strong>Downloads</strong><small>Downloads are not available on the website yet</small></span><b>›</b></button>'+
       '</div></section>'+
       '<section class="you-library-section"><div class="you-section-heading"><h3>Playlists</h3><button class="you-view-all" data-view="playlists" type="button">View all</button></div><p class="you-library-hint">Your saved playlists and collections.</p></section>'+
     '</section>';
