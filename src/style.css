@@ -27,3 +27,24 @@
  .mobile-nav button small{max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 @media(prefers-reduced-motion:reduce){.sidebar,.drawer-backdrop{transition:none}}
+
+/* Compact desktop sidebar and consistent three-column RTL video feed */
+@media (min-width: 701px) {
+  .sidebar { width: 190px; }
+  .content {
+    width: calc(100% - 190px);
+    margin-left: 190px;
+  }
+  .video-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    direction: rtl;
+  }
+  .video-card { direction: ltr; }
+}
+@media (min-width: 1500px) {
+  .video-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .sidebar { width: 240px; }
+  .video-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); direction: ltr; }
+}
