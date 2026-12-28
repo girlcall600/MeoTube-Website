@@ -1446,8 +1446,8 @@ function renderChannelCustomization(tab = "profile") {
     '<button type="button" class="studio-nav-link" data-studio-nav="analytics">Analytics</button>'+
     '<button type="button" class="studio-nav-link" data-studio-nav="community">Community</button>'+
     '<button type="button" class="studio-nav-link" data-studio-nav="earn">Earn</button>'+
+    '<button type="button" class="studio-nav-link studio-nav-audio" data-studio-nav="audio"><span>Audio library</span><small class="studio-nav-coming-soon">Coming soon</small></button>'+
     '<button type="button" class="studio-nav-link active" data-studio-nav="customization" aria-current="page">Customization</button>'+
-    '<button type="button" class="studio-nav-link" data-studio-nav="audio">Audio library</button>'+
     '<div class="studio-rail-bottom-actions">'+
     '<button type="button" class="studio-rail-settings" data-account-action="settings">Settings</button>'+
     '<button type="button" class="studio-nav-link studio-rail-feedback" data-account-action="feedback" aria-label="Send feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H9l-5 3v-14Z"/><path d="M12 8v4"/><path d="M12 14.8h.01"/></svg><span>Send feedback</span></button>'+
