@@ -2722,7 +2722,7 @@ async function loadChannelByHandle(handle, tab = "home", studioTab = "") {
   if (studioTab && supabase) { const sessionResult = await supabase.auth.getSession(); updateAuthButton(sessionResult.data?.session || null); }
   if (!supabase || !handle) { showEmpty("Channel is unavailable"); return; }
   const { data: channel, error } = await supabase.from("channels")
-    .select("id,user_id,channel_name,handle,avatar_url,banner_url,description,subscriber_count,links,contact_email,watermark_settings")
+    .select("id,user_id,channel_name,handle,avatar_url,banner_url,description,subscriber_count,links,contact_email,watermark_settings,home_layout")
     .ilike("handle", handle).maybeSingle();
   if (error || !channel) { showEmpty("Channel not found", error?.message || "This channel may no longer be available."); return; }
   const isChannelOwner = currentSession?.user?.id === channel.user_id;
