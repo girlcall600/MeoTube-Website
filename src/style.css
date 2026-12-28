@@ -2113,6 +2113,6 @@ body.studio-mode .studio-community-guidelines-panel[hidden]{display:none!importa
 .studio-agreement-state.pending{background:#3b3014;color:#ffd600}
 .studio-agreement-document{margin:14px 0;border-top:1px solid #303030;padding-top:12px}
 .studio-agreement-document summary{cursor:pointer;color:#ffd600;font-size:13px;font-weight:650}
-.studio-agreement-document pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;background:#101010;border:1px solid #303030;border-radius:8px;padding:12px;color:#ddd;font:12px/1.65 inherit;margin:10px 0 0}
+.studio-agreement-document pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;background:#101010;border:1px solid #303030;border-radius:8px;padding:12px;color:#ddd;font-family:inherit;font-size:12px;line-height:1.65;margin:10px 0 0}
 .studio-agreement-accept{display:flex;align-items:flex-start;gap:9px;line-height:1.5;font-size:13px;cursor:pointer}
 .studio-agreement-accept input{accent-color:#ffd600;margin-top:3px;flex:0 0 auto}
