@@ -2173,6 +2173,33 @@ function renderChannelContentPage() {
   renderRows();
 }
 
+function renderHomeLayoutEditorCard(section,index,layout,ch,videos,playlists) {
+  const title=channelHomeSectionTitle(section,playlists);
+  const count=section.type==="shorts"?videos.filter(v=>v.is_short).length:section.type==="live"?videos.filter(v=>v.is_live).length:section.type==="videos"||section.type==="for_you"?videos.filter(v=>!v.is_short&&!v.is_live).length:section.type==="posts"?(activeChannelData?.posts||[]).length:section.type==="created_playlists"?playlists.length:null;
+  const candidates=videos.filter(v=>!v.is_short&&!v.is_live), selected=videos.find(v=>v.id===section.video_id);
+  const preview=(section.type==="trailer"||section.type==="featured")?'<div class="studio-home-item-preview">'+(selected?.thumbnail_url?'<img src="'+safe(selected.thumbnail_url)+'" alt="">':'<span>▶</span>')+'<strong>'+safe(selected?.title||"Automatic selection")+'</strong></div>':count!==null?'<div class="studio-home-count-preview">'+count+' items available</div>':'<p class="studio-home-description">Configure this section for your channel audience.</p>';
+  const chooser=(section.type==="trailer"||section.type==="featured")?'<label>Video<select data-home-video="'+index+'"><option value="">Automatic selection</option>'+candidates.map(v=>'<option value="'+safe(v.id)+'" '+(section.video_id===v.id?"selected":"")+'>'+safe(v.title||"Untitled video")+'</option>').join("")+'</select></label>':section.type==="playlist"?'<label>Playlist<select data-home-playlist="'+index+'"><option value="">Choose playlist</option>'+playlists.map(p=>'<option value="'+safe(p.id)+'" '+(section.playlist_id===p.id?"selected":"")+'>'+safe(p.title||"Playlist")+'</option>').join("")+'</select></label>':"";
+  return '<article class="studio-home-section-card" draggable="true" data-home-section="'+index+'"><div class="studio-home-section-order"><span title="Drag to reorder">⠿</span><button type="button" data-home-up="'+index+'" '+(index===0?"disabled":"")+'>↑</button><button type="button" data-home-down="'+index+'" '+(index===layout.length-1?"disabled":"")+'>↓</button></div><div class="studio-home-section-main"><div class="studio-home-section-heading"><h3>'+safe(title)+(count!==null?' ('+count+')':"")+'</h3><label><input type="checkbox" data-home-enabled="'+index+'" '+(section.enabled!==false?"checked":"")+'> Show</label></div>'+preview+chooser+'</div><button type="button" data-home-remove="'+index+'" aria-label="Remove section">×</button></article>';
+}
+function bindHomeLayoutEditor() {
+  const list=grid.querySelector("[data-home-section-list]"), s=channelCustomizationState;
+  if(!list||!s)return;
+  const refresh=()=>{list.innerHTML=s.homeLayout.map((x,i)=>renderHomeLayoutEditorCard(x,i,s.homeLayout,activeChannelData.channel,activeChannelData.videos||[],activeChannelData.playlists||[])).join("");bindHomeLayoutEditor();};
+  list.querySelectorAll("[data-home-up]").forEach(b=>b.addEventListener("click",()=>{const i=+b.dataset.homeUp;if(i>0){[s.homeLayout[i-1],s.homeLayout[i]]=[s.homeLayout[i],s.homeLayout[i-1]];refresh();}}));
+  list.querySelectorAll("[data-home-down]").forEach(b=>b.addEventListener("click",()=>{const i=+b.dataset.homeDown;if(i<s.homeLayout.length-1){[s.homeLayout[i+1],s.homeLayout[i]]=[s.homeLayout[i],s.homeLayout[i+1]];refresh();}}));
+  list.querySelectorAll("[data-home-remove]").forEach(b=>b.addEventListener("click",()=>{s.homeLayout.splice(+b.dataset.homeRemove,1);refresh();}));
+  list.querySelectorAll("[data-home-enabled]").forEach(b=>b.addEventListener("change",()=>s.homeLayout[+b.dataset.homeEnabled].enabled=b.checked));
+  list.querySelectorAll("[data-home-video]").forEach(b=>b.addEventListener("change",()=>s.homeLayout[+b.dataset.homeVideo].video_id=b.value));
+  list.querySelectorAll("[data-home-playlist]").forEach(b=>b.addEventListener("change",()=>s.homeLayout[+b.dataset.homePlaylist].playlist_id=b.value));
+  let dragged=null;
+  list.querySelectorAll("[data-home-section]").forEach(card=>{
+    card.addEventListener("dragstart",()=>{dragged=+card.dataset.homeSection;});
+    card.addEventListener("dragover",e=>e.preventDefault());
+    card.addEventListener("drop",e=>{e.preventDefault();const target=+card.dataset.homeSection;if(dragged===null||dragged===target)return;const item=s.homeLayout.splice(dragged,1)[0];s.homeLayout.splice(target,0,item);dragged=null;refresh();});
+  });
+  grid.querySelector("[data-home-add]")?.addEventListener("click",()=>{if(s.homeLayout.length>=12){alert("You can add up to 12 Home sections.");return;}const type=grid.querySelector("[data-home-add-type]").value;if(type==="playlist"&&!activeChannelData.playlists?.length){alert("Create a public playlist first.");return;}s.homeLayout.push({id:"section-"+Date.now(),type,enabled:true});refresh();});
+}
+
 function renderChannelCustomization(tab = "profile") {
   if (!activeChannelData || !currentSession?.user?.id ||
       activeChannelData.channel.user_id !== currentSession.user.id) {
@@ -2197,6 +2224,7 @@ function renderChannelCustomization(tab = "profile") {
     };
   }
   const s = channelCustomizationState;
+  s.activeTab = tab;
   const imageCard = (kind,label,url,help) =>
     '<div class="studio-image-setting"><div><h3>'+label+'</h3><p>'+help+'</p>'+
     '<div class="studio-image-preview studio-'+kind+'">'+(url?'<img src="'+safe(url)+'" alt="">':'<span>'+label+'</span>')+'</div></div>'+
@@ -2248,11 +2276,13 @@ function renderChannelCustomization(tab = "profile") {
     '<option value="entire_video" '+(s.displayTime==="entire_video"?"selected":"")+'>Entire video</option></select></label>'+
     '<label id="studio-watermark-start-wrap" '+(s.displayTime==="custom_start_time"?"":"hidden")+'>Custom start time (seconds)<input id="studio-watermark-start" type="number" min="0" max="86400" value="'+s.startTime+'"></label>'+
     '</section></div>' :
-    '<div class="studio-form"><section class="studio-block"><h2>Home tab</h2><p>Organize the sections viewers see when they visit your channel.</p>'+
-    '<div class="studio-home-preview"><div class="studio-home-banner"></div><div class="studio-home-line"></div><div class="studio-home-cards"><i></i><i></i><i></i></div></div>'+
-    '<p class="studio-note">Your channel Home tab currently displays available videos, Shorts, playlists and posts automatically. More layout controls will be added here.</p></section></div>')+
+    '<div class="studio-home-editor"><div class="studio-home-tabs-intro"><div><h2>Home tab</h2><p>Show your channel Home tab to highlight and showcase content for your audience.</p></div><a href="'+safe(channelCustomizationUrl())+'" target="_blank" rel="noopener">View channel ↗</a></div>'+
+    '<div class="studio-home-layout-head"><div><h2>Layout</h2><p>Customize the layout of your channel homepage with up to 12 sections.</p></div><div class="studio-home-add-controls"><select data-home-add-type aria-label="Choose a section">'+CHANNEL_HOME_SECTION_TYPES.map(([type,label])=>'<option value="'+type+'">'+label+'</option>').join("")+'</select><button type="button" class="studio-home-add" data-home-add>＋ Add section</button></div></div>'+
+    '<div class="studio-home-section-list" data-home-section-list>'+s.homeLayout.map((section,index)=>renderHomeLayoutEditorCard(section,index,s.homeLayout,ch,activeChannelData.videos||[],activeChannelData.playlists||[])).join("")+'</div>'+
+    '<p class="studio-home-limit-note">You can add up to 12 sections. Disabled sections are saved but hidden from viewers until enabled.</p></div>')+
     '</div></section>';
   grid.querySelectorAll("[data-studio-tab]").forEach(b=>b.addEventListener("click",()=>renderChannelCustomization(b.dataset.studioTab)));
+  if(tab==="home")bindHomeLayoutEditor();
   grid.querySelectorAll("[data-studio-nav]").forEach(button=>button.addEventListener("click",()=>{
     const key=button.dataset.studioNav;
     const isOwner = activeChannelData?.isChannelOwner === true;
