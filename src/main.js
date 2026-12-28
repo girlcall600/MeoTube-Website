@@ -1871,7 +1871,7 @@ function renderStudioEarn(content, channel, videos) {
     const acceptedTypes = new Set((agreementStatus.data||[]).filter(item=>item.accepted).map(item=>item.agreement_type));
     const missingAgreements = requiredAgreements.filter(type=>!acceptedTypes.has(type));
     if (missingAgreements.length) {
-      openStudioSettings();
+      openStudioSettings(channelId);
       setTimeout(()=>document.querySelector('[data-settings-category="agreements"]')?.click(),0);
       applyNote.textContent="Please review and accept the current MeoTube Terms, Creator Agreement and Monetization Agreement in Settings → Agreements.";
       return;
@@ -3343,7 +3343,7 @@ async function openUploadDialog() {
   if (agreementStatus.error) { alert("Creator agreement status could not be checked: "+agreementStatus.error.message); return; }
   const creatorAgreement = (agreementStatus.data||[]).find(item=>item.agreement_type==="creator_agreement");
   if (!creatorAgreement?.accepted) {
-    openStudioSettings();
+    openStudioSettings(channelId);
     setTimeout(()=>document.querySelector('[data-settings-category="agreements"]')?.click(),0);
     alert("Please accept the current Creator Agreement in Settings → Agreements before uploading.");
     return;
