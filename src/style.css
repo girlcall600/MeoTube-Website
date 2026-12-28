@@ -1513,3 +1513,8 @@ body.studio-mode .studio-earn-progress span{background:linear-gradient(90deg,#ff
 body.studio-mode .studio-earn-progress-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 1px 5px}
 body.studio-mode .studio-earn-progress-meta small{color:#aaa;font-size:10px}
 body.studio-mode .studio-earn-progress-meta strong{color:#ffd600;font-size:12px;font-weight:800}
+
+
+/* Shorts fast-track notice */
+body.studio-mode .studio-earn-fast-track{margin-top:12px;padding:11px 13px;border:1px solid rgba(255,214,0,.35);border-radius:10px;background:rgba(255,214,0,.08);color:#ffe680;font-size:13px;line-height:1.55}
+body.studio-mode .studio-earn-fast-track[hidden]{display:none}
