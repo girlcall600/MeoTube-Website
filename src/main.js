@@ -932,7 +932,7 @@ function openStudioSettings() {
             '<section class="studio-community-card"><div class="studio-community-card-heading"><div><h4>Blocked words</h4></div></div>' +
               '<label class="studio-community-field">Blocked words<textarea name="moderation-words" rows="4" maxlength="4000" placeholder="Separate words and phrases by commas."></textarea></label></section>' +
             '<section class="studio-community-card"><div class="studio-community-card-heading"><div><h4>Link text</h4></div></div>' +
-              '<label class="studio-community-check"><input type="checkbox" name="hold-links-hashtags"><span><strong>Hold comments with hashtags and URLs for review</strong><small>Comments with hashtags and URLs will be held. Channel owners and moderators are exempt. Approved-user exemptions are not yet available. URL and hashtag blocking in live chat is not yet connected.</small></span></label></section>' +
+              '<label class="studio-community-check"><input type="checkbox" name="hold-links-hashtags"><span><strong>Hold comments with hashtags and URLs for review</strong><small>Comments with hashtags and URLs will be held. Channel owners and moderators are exempt. Approved users are exempt from automatic comment holds. URL and hashtag blocking in live chat is not yet connected.</small></span></label></section>' +
           '</section>' +
           '<section class="studio-community-tab-panel" role="tabpanel" data-moderation-panel="users" hidden>' +
             '<div class="studio-community-role-list">' +
