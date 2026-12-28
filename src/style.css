@@ -1605,3 +1605,37 @@ body.studio-mode .studio-earn-apply-section [data-earn-apply-note]{
   body.studio-mode .studio-earn-apply-button{width:100%;font-size:14px}
   body.studio-mode .studio-earn-apply-section [data-earn-apply-note]{font-size:13px}
 }
+
+
+/* Free internal reused-content fingerprint screening */
+body.studio-mode .studio-earn-scan-section{
+  padding:18px;
+  border:1px solid #353535;
+  border-radius:12px;
+  background:#141414;
+}
+body.studio-mode .studio-earn-scan-button{
+  min-height:42px;
+  padding:0 18px;
+  border:1px solid #8d7900;
+  border-radius:8px;
+  background:#29240d;
+  color:#ffdf36;
+  font-size:14px;
+  font-weight:800;
+  cursor:pointer;
+}
+body.studio-mode .studio-earn-scan-button:disabled{
+  border-color:#3f3f3f;
+  background:#252525;
+  color:#999;
+  cursor:not-allowed;
+}
+body.studio-mode .studio-earn-scan-section [data-earn-scan-note]{
+  color:#aaa;
+  font-size:13px;
+  line-height:1.65;
+}
+@media(max-width:520px){
+  body.studio-mode .studio-earn-scan-button{width:100%}
+}
