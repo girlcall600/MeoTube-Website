@@ -1612,8 +1612,17 @@ async function loadChannelByHandle(handle, tab = "home", studioTab = "") {
   channelSection.hidden = true;
   if (studioTab && currentSession?.user?.id === channel.user_id) {
     channelCustomizationState = null;
-    if (studioTab === "content") renderChannelContentPage();
-    else renderChannelCustomization(studioTab);
+    if (studioTab === "content") {
+      renderChannelContentPage();
+    } else if (studioTab === "profile" || studioTab === "home") {
+      renderChannelCustomization(studioTab);
+    } else {
+      // Rebuild the Studio shell first, then open the exact requested Studio section.
+      renderChannelCustomization("profile");
+      const studioButton = grid.querySelector('[data-studio-nav="' + CSS.escape(studioTab) + '"]');
+      if (studioButton) studioButton.click();
+      else renderChannelCustomization("profile");
+    }
   } else renderChannelPage(tab);
 }
 
