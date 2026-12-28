@@ -1177,6 +1177,12 @@ function renderChannelPage(tab = "home") {
         '</p><small>' + safe(p.post_type || "post") + ' · ' + safe(channelTimeLabel(p.created_at)) + '</small></article>').join("") +
       '</div>' : '<div class="channel-empty">No community posts yet.</div>') + '</section>';
   }
+  const isChannelOwner = activeChannelData?.isChannelOwner === true || currentSession?.user?.id === ch.user_id;
+  const teamPermissions = activeChannelData?.teamPermissions || {};
+  const canOpenStudio = isChannelOwner || Object.values(teamPermissions).some(value => value === true);
+  const channelActions = isChannelOwner
+    ? '<div class="channel-owner-actions"><button type="button" class="channel-owner-button" data-channel-action="customize">Customize channel</button><button type="button" class="channel-owner-button" data-channel-action="manage">Manage videos</button><button type="button" class="channel-owner-button" data-channel-tab="posts">Community</button></div>'
+    : '<div class="channel-owner-actions">' + (canOpenStudio ? '<button type="button" class="channel-owner-button" data-channel-action="studio">Open Creator Studio</button>' : '') + '<button type="button" class="channel-owner-button" data-channel-tab="posts">Community</button></div>';
   grid.innerHTML = '<section class="channel-page">' +
     '<div class="channel-banner">' + banner + '</div>' +
     '<header class="channel-profile-header"><div class="channel-profile-avatar">' + avatar + '</div>' +
@@ -1184,9 +1190,7 @@ function renderChannelPage(tab = "home") {
     '<p class="channel-profile-meta">@' + safe(ch.handle || "channel") + ' · ' +
     Number(ch.subscriber_count || 0).toLocaleString() + ' subscribers · ' + videos.length + ' videos</p>' +
     '<p class="channel-description">' + safe(ch.description || "Welcome to this MeoTube channel.") + '</p>' +
-    '<div class="channel-owner-actions"><button type="button" class="channel-owner-button" data-channel-action="customize">Customize channel</button>' +
-    '<button type="button" class="channel-owner-button" data-channel-action="manage">Manage videos</button>' +
-    '<button type="button" class="channel-owner-button" data-channel-tab="posts">Community</button></div></div></header>' +
+    channelActions +
     '<nav class="channel-tabs" aria-label="Channel sections">' +
     tabs.map(([key,label])=>'<button type="button" data-channel-tab="' + key + '" class="' + (tab===key?'active':'') + '">' + label + '</button>').join("") +
     '<button type="button" class="channel-search-toggle" aria-label="Search this channel" data-channel-search-toggle>⌕</button>' +
@@ -1850,6 +1854,15 @@ function renderChannelCustomization(tab = "profile") {
   grid.querySelectorAll("[data-studio-tab]").forEach(b=>b.addEventListener("click",()=>renderChannelCustomization(b.dataset.studioTab)));
   grid.querySelectorAll("[data-studio-nav]").forEach(button=>button.addEventListener("click",()=>{
     const key=button.dataset.studioNav;
+    const isOwner = activeChannelData?.isChannelOwner === true;
+    const teamPermissions = activeChannelData?.teamPermissions || {};
+    const requiredPermission = ({content:"videos.view",analytics:"analytics.view",community:"comments.moderate",comments:"comments.moderate"}[key]);
+    if (!isOwner && (["profile","customization","earn"].includes(key) ||
+      (requiredPermission && teamPermissions[requiredPermission] !== true) ||
+      (key === "dashboard" && !teamPermissions["videos.view"] && !teamPermissions["analytics.view"]))) {
+      alert("You do not have permission to open this Creator Studio section.");
+      return;
+    }
     if(key==="profile"){renderChannelPage("home");return;}
     if(key==="content"){renderChannelContentPage();return;}
     
@@ -2229,9 +2242,18 @@ async function loadChannelByHandle(handle, tab = "home", studioTab = "") {
     .select("id,user_id,channel_name,handle,avatar_url,banner_url,description,subscriber_count,links,contact_email,watermark_settings")
     .ilike("handle", handle).maybeSingle();
   if (error || !channel) { showEmpty("Channel not found", error?.message || "This channel may no longer be available."); return; }
+  const isChannelOwner = currentSession?.user?.id === channel.user_id;
+  let teamAccess = { is_owner: isChannelOwner, is_team_member: false, permissions: {} };
+  if (!isChannelOwner && currentSession) {
+    const accessResult = await supabase.rpc("channel_team_get_access", { p_channel_id: channel.id });
+    if (!accessResult.error && accessResult.data) teamAccess = accessResult.data;
+  }
+  const teamPermissions = teamAccess.permissions || {};
+  const canAccessStudio = isChannelOwner || (teamAccess.is_team_member === true &&
+    Object.values(teamPermissions).some(value => value === true));
   const videosQuery = supabase.from("videos").select("id,title,description,thumbnail_url,created_at,views_count,is_short,is_live,duration_seconds,channel_id,visibility,status")
     .eq("channel_id", channel.id);
-  if (currentSession?.user?.id !== channel.user_id) videosQuery.eq("visibility", "public").eq("status", "approved");
+  if (!isChannelOwner && !teamAccess.is_team_member) videosQuery.eq("visibility", "public").eq("status", "approved");
   const [videosResult, playlistsResult, postsResult] = await Promise.all([
     videosQuery.order("created_at", { ascending: false }).limit(1000),
     supabase.from("channel_playlists").select("id,title,description,is_public,created_at,channel_playlist_videos(position,videos(id,title,thumbnail_url,duration_seconds,views_count,created_at))")
@@ -2240,7 +2262,7 @@ async function loadChannelByHandle(handle, tab = "home", studioTab = "") {
       .eq("channel_id", channel.id).order("created_at", { ascending: false }).limit(30)
   ]);
   if (videosResult.error) { showEmpty("Channel videos could not be loaded", videosResult.error.message); return; }
-  activeChannelData = { channel, videos: videosResult.data || [], playlists: playlistsResult.error ? [] : playlistsResult.data || [], posts: postsResult.error ? [] : postsResult.data || [] };
+  activeChannelData = { channel, videos: videosResult.data || [], playlists: playlistsResult.error ? [] : playlistsResult.data || [], posts: postsResult.error ? [] : postsResult.data || [], isChannelOwner, isTeamMember: teamAccess.is_team_member === true, teamPermissions };
   view = "channel";
   closeDrawer();
   $(".welcome")?.setAttribute("hidden", "");
@@ -2248,14 +2270,20 @@ async function loadChannelByHandle(handle, tab = "home", studioTab = "") {
   $(".section-heading")?.setAttribute("hidden", "");
   if (shortsShelf) shortsShelf.hidden = true;
   channelSection.hidden = true;
-  if (studioTab && currentSession?.user?.id === channel.user_id) {
+  if (studioTab && canAccessStudio) {
+    const requiredPermission = ({content:"videos.view",analytics:"analytics.view",community:"comments.moderate",comments:"comments.moderate"}[studioTab]);
+    if (!isChannelOwner && (["profile","home","earn","customization"].includes(studioTab) ||
+      (requiredPermission && teamPermissions[requiredPermission] !== true) ||
+      (studioTab === "dashboard" && !teamPermissions["videos.view"] && !teamPermissions["analytics.view"]))) {
+      showEmpty("You do not have permission to open this Creator Studio section.");
+      return;
+    }
     channelCustomizationState = null;
     if (studioTab === "content") {
       renderChannelContentPage();
     } else if (studioTab === "profile" || studioTab === "home") {
       renderChannelCustomization(studioTab);
     } else {
-      // Rebuild the Studio shell first, then open the exact requested Studio section.
       renderChannelCustomization("profile");
       const studioButton = grid.querySelector('[data-studio-nav="' + CSS.escape(studioTab) + '"]');
       if (studioButton) studioButton.click();
@@ -2494,8 +2522,19 @@ document.addEventListener("click", async (event) => {
   const channelAction = event.target.closest("[data-channel-action]");
   if (channelAction) {
     event.preventDefault();
-    if (channelAction.dataset.channelAction === "manage") await loadOwnVideos();
-    else { channelCustomizationState = null; saveRoute({ channel: activeChannelData?.channel?.handle, studio: "profile", tab: null, page: null }, "push"); renderChannelCustomization("profile"); }
+    if (channelAction.dataset.channelAction === "studio") {
+      const handle = activeChannelData?.channel?.handle;
+      if (handle) await loadChannelByHandle(handle,"home","dashboard");
+    } else if (channelAction.dataset.channelAction === "manage") {
+      if (activeChannelData?.isChannelOwner) await loadOwnVideos();
+      else showEmpty("You do not have permission to manage this channel's videos.");
+    } else if (activeChannelData?.isChannelOwner) {
+      channelCustomizationState = null;
+      saveRoute({ channel: activeChannelData?.channel?.handle, studio: "profile", tab: null, page: null }, "push");
+      renderChannelCustomization("profile");
+    } else {
+      showEmpty("Only the channel owner can customize channel appearance.");
+    }
     return;
   }
 
