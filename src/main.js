@@ -1009,29 +1009,57 @@ async function renderStudioAudio(content) {
   render();
 }
 function renderStudioEarn(content, channel, videos) {
-  const views = videos.reduce((sum, video) => sum + Number(video.views_count || 0), 0);
   const subscribers = Number(channel?.subscriber_count || 0);
+  const publicVideos = videos.filter(video => String(video.visibility || "public").toLowerCase() === "public" && !video.is_live);
+  const publicVideoCount = publicVideos.length;
+  const uploadDays = [...new Set(videos.filter(video => video.created_at).map(video => new Date(video.created_at).toISOString().slice(0, 10)))].sort().reverse();
+  let consecutiveUploadDays = 0;
+  if (uploadDays.length) {
+    const dayMs = 24 * 60 * 60 * 1000;
+    let expected = new Date(uploadDays[0] + "T00:00:00Z").getTime();
+    for (const day of uploadDays) {
+      const actual = new Date(day + "T00:00:00Z").getTime();
+      if (actual !== expected) break;
+      consecutiveUploadDays++;
+      expected -= dayMs;
+    }
+  }
+  const makeProgress = (current, target) => Math.min(100, Math.floor((Math.max(0, current) / target) * 100));
+  const requirements = [
+    { title: "10 consecutive days of uploads", detail: "Publish at least one video on each of 10 consecutive calendar days.", current: consecutiveUploadDays, target: 10, unit: "days", color: "mint", known: true },
+    { title: "At least 50 subscribers", detail: "Reach 50 subscribers on your MeoTube channel.", current: subscribers, target: 50, unit: "subscribers", color: "blue", known: true },
+    { title: "100 hours of watch time", detail: "Reach 100 valid hours of watch time. Watch-time reporting is not connected yet.", color: "orange", known: false },
+    { title: "10,000 Shorts views in 30 days", detail: "Reach 10,000 valid views on Shorts during the latest 30-day period. Date-range view reporting is not connected yet.", color: "pink", known: false },
+    { title: "At least 10 original public videos", detail: "Publish 10 public videos that you created. Public video count can be shown, but original-content review is still required.", current: publicVideoCount, target: 10, unit: "public videos", color: "yellow", known: true, review: true },
+    { title: "Follow MeoTube Community Guidelines", detail: "Keep your channel and content compliant. A policy review is required to confirm this condition.", color: "violet", known: false },
+    { title: "No serious copyright violations", detail: "Avoid serious copyright violations. Rights and strike-status verification is not connected yet.", color: "blue", known: false },
+    { title: "Invite 10 friends", detail: "Invite 10 friends through the official MeoTube invitation system. Invitation tracking is not connected yet.", color: "orange", known: false },
+    { title: "Invited friends upload for 5 days", detail: "Each invited friend must upload videos to their own channel on 5 separate days. Friend-activity tracking is not connected yet.", color: "mint", known: false }
+  ];
+  const progressCards = requirements.map((item, index) => {
+    const percent = item.known ? makeProgress(item.current, item.target) : null;
+    const valueText = item.known ? item.current.toLocaleString() + " / " + item.target.toLocaleString() + " " + item.unit : "Data pending";
+    const status = item.known ? (percent >= 100 ? "Target reached" : "In progress") : "Verification pending";
+    const ariaValue = item.known ? percent : 0;
+    return '<article class="studio-earn-policy-card earn-' + item.color + '">' +
+      '<div class="studio-earn-policy-top"><span class="studio-earn-policy-number">' + String(index + 1).padStart(2, "0") + '</span><div class="studio-earn-policy-copy"><h3>' + item.title + '</h3><p>' + item.detail + '</p></div><span class="studio-earn-policy-state">' + status + '</span></div>' +
+      '<div class="studio-earn-progress" role="progressbar" aria-label="' + item.title + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + ariaValue + '"' + (item.known ? '' : ' aria-valuetext="Progress data not connected"') + '><span style="width:' + (percent === null ? 0 : percent) + '%"></span></div>' +
+      '<div class="studio-earn-progress-meta"><small>' + valueText + '</small><strong>' + (percent === null ? '—%' : percent + '%') + '</strong></div>' +
+      (item.review ? '<small>Original-content approval is subject to MeoTube review.</small>' : '') +
+    '</article>';
+  }).join("");
+  const views = videos.reduce((sum, video) => sum + Number(video.views_count || 0), 0);
   const longVideos = videos.filter(video => !video.is_short && !video.is_live).length;
   const shorts = videos.filter(video => video.is_short).length;
-  const requirements = [
-    { title: "Original content", detail: "Publish videos and posts that you create or meaningfully transform. Reused or repetitive material without meaningful original value may not qualify.", status: "Review required", color: "mint" },
-    { title: "Copyright and content rights", detail: "Use music, footage, images and other materials only when you own them or have the rights and permissions needed for monetized use.", status: "Rights check pending", color: "blue" },
-    { title: "Community Guidelines", detail: "Keep the channel and its content compliant with MeoTube Community Guidelines. Serious or repeated violations can affect monetization eligibility.", status: "Compliance review pending", color: "orange" },
-    { title: "Authentic audience and activity", detail: "Do not buy views, subscribers or engagement, and do not use automated or misleading traffic methods.", status: "Activity review pending", color: "pink" },
-    { title: "Account and payment readiness", detail: "Maintain account security and complete identity, tax and payout verification when those features are made available.", status: "Verification not connected", color: "yellow" },
-    { title: "Audience eligibility", detail: "Subscriber, valid-view and watch-time or Shorts-view thresholds must be configured by MeoTube administrators before eligibility can be calculated.", status: "Targets not configured", color: "violet" }
-  ];
   content.innerHTML =
     '<div class="studio-earn-page">' +
-      '<div class="studio-earn-title"><div><h1>Earn on MeoTube</h1><p>Understand monetization requirements and track your channel readiness.</p></div><span class="studio-earn-status">Monetization not enabled</span></div>' +
+      '<div class="studio-earn-title"><div><h1>Earn on MeoTube</h1><p>Track your progress toward the MeoTube creator monetization requirements.</p></div><span class="studio-earn-status">Eligibility tracking</span></div>' +
       '<nav class="studio-earn-tabs" aria-label="Earn sections"><button type="button" class="active" data-earn-tab="overview">Overview</button><button type="button" data-earn-tab="shopping">Shopping</button></nav>' +
       '<section class="studio-earn-overview" data-earn-panel="overview">' +
-        '<div class="studio-earn-hero"><div class="studio-earn-art" aria-hidden="true"><span class="earn-art-sun"></span><span class="earn-art-cone"></span><span class="earn-art-leaf">✦</span><span class="earn-art-star">✳</span></div><div class="studio-earn-hero-copy"><span class="studio-earn-eyebrow">CREATOR MONETIZATION</span><h2>Your channel is not earning yet</h2><p>MeoTube monetization enrollment and eligibility checks are not connected to this channel yet. Review the policy below and keep building original, audience-focused content.</p></div></div>' +
-        '<section class="studio-earn-section"><div class="studio-earn-section-heading"><div><h2>Channel activity</h2><p>Current values read from your channel records.</p></div></div><div class="studio-earn-metrics"><article><span>Subscribers</span><strong>'+subscribers.toLocaleString()+'</strong><small>Current channel count</small></article><article><span>Video views</span><strong>'+views.toLocaleString()+'</strong><small>Loaded videos · lifetime count</small></article><article><span>Long videos</span><strong>'+longVideos.toLocaleString()+'</strong><small>Loaded channel records</small></article><article><span>Shorts</span><strong>'+shorts.toLocaleString()+'</strong><small>Loaded channel records</small></article></div></section>' +
-        '<section class="studio-earn-section"><div class="studio-earn-section-heading"><div><h2>MeoTube monetization policy</h2><p>Each requirement must be reviewed before a channel can be approved.</p></div><span class="studio-earn-review-label">Review not connected</span></div><div class="studio-earn-policy-list">' +
-          requirements.map((item,index)=>'<article class="studio-earn-policy-card earn-'+item.color+'"><div class="studio-earn-policy-top"><span class="studio-earn-policy-number">'+String(index+1).padStart(2,"0")+'</span><div class="studio-earn-policy-copy"><h3>'+item.title+'</h3><p>'+item.detail+'</p></div><span class="studio-earn-policy-state">'+item.status+'</span></div><div class="studio-earn-progress" role="progressbar" aria-label="'+item.title+' review progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><small>Progress will update when MeoTube eligibility and review tracking are enabled.</small></article>').join("")+
-        '</div></section>' +
-        '<section class="studio-earn-section studio-earn-notice"><div class="studio-earn-notice-icon">ⓘ</div><div><h2>Important monetization information</h2><p>Meeting these policy requirements does not automatically guarantee approval. MeoTube may review channel content, account activity, rights ownership and payment eligibility. Official audience thresholds, application dates, appeals and payouts will appear here after the monetization system is configured.</p></div></section>' +
+        '<div class="studio-earn-hero"><div class="studio-earn-art" aria-hidden="true"><span class="earn-art-sun"></span><span class="earn-art-cone"></span><span class="earn-art-leaf">✦</span><span class="earn-art-star">✳</span></div><div class="studio-earn-hero-copy"><span class="studio-earn-eyebrow">CREATOR MONETIZATION</span><h2>Build your channel to qualify</h2><p>Complete all nine requirements below. Your progress updates from available channel records; items that need additional tracking or policy review are clearly marked as pending.</p></div></div>' +
+        '<section class="studio-earn-section"><div class="studio-earn-section-heading"><div><h2>Channel activity</h2><p>Current values read from your channel records.</p></div></div><div class="studio-earn-metrics"><article><span>Subscribers</span><strong>' + subscribers.toLocaleString() + '</strong><small>Current channel count</small></article><article><span>Video views</span><strong>' + views.toLocaleString() + '</strong><small>Loaded videos · lifetime count</small></article><article><span>Public videos</span><strong>' + publicVideoCount.toLocaleString() + '</strong><small>Available public channel records</small></article><article><span>Shorts</span><strong>' + shorts.toLocaleString() + '</strong><small>Loaded channel records</small></article></div></section>' +
+        '<section class="studio-earn-section"><div class="studio-earn-section-heading"><div><h2>MeoTube monetization requirements</h2><p>All nine requirements must be completed. Each progress percentage is shown separately.</p></div><span class="studio-earn-review-label">Live data where available</span></div><div class="studio-earn-policy-list">' + progressCards + '</div></section>' +
+        '<section class="studio-earn-section studio-earn-notice"><div class="studio-earn-notice-icon">ⓘ</div><div><h2>Important information</h2><p>Some progress values require watch-time analytics, 30-day Shorts views, invitation tracking and policy-review data that are not connected yet. These are shown as pending rather than guessed. Reaching the numeric targets does not automatically guarantee approval; MeoTube will review originality, copyright and guideline compliance.</p></div></section>' +
       '</section>' +
       '<section class="studio-earn-shopping" data-earn-panel="shopping" hidden><div class="studio-earn-shopping-empty"><span>◇</span><h2>Shopping is not available yet</h2><p>MeoTube Shopping setup and product integrations have not been connected. This section will become available when the feature is launched.</p></div></section>' +
     '</div>';
