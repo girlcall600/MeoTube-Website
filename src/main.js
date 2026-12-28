@@ -624,7 +624,7 @@ function openStudioSettings() {
     '<p class="studio-settings-note">Other settings categories will be enabled as their controls are connected.</p></section></div>'+
     '<footer class="studio-settings-footer"><span class="studio-settings-status" data-settings-status>Changes are saved when you select Save.</span><div><button type="button" data-settings-close>Close</button><button type="button" class="studio-settings-save" data-settings-save>Save</button></div></footer></div>';
   dialog.querySelector('[name="currency"]').value = prefs.currency || "USD";
-  dialog.querySelectorAll("[data-settings-category]").forEach(button => button.addEventListener("click", () => {
+  dialog.querySelectorAll("[data-settings-category]").forEach(button => button.addEventListener("click", async () => {
     dialog.querySelectorAll("[data-settings-category]").forEach(item => item.classList.toggle("active", item===button));
     const panel = dialog.querySelector("[data-settings-content]");
     if (button.dataset.settingsCategory === "general") {
