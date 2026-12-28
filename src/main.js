@@ -1020,7 +1020,7 @@ function renderStudioEarn(content, channel, videos) {
       '<div class="studio-earn-title"><div><h1>Earn on MeoTube</h1><p>Track your progress toward the MeoTube creator monetization requirements.</p></div><span class="studio-earn-status" data-earn-status>Loading eligibility…</span></div>' +
       '<nav class="studio-earn-tabs" aria-label="Earn sections"><button type="button" class="active" data-earn-tab="overview">Overview</button><button type="button" data-earn-tab="shopping">Shopping</button></nav>' +
       '<section class="studio-earn-overview" data-earn-panel="overview">' +
-        '<div class="studio-earn-hero"><div class="studio-earn-art" aria-hidden="true"><span class="earn-art-sun"></span><span class="earn-art-cone"></span><span class="earn-art-leaf">✦</span><span class="earn-art-star">✳</span></div><div class="studio-earn-hero-copy"><span class="studio-earn-eyebrow">CREATOR MONETIZATION</span><h2>Build your channel to qualify</h2><p>All nine requirements are calculated from MeoTube records. Progress bars update from verified channel, playback, invitation and policy data.</p></div></div>' +
+        '<div class="studio-earn-hero"><div class="studio-earn-art" aria-hidden="true"><span class="earn-art-sun"></span><span class="earn-art-cone"></span><span class="earn-art-leaf">✦</span><span class="earn-art-star">✳</span></div><div class="studio-earn-hero-copy"><span class="studio-earn-eyebrow">CREATOR MONETIZATION</span><h2>Build your channel to qualify</h2><p>All nine requirements are calculated from MeoTube records. Progress bars update from verified channel, playback, invitation and policy data.</p><p class="studio-earn-fast-track" data-earn-fast-track hidden>Shorts fast-track unlocked: 100,000 eligible Shorts views in the last 30 days can qualify your channel without the subscriber and watch-time thresholds. All other requirements still apply.</p></div></div>' +
         '<section class="studio-earn-section"><div class="studio-earn-section-heading"><div><h2>Channel activity</h2><p>Live values from the monetization progress service.</p></div></div><div class="studio-earn-metrics">' +
           '<article><span>Subscribers</span><strong data-earn-metric="subscribers">—</strong><small>External channel subscribers</small></article>' +
           '<article><span>Watch time</span><strong data-earn-metric="watch">—</strong><small>Last 90 days · hours</small></article>' +
@@ -1028,7 +1028,7 @@ function renderStudioEarn(content, channel, videos) {
           '<article><span>Original videos</span><strong data-earn-metric="original">—</strong><small>Approved public videos</small></article>' +
         '</div></section>' +
         '<section class="studio-earn-section"><div class="studio-earn-section-heading"><div><h2>MeoTube monetization requirements</h2><p>Complete all nine requirements. Each progress percentage is calculated by the backend.</p></div><span class="studio-earn-review-label" data-earn-completion>Checking requirements…</span></div><div class="studio-earn-policy-list" data-earn-requirements><div class="studio-earn-policy-card"><p>Loading verified progress…</p></div></div></section>' +
-        '<section class="studio-earn-section studio-earn-notice"><div class="studio-earn-notice-icon">ⓘ</div><div><h2>How progress is counted</h2><p>Watch time is counted over the last 90 days from authenticated playback heartbeats. Shorts views use the last 30 days. Original videos require a retained original-content declaration. Policy and copyright checks use reviewed MeoTube records; pending reports are not treated as confirmed violations.</p></div></section>' +
+        '<section class="studio-earn-section studio-earn-notice"><div class="studio-earn-notice-icon">ⓘ</div><div><h2>How progress is counted</h2><p>Watch time is counted over the last 90 days from authenticated playback heartbeats. Shorts views use a rolling 30-day window; views older than 30 days leave the count, so progress can decrease or return to zero. If Shorts views reach 100,000 within that window, the subscriber and watch-time requirements are waived; all other requirements remain. Original videos require a retained original-content declaration. Policy and copyright checks use reviewed MeoTube records; pending reports are not treated as confirmed violations.</p></div></section>' +
       '</section>' +
       '<section class="studio-earn-shopping" data-earn-panel="shopping" hidden><div class="studio-earn-shopping-empty"><span>◇</span><h2>Shopping is not available yet</h2><p>MeoTube Shopping setup and product integrations have not been connected. This section will become available when the feature is launched.</p></div></section>' +
     '</div>';
@@ -1056,7 +1056,11 @@ function renderStudioEarn(content, channel, videos) {
     }
 
     const completed = data.requirement_details.filter(item => item.completed).length;
-    status.textContent = data.eligibility_complete ? "Eligible to apply" : completed + " of 9 requirements met";
+    status.textContent = data.eligibility_complete
+      ? (data.shorts_fast_track ? "Eligible · Shorts fast-track" : "Eligible to apply")
+      : completed + " of 9 requirements met";
+    const fastTrackNote = content.querySelector("[data-earn-fast-track]");
+    if (fastTrackNote) fastTrackNote.hidden = !data.shorts_fast_track;
     content.querySelector("[data-earn-completion]").textContent = completed + " / 9 completed";
     content.querySelector('[data-earn-metric="subscribers"]').textContent = Number(data.subscribers || 0).toLocaleString();
     content.querySelector('[data-earn-metric="watch"]').textContent = Number(data.watch_hours_90_days || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
