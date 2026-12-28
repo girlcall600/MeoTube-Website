@@ -1829,3 +1829,44 @@ body.studio-mode .studio-feature-verification{margin-top:10px;padding:10px 12px;
  body.studio-mode .studio-feature-tier-content{padding:0 10px 10px}
  body.studio-mode .studio-feature-option{font-size:11px;gap:7px}
 }
+
+
+/* MeoTube Upload defaults - YouTube Studio inspired */
+body.studio-mode .studio-upload-field{
+  display:flex;flex-direction:column;gap:9px;max-width:100%;margin:0 0 22px;
+  color:#e8e8e8;font-size:13px;font-weight:700;
+}
+body.studio-mode .studio-upload-field textarea,
+body.studio-mode .studio-upload-field select{
+  width:100%;box-sizing:border-box;border:1px solid #555;border-radius:9px;
+  background:#1b1b1b;color:#f5f5f5;font:400 13px/1.6 inherit;
+}
+body.studio-mode .studio-upload-field textarea{
+  min-height:150px;padding:12px 13px;resize:vertical;outline:none;
+}
+body.studio-mode .studio-upload-field textarea:focus,
+body.studio-mode .studio-upload-field select:focus{
+  border-color:#ffd600;box-shadow:0 0 0 1px #ffd600;
+}
+body.studio-mode .studio-upload-field select{min-height:44px;padding:0 12px}
+body.studio-mode .studio-upload-counter{
+  align-self:flex-end;margin-top:-4px;color:#999;font-size:11px;font-weight:500;
+}
+body.studio-mode .studio-upload-tags-box{
+  min-height:112px;max-height:220px;overflow-y:auto;align-items:center;
+  border-color:#555;background:#1b1b1b;
+}
+body.studio-mode .studio-upload-tags-box .studio-keywords-chips{display:contents}
+body.studio-mode .studio-upload-tags-box .studio-keyword-chip{
+  border-color:#555;background:#303030;color:#eee;border-radius:7px;
+}
+body.studio-mode .studio-upload-tags-box .studio-keyword-chip button{
+  background:transparent;color:#bbb;font-size:16px;
+}
+body.studio-mode .studio-upload-tags-box input{min-width:180px;flex:1 1 180px}
+body.studio-mode .studio-upload-tags-box input::placeholder{color:#888}
+@media(max-width:620px){
+  body.studio-mode .studio-upload-field{font-size:12px;margin-bottom:18px}
+  body.studio-mode .studio-upload-field textarea{min-height:130px}
+  body.studio-mode .studio-upload-tags-box{max-height:190px}
+}
