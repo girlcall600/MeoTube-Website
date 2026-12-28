@@ -1339,3 +1339,37 @@ body.studio-mode .studio-rail .studio-rail-bottom-actions .studio-rail-settings:
     font-weight:850;
   }
 }
+
+
+/* Keep Channel Content categories and video list directly under the heading */
+body.studio-mode .studio-content-heading{
+  margin:0 0 0!important;
+  padding-bottom:0!important;
+}
+body.studio-mode .studio-content-tabs{
+  margin:0!important;
+  padding:0!important;
+}
+body.studio-mode .studio-content-tabs button{
+  min-height:38px;
+}
+body.studio-mode .studio-content-toolbar{
+  min-height:42px;
+  margin-top:0!important;
+}
+body.studio-mode .studio-content-table-wrap{
+  margin-top:0!important;
+}
+@media(max-width:700px){
+  body.studio-mode .studio-content-heading{
+    margin-bottom:0!important;
+  }
+  body.studio-mode .studio-content-tabs button{
+    min-height:36px;
+    padding-left:10px;
+    padding-right:10px;
+  }
+  body.studio-mode .studio-content-toolbar{
+    min-height:38px;
+  }
+}
