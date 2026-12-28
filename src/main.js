@@ -902,13 +902,60 @@ function openStudioSettings() {
         await loadTeamData();
       };
       renderPermissionsPanel();
+    } else if (button.dataset.settingsCategory === "community") {
+      const channelId = activeChannelData?.channel?.id;
+      if (!channelId) {
+        panel.innerHTML = '<div class="studio-settings-section-title"><div><h3>Community moderation</h3><p>Select a channel to manage its community.</p></div></div>';
+      } else {
+        panel.innerHTML = '<div data-moderation-settings><div class="studio-settings-section-title"><div><h3>Comment moderation</h3><p>These controls apply only to the selected channel.</p></div></div><label class="studio-settings-field">Comment handling<select name="moderation-mode"><option value="allow_all">Allow all comments</option><option value="hold_suspicious">Hold potentially suspicious comments</option><option value="hold_all">Hold all comments for review</option><option value="off">Disable comments</option></select></label><label class="studio-settings-field"><span><input type="checkbox" name="moderation-links"> Hold comments containing links</span></label><label class="studio-settings-field"><span><input type="checkbox" name="moderation-spam"> Detect repeated-character spam</span></label><label class="studio-settings-field">Blocked words<textarea name="moderation-words" rows="5" maxlength="4000" placeholder="One word or phrase per line"></textarea></label><p class="studio-settings-note">Potentially suspicious comments are held for review. Existing comments remain unchanged.</p><div class="studio-settings-section-title"><div><h3>Hidden users</h3><p>Comments from hidden users will not be shown publicly.</p></div></div><div data-hidden-users>Loading hidden users…</div><p class="studio-settings-status" data-moderation-status role="status"></p></div>';
+        const box = panel.querySelector("[data-moderation-settings]");
+        const status = box.querySelector("[data-moderation-status]");
+        const loaded = await supabase.rpc("get_channel_moderation_settings",{p_channel_id:channelId});
+        if (loaded.error) {
+          status.textContent = "Could not load moderation settings: " + loaded.error.message;
+        } else {
+          const cfg = loaded.data || {};
+          box.querySelector('[name="moderation-mode"]').value = cfg.comment_mode || "allow_all";
+          box.querySelector('[name="moderation-links"]').checked = !!cfg.block_links;
+          box.querySelector('[name="moderation-spam"]').checked = cfg.spam_filter !== false;
+          box.querySelector('[name="moderation-words"]').value = Array.isArray(cfg.blocked_words) ? cfg.blocked_words.join("\\n") : "";
+          status.textContent = "Settings loaded from MeoTube database.";
+        }
+        const hidden = await supabase.rpc("list_channel_hidden_users",{p_channel_id:channelId});
+        const host = box.querySelector("[data-hidden-users]");
+        if (hidden.error) host.textContent = "Hidden users could not be loaded: " + hidden.error.message;
+        else if (!(hidden.data||[]).length) host.innerHTML = '<p class="studio-settings-note">No hidden users.</p>';
+        else host.innerHTML = hidden.data.map(item=>'<div class="studio-team-member"><span>'+safe(item.user_id)+'</span><button type="button" data-unhide-user="'+safe(item.user_id)+'">Unhide</button></div>').join("");
+        host.querySelectorAll("[data-unhide-user]").forEach(btn=>btn.addEventListener("click",async()=>{
+          btn.disabled=true;
+          const result=await supabase.rpc("set_channel_hidden_user",{p_channel_id:channelId,p_user_id:btn.dataset.unhideUser,p_hidden:false,p_reason:null});
+          if(result.error){status.textContent="Could not unhide user: "+result.error.message;btn.disabled=false;return;}
+          btn.closest(".studio-team-member").remove();
+          if(!host.children.length)host.innerHTML='<p class="studio-settings-note">No hidden users.</p>';
+          status.textContent="User unhidden.";
+        }));
+      }
     } else {
-      const labels = {community:"Community moderation",agreements:"Agreements"};
-      panel.innerHTML = '<div class="studio-settings-section-title"><div><h3>'+labels[button.dataset.settingsCategory]+'</h3><p>These settings are not connected yet.</p></div></div><p class="studio-settings-note">This section is reserved for MeoTube Creator Studio settings. No existing channel or account settings have been changed.</p>';
+      panel.innerHTML = '<div class="studio-settings-section-title"><div><h3>Agreements</h3><p>Creator agreements and policies.</p></div></div><p class="studio-settings-note">No agreement settings are connected yet.</p>';
     }
   }));
   dialog.querySelectorAll("[data-settings-close]").forEach(button=>button.addEventListener("click",()=>dialog.close()));
-  dialog.querySelector("[data-settings-save]").addEventListener("click",()=>{
+  dialog.querySelector("[data-settings-save]").addEventListener("click",async()=>{
+    const moderationBox=dialog.querySelector("[data-moderation-settings]");
+    if(moderationBox){
+      const channelId=activeChannelData?.channel?.id;
+      const words=moderationBox.querySelector('[name="moderation-words"]').value.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean).slice(0,100);
+      const save=await supabase.rpc("save_channel_moderation_settings",{p_channel_id:channelId,p_settings:{
+        comment_mode:moderationBox.querySelector('[name="moderation-mode"]').value,
+        block_links:moderationBox.querySelector('[name="moderation-links"]').checked,
+        spam_filter:moderationBox.querySelector('[name="moderation-spam"]').checked,
+        blocked_words:words
+      }});
+      const status=moderationBox.querySelector("[data-moderation-status]");
+      if(save.error){status.textContent="Could not save: "+save.error.message;return;}
+      status.textContent="Community moderation settings saved to the database.";
+      return;
+    }
     const currency=dialog.querySelector('[name="currency"]')?.value;
     if(currency){localStorage.setItem("meotube_studio_preferences",JSON.stringify({currency}));prefs.currency=currency;}
     const channelId=activeChannelData?.channel?.id||"default";
