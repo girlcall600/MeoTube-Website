@@ -2216,7 +2216,6 @@ function bindHomeLayoutEditor() {
       closeAddMenu();
       refresh();
     }));
-    document.addEventListener("click",event=>{if(!event.target.closest(".studio-home-add-controls"))closeAddMenu();},{once:false});
   }
   const homeToggle=grid.querySelector("[data-home-tab-toggle]");
   if(homeToggle)homeToggle.onclick=event=>{
