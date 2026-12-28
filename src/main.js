@@ -706,7 +706,23 @@ function openStudioSettings() {
             event.preventDefault(); dialog.close(); openAccountSettings();
           });
         } else {
-          body.innerHTML='<div class="studio-settings-section-title"><div><h3>Feature eligibility</h3><p>Feature availability depends on channel verification and account standing.</p></div></div><div class="studio-feature-status"><strong>Eligibility information</strong><p>MeoTube will show the channel features and verification requirements here when this check is connected.</p></div>';
+          body.innerHTML=
+            '<div class="studio-settings-section-title studio-feature-intro"><div><h3>Feature eligibility</h3><p>You can manage your access to more features here. Some features may require additional verification to help keep the MeoTube community safe for everyone.</p><span class="studio-feature-learn">Learn more about MeoTube feature access</span></div></div>'+
+            '<div class="studio-feature-tier"><div class="studio-feature-tier-heading"><div><span class="studio-feature-number">1</span><h3>Standard features</h3></div><span class="studio-feature-coming">Coming Soon</span></div>'+
+              '<p>Build your channel and share content with the MeoTube community.</p>'+
+              '<div class="studio-feature-option"><span>Upload videos</span><span class="studio-feature-coming">Coming Soon</span></div>'+
+              '<div class="studio-feature-option"><span>Create playlists</span><span class="studio-feature-coming">Coming Soon</span></div>'+
+              '<div class="studio-feature-option"><span>Add collaborators and new videos to playlists</span><span class="studio-feature-coming">Coming Soon</span></div></div>'+
+            '<div class="studio-feature-tier"><div class="studio-feature-tier-heading"><div><span class="studio-feature-number">2</span><h3>Intermediate features</h3></div><span class="studio-feature-coming">Coming Soon</span></div>'+
+              '<p>Access additional tools for publishing and live content.</p>'+
+              '<div class="studio-feature-option"><span>Upload videos longer than 15 minutes</span><span class="studio-feature-coming">Coming Soon</span></div>'+
+              '<div class="studio-feature-option"><span>Use custom thumbnails</span><span class="studio-feature-coming">Coming Soon</span></div>'+
+              '<div class="studio-feature-option"><span>Live streaming</span><span class="studio-feature-coming">Coming Soon</span></div></div>'+
+            '<div class="studio-feature-tier"><div class="studio-feature-tier-heading"><div><span class="studio-feature-number">3</span><h3>Advanced features</h3></div><span class="studio-feature-coming">Coming Soon</span></div>'+
+              '<p>Higher usage limits and additional creator opportunities.</p>'+
+              '<div class="studio-feature-option"><span>Increased daily video upload limits</span><span class="studio-feature-coming">Coming Soon</span></div>'+
+              '<div class="studio-feature-option"><span>Increased live streaming limits</span><span class="studio-feature-coming">Coming Soon</span></div>'+
+              '<div class="studio-feature-option"><span>Eligibility to apply for MeoTube monetization</span><span class="studio-feature-coming">Coming Soon</span></div></div>';
         }
       }));
     } else {
