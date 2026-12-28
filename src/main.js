@@ -774,16 +774,29 @@ function openStudioSettings() {
         if (tab.dataset.uploadTab === "basic") { renderUploadBasic(); return; }
         panel.querySelectorAll("[data-upload-tab]").forEach(item => item.classList.toggle("active", item === tab));
         panel.querySelector("[data-upload-panel]").innerHTML =
-          '<section class="studio-advanced-group"><h3>Default video settings</h3>' +
-          '<label class="studio-upload-field">Category<select name="upload-category"><option value="">No category selected</option><option value="music">Music</option><option value="education">Education</option><option value="gaming">Gaming</option><option value="entertainment">Entertainment</option><option value="people">People & Blogs</option><option value="news">News & Politics</option><option value="sports">Sports</option><option value="film">Film & Animation</option><option value="howto">Howto & Style</option><option value="science">Science & Technology</option></select></label>' +
-          '<label class="studio-upload-field">Video language<select name="upload-language"><option value="">Not set</option><option value="en">English</option><option value="ur">Urdu</option><option value="ar">Arabic</option><option value="hi">Hindi</option></select></label>' +
+          '<section class="studio-advanced-group"><label class="studio-upload-check"><input type="checkbox" name="upload-chapters"><span><strong>Allow automatic chapters and key moments</strong><small>MeoTube may identify useful sections in your video. You can edit chapters for each upload.</small></span></label></section>' +
+          '<section class="studio-advanced-group"><h3>Video defaults</h3><div class="studio-upload-grid">' +
           '<label class="studio-upload-field">License<select name="upload-license"><option value="standard">Standard MeoTube License</option><option value="creative-commons">Creative Commons — Attribution</option></select></label>' +
-          '<label class="studio-toggle-row"><span><strong>Allow comments by default</strong><small>New uploads can use this default. You can change it for each video.</small></span><input type="checkbox" name="upload-comments"></label>' +
-          '</section><p class="studio-settings-note">These are browser-saved upload defaults. They will appear as defaults in the upload form; they do not change videos that have already been published.</p>';
-        panel.querySelector('[name="upload-category"]').value = uploadPrefs.category || "";
-        panel.querySelector('[name="upload-language"]').value = uploadPrefs.language || "";
+          '<label class="studio-upload-field">Category <span class="studio-upload-help" title="Choose the category that best describes your video.">?</span><select name="upload-category"><option value="">No category selected</option><option value="music">Music</option><option value="education">Education</option><option value="gaming">Gaming</option><option value="entertainment">Entertainment</option><option value="people">People & Blogs</option><option value="news">News & Politics</option><option value="sports">Sports</option><option value="film">Film & Animation</option><option value="howto">Howto & Style</option><option value="science">Science & Technology</option></select></label>' +
+          '</div></section>' +
+          '<section class="studio-advanced-group"><h3>Language and captions certification</h3><div class="studio-upload-grid">' +
+          '<label class="studio-upload-field">Video language<select name="upload-language"><option value="">Not set</option><option value="en">English</option><option value="ur">Urdu</option><option value="ar">Arabic</option><option value="hi">Hindi</option></select></label>' +
+          '<label class="studio-upload-field">Caption certification <span class="studio-upload-help" title="Choose the certification that applies to captions in this video.">?</span><select name="upload-caption-cert"><option value="none">None</option><option value="us-broadcast">US broadcast television</option><option value="us-cable">US cable television</option><option value="other">Other</option></select></label>' +
+          '<label class="studio-upload-field">Title and description language<select name="upload-title-language"><option value="">Not set</option><option value="en">English</option><option value="ur">Urdu</option><option value="ar">Arabic</option><option value="hi">Hindi</option></select></label>' +
+          '</div></section>' +
+          '<section class="studio-advanced-group"><h3>Comments <span class="studio-upload-help" title="Choose the default comment behavior for new uploads.">?</span></h3><div class="studio-upload-grid">' +
+          '<label class="studio-upload-field">Comments<select name="upload-comments-mode"><option value="on">On</option><option value="off">Off</option></select></label>' +
+          '<label class="studio-upload-field">Moderation<select name="upload-moderation"><option value="basic">Basic</option><option value="strict">Strict</option><option value="hold-all">Hold all</option></select></label>' +
+          '</div></section>' +
+          '<p class="studio-settings-note">These are per-channel defaults saved in this browser. They do not change videos that have already been published.</p>';
+        panel.querySelector('[name="upload-category"]').value = uploadPrefs.category || "people";
+        panel.querySelector('[name="upload-language"]').value = uploadPrefs.language || "ur";
         panel.querySelector('[name="upload-license"]').value = uploadPrefs.license || "standard";
-        panel.querySelector('[name="upload-comments"]').checked = uploadPrefs.allowComments !== false;
+        panel.querySelector('[name="upload-chapters"]').checked = uploadPrefs.allowChapters !== false;
+        panel.querySelector('[name="upload-caption-cert"]').value = uploadPrefs.captionCertification || "none";
+        panel.querySelector('[name="upload-title-language"]').value = uploadPrefs.titleLanguage || "ur";
+        panel.querySelector('[name="upload-comments-mode"]').value = uploadPrefs.commentsMode || (uploadPrefs.allowComments === false ? "off" : "on");
+        panel.querySelector('[name="upload-moderation"]').value = uploadPrefs.moderation || "basic";
       }));
     } else {
       const labels = {permissions:"Permissions",community:"Community moderation",agreements:"Agreements"};
@@ -813,9 +826,15 @@ function openStudioSettings() {
         category: fieldValue("upload-category", existingUpload.category || ""),
         language: fieldValue("upload-language", existingUpload.language || ""),
         license: fieldValue("upload-license", existingUpload.license || "standard"),
-        allowComments: dialog.querySelector('[name="upload-comments"]')
-          ? dialog.querySelector('[name="upload-comments"]').checked
-          : (existingUpload.allowComments !== false)
+        allowComments: dialog.querySelector('[name="upload-comments-mode"]')
+          ? dialog.querySelector('[name="upload-comments-mode"]').value !== "off"
+          : (existingUpload.allowComments !== false),
+        allowChapters: dialog.querySelector('[name="upload-chapters"]')
+          ? dialog.querySelector('[name="upload-chapters"]').checked : (existingUpload.allowChapters !== false),
+        captionCertification: fieldValue("upload-caption-cert", existingUpload.captionCertification || "none"),
+        titleLanguage: fieldValue("upload-title-language", existingUpload.titleLanguage || "ur"),
+        commentsMode: fieldValue("upload-comments-mode", existingUpload.commentsMode || "on"),
+        moderation: fieldValue("upload-moderation", existingUpload.moderation || "basic")
       };
       localStorage.setItem("meotube_upload_defaults_" + channelId, JSON.stringify(uploadData));
     }
