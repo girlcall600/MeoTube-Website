@@ -615,7 +615,7 @@ function openStudioSettings() {
     ["permissions","Permissions"],["community","Community moderation"],["agreements","Agreements"]
   ];
   dialog.innerHTML =
-    '<div class="studio-settings-shell"><header class="studio-settings-header"><div class="studio-settings-brand"><div><h2>Settings</h2><small>MEOTUBE CREATOR STUDIO</small></div></div><button type="button" class="studio-settings-x" data-settings-close aria-label="Close settings">×</button></header>'+
+    '<div class="studio-settings-shell"><header class="studio-settings-header"><div class="studio-settings-brand"><h2>Settings</h2></div><button type="button" class="studio-settings-x" data-settings-close aria-label="Close settings">×</button></header>'+
     '<div class="studio-settings-body"><nav class="studio-settings-categories" aria-label="Settings categories">'+
     categories.map(([id,label])=>'<button type="button" data-settings-category="'+id+'" class="'+(id==="general"?"active":"")+'">'+label+'</button>').join("")+
     '</nav><section class="studio-settings-content" aria-live="polite" data-settings-content>'+
