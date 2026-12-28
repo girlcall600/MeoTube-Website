@@ -1669,9 +1669,9 @@ body.studio-mode .studio-earn-scan-section [data-earn-scan-note]{
 
 
 /* MeoTube Creator Studio settings modal */
-.studio-settings-dialog{width:min(760px,calc(100% - 28px));max-width:760px;max-height:min(680px,calc(100dvh - 28px));padding:0;overflow:hidden;border:1px solid #444;border-radius:16px;background:#151515;color:#f5f5f5;box-shadow:0 24px 80px rgba(0,0,0,.65)}
+.studio-settings-dialog{width:min(920px,calc(100% - 24px));max-width:920px;max-height:min(820px,calc(100dvh - 24px));padding:0;overflow:hidden;border:1px solid #444;border-radius:16px;background:#151515;color:#f5f5f5;box-shadow:0 24px 80px rgba(0,0,0,.65)}
 .studio-settings-dialog::backdrop{background:rgba(0,0,0,.65);backdrop-filter:blur(2px)}
-.studio-settings-shell{display:flex;flex-direction:column;min-height:430px;max-height:min(680px,calc(100dvh - 28px))}
+.studio-settings-shell{display:flex;flex-direction:column;min-height:540px;max-height:min(820px,calc(100dvh - 24px))}
 .studio-settings-header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:19px 22px;border-bottom:1px solid #303030}
 .studio-settings-brand{display:flex;align-items:center;gap:12px}
 .studio-settings-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#ffd600;color:#151515;font-size:20px}
@@ -1684,7 +1684,7 @@ body.studio-mode .studio-earn-scan-section [data-earn-scan-note]{
 .studio-settings-categories button:hover{background:#242424;color:#fff}
 .studio-settings-categories button.active{border-color:#5a4b00;background:#302900;color:#ffd600}
 .studio-settings-content{min-width:0;padding:25px 27px}
-.studio-settings-section-title{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:25px}
+.studio-settings-section-title{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
 .studio-settings-section-title h3{margin:0 0 7px;font-size:17px}
 .studio-settings-section-title p{margin:0;color:#aaa;font-size:12px;line-height:1.55}
 .studio-settings-info{display:grid;place-items:center;flex:0 0 20px;width:20px;height:20px;border:1px solid #777;border-radius:50%;color:#ddd;font-size:12px;font-weight:700}
@@ -1700,8 +1700,8 @@ body.studio-mode .studio-earn-scan-section [data-earn-scan-note]{
 .studio-rail .studio-rail-bottom-actions .studio-settings-icon{display:inline-grid;place-items:center;font-size:20px;line-height:1}
 .studio-rail .studio-rail-bottom-actions .studio-settings-label{display:inline}
 @media(max-width:620px){
- .studio-settings-dialog{width:calc(100% - 18px);max-height:calc(100dvh - 18px);border-radius:13px}
- .studio-settings-shell{min-height:0;max-height:calc(100dvh - 18px)}
+ .studio-settings-dialog{width:calc(100% - 12px);max-height:calc(100dvh - 12px);border-radius:13px}
+ .studio-settings-shell{min-height:0;max-height:calc(100dvh - 12px)}
  .studio-settings-body{grid-template-columns:1fr}
  .studio-settings-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px;border-right:0;border-bottom:1px solid #303030}
  .studio-settings-categories button{padding:10px 8px;font-size:11px}
