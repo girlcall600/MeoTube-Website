@@ -935,8 +935,15 @@ function openStudioSettings() {
               '<label class="studio-community-check"><input type="checkbox" name="hold-links-hashtags"><span><strong>Hold comments with hashtags and URLs for review</strong><small>Comments with hashtags and URLs will be held. Channel owners and moderators are exempt. Approved-user exemptions are not yet available. URL and hashtag blocking in live chat is not yet connected.</small></span></label></section>' +
           '</section>' +
           '<section class="studio-community-tab-panel" role="tabpanel" data-moderation-panel="users" hidden>' +
-            '<section class="studio-community-card"><div class="studio-community-card-heading"><div><h4>Hidden users</h4><p>Manage users hidden from your channel’s comments.</p></div></div><div data-hidden-users><p class="studio-community-note">Loading hidden users…</p></div></section>' +
-            '<p class="studio-community-note">User management controls are limited to hidden users until additional moderation tools are connected.</p>' +
+            '<div class="studio-community-role-list">' +
+              '<article class="studio-community-role-row"><div class="studio-community-role-copy"><h4>Managing moderators</h4><p>Manage trusted moderators who can help manage blocked words and live chat moderation.</p><a href="#" data-role-learn="managing">Learn more</a></div><button type="button" class="studio-community-manage" data-role-manage="moderators">Manage</button></article>' +
+              '<article class="studio-community-role-row"><div class="studio-community-role-copy"><h4>Standard moderators</h4><p>Manage moderators who can help review comments, Community posts and live chat.</p><a href="#" data-role-learn="standard">Learn more</a></div><button type="button" class="studio-community-manage" data-role-manage="moderators">Manage</button></article>' +
+              '<article class="studio-community-role-row"><div class="studio-community-role-copy"><h4>Approved users</h4><p>Approved users can be allowed to publish comments automatically and participate in live chat without standard holds.</p><a href="#" data-role-learn="approved">Learn more</a></div><button type="button" class="studio-community-manage" data-role-manage="approved">Manage</button></article>' +
+              '<article class="studio-community-role-row"><div class="studio-community-role-copy"><h4>Hidden users</h4><p>Manage people whose comments and Community posts should be hidden from your channel.</p><a href="#" data-role-learn="hidden">Learn more</a></div><button type="button" class="studio-community-manage" data-role-manage="hidden">Manage</button></article>' +
+              '<article class="studio-community-role-row"><div class="studio-community-role-copy"><h4>Live Redirect users</h4><p>Manage channels that are allowed to redirect viewers to your live streams.</p><a href="#" data-role-learn="redirect">Learn more</a></div><button type="button" class="studio-community-manage" data-role-manage="redirect">Manage</button></article>' +
+            '</div>' +
+            '<section class="studio-community-card studio-community-hidden-users" data-hidden-users-section hidden><div class="studio-community-card-heading"><div><h4>Hidden users</h4><p>People hidden from your channel’s comments.</p></div></div><div data-hidden-users><p class="studio-community-note">Loading hidden users…</p></div></section>' +
+            '<p class="studio-community-note" data-user-management-status role="status" aria-live="polite"></p>' +
           '</section>' +
           '<section class="studio-community-tab-panel" role="tabpanel" data-moderation-panel="guidelines" hidden>' +
             '<section class="studio-community-card"><div class="studio-community-card-heading"><div><h4>Channel guidelines</h4><p>Guidelines help viewers understand the standards expected in your community.</p></div></div>' +
@@ -945,6 +952,37 @@ function openStudioSettings() {
           '<p class="studio-settings-status" data-moderation-status role="status" aria-live="polite"></p></div>';
         const box = panel.querySelector("[data-moderation-settings]");
         const status = box.querySelector("[data-moderation-status]");
+        const userManagementStatus = box.querySelector("[data-user-management-status]");
+        box.querySelectorAll("[data-role-learn]").forEach(link => link.addEventListener("click", event => {
+          event.preventDefault();
+          const descriptions = {
+            managing:"Managing moderators: advanced moderator role controls are not yet separated from the existing channel team permissions.",
+            standard:"Standard moderators: assign existing channel team roles and permissions from Settings → Permissions.",
+            approved:"Approved users: approved-user lists and automatic approval exemptions are not yet connected.",
+            hidden:"Hidden users: users hidden from comments can be reviewed and unhidden here.",
+            redirect:"Live Redirect users: allowed-channel management is not yet connected."
+          };
+          userManagementStatus.textContent = descriptions[link.dataset.roleLearn] || "";
+        }));
+        box.querySelectorAll("[data-role-manage]").forEach(button => button.addEventListener("click", () => {
+          const kind = button.dataset.roleManage;
+          if (kind === "moderators") {
+            const permissionsCategory = document.querySelector('[data-settings-category="permissions"]');
+            if (permissionsCategory) {
+              permissionsCategory.click();
+              return;
+            }
+            userManagementStatus.textContent = "Open Settings → Permissions to manage existing channel team members and roles.";
+          } else if (kind === "hidden") {
+            const section = box.querySelector("[data-hidden-users-section]");
+            section.hidden = !section.hidden;
+            if (!section.hidden) section.scrollIntoView({behavior:"smooth",block:"nearest"});
+          } else if (kind === "approved") {
+            userManagementStatus.textContent = "Approved users management is not yet connected. No users have been added or changed.";
+          } else if (kind === "redirect") {
+            userManagementStatus.textContent = "Live Redirect user management is not yet connected.";
+          }
+        }));
         box.querySelectorAll("[data-moderation-tab]").forEach(tab => tab.addEventListener("click", () => {
           const selected = tab.dataset.moderationTab;
           box.querySelectorAll("[data-moderation-tab]").forEach(item => {
