@@ -1943,3 +1943,41 @@ body.studio-mode .studio-advanced-group .studio-settings-note{margin:10px 0 15px
  .studio-team-actions select{max-width:none;flex:1}
  .studio-team-activity-row{align-items:flex-start;flex-direction:column;gap:3px}
 }
+
+
+/* MeoTube Community Moderation — Studio-inspired settings */
+body.studio-mode .studio-community-moderation{display:flex;flex-direction:column;gap:14px;max-width:820px}
+body.studio-mode .studio-community-intro{padding:4px 1px 8px}
+body.studio-mode .studio-community-brand{display:inline-block;margin-bottom:8px;color:#ffd600;font-size:10px;font-weight:850;letter-spacing:1.25px}
+body.studio-mode .studio-community-intro h3{margin:0 0 7px;color:#f7f7f7;font-size:21px;font-weight:800}
+body.studio-mode .studio-community-intro p{margin:0;color:#a5a5a5;font-size:12px;line-height:1.65}
+body.studio-mode .studio-community-card{padding:17px 18px;border:1px solid #353535;border-radius:12px;background:linear-gradient(145deg,#1d1d1d,#151515)}
+body.studio-mode .studio-community-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:11px}
+body.studio-mode .studio-community-card-heading h4{margin:0 0 5px;color:#f4f4f4;font-size:14px;font-weight:800}
+body.studio-mode .studio-community-card-heading p{margin:0;color:#999;font-size:11px;line-height:1.55}
+body.studio-mode .studio-community-setting-row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px;padding:10px 0;border-top:1px solid #303030}
+body.studio-mode .studio-community-setting-row>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+body.studio-mode .studio-community-setting-row strong{color:#e8e8e8;font-size:12px;font-weight:700}
+body.studio-mode .studio-community-setting-row small{color:#929292;font-size:10px;line-height:1.45}
+body.studio-mode .studio-community-setting-row select{width:min(220px,45%);min-width:130px;min-height:39px;padding:0 34px 0 11px;border:1px solid #555;border-radius:8px;background:#202020;color:#f2f2f2;font-size:12px;outline:none}
+body.studio-mode .studio-community-setting-row select:focus,
+body.studio-mode .studio-community-field textarea:focus{border-color:#ffd600;box-shadow:0 0 0 1px #ffd600}
+body.studio-mode .studio-community-note{margin:10px 0 0;color:#929292;font-size:10px;line-height:1.6}
+body.studio-mode .studio-community-field{display:flex;flex-direction:column;gap:8px;margin:5px 0 15px;color:#ddd;font-size:12px;font-weight:700}
+body.studio-mode .studio-community-field textarea{width:100%;box-sizing:border-box;min-height:100px;padding:12px;border:1px solid #555;border-radius:9px;background:#1a1a1a;color:#eee;font:inherit;font-size:12px;line-height:1.6;resize:vertical;outline:none}
+body.studio-mode .studio-community-field textarea::placeholder{color:#858585;font-weight:400}
+body.studio-mode .studio-community-check{display:flex;align-items:flex-start;gap:11px;padding:12px 0 2px;border-top:1px solid #303030;cursor:pointer}
+body.studio-mode .studio-community-check input{width:17px;height:17px;flex:none;margin:2px 0 0;accent-color:#ffd600}
+body.studio-mode .studio-community-check span{display:flex;flex-direction:column;gap:6px}
+body.studio-mode .studio-community-check strong{color:#e8e8e8;font-size:12px;font-weight:700;line-height:1.45}
+body.studio-mode .studio-community-check small{color:#999;font-size:10px;line-height:1.65}
+body.studio-mode .studio-community-moderation .studio-settings-status{min-height:16px;color:#ffd600;font-size:11px;line-height:1.5}
+@media(max-width:620px){
+ body.studio-mode .studio-community-intro h3{font-size:18px}
+ body.studio-mode .studio-community-card{padding:14px 12px}
+ body.studio-mode .studio-community-setting-row{gap:9px;min-height:58px}
+ body.studio-mode .studio-community-setting-row strong{font-size:11px}
+ body.studio-mode .studio-community-setting-row small{font-size:9px}
+ body.studio-mode .studio-community-setting-row select{width:44%;min-width:116px;min-height:37px;padding-left:8px;font-size:11px}
+ body.studio-mode .studio-community-card-heading h4{font-size:13px}
+}
