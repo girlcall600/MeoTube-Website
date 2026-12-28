@@ -2188,8 +2188,30 @@ function bindHomeLayoutEditor() {
   const refresh=()=>{list.innerHTML=s.homeLayout.map((x,i)=>renderHomeLayoutEditorCard(x,i,s.homeLayout,activeChannelData.channel,activeChannelData.videos||[],activeChannelData.playlists||[])).join("");bindHomeLayoutEditor();};
   list.querySelectorAll("[data-home-up]").forEach(b=>b.addEventListener("click",()=>{const i=+b.dataset.homeUp;if(i>0){[s.homeLayout[i-1],s.homeLayout[i]]=[s.homeLayout[i],s.homeLayout[i-1]];refresh();}}));
   list.querySelectorAll("[data-home-down]").forEach(b=>b.addEventListener("click",()=>{const i=+b.dataset.homeDown;if(i<s.homeLayout.length-1){[s.homeLayout[i+1],s.homeLayout[i]]=[s.homeLayout[i],s.homeLayout[i+1]];refresh();}}));
-  list.querySelectorAll("[data-home-more]").forEach(b=>b.onclick=()=>{const index=b.dataset.homeMore;const menu=list.querySelector('[data-home-menu="'+index+'"]');const opening=menu?.hidden;list.querySelectorAll("[data-home-menu]").forEach(item=>item.hidden=true);list.querySelectorAll("[data-home-more]").forEach(item=>item.setAttribute("aria-expanded","false"));if(menu){menu.hidden=!opening;b.setAttribute("aria-expanded",String(opening));}});
-  list.querySelectorAll("[data-home-remove]").forEach(b=>b.onclick=()=>{s.homeLayout.splice(+b.dataset.homeRemove,1);refresh();});
+  // Delegate section menu actions so dynamically refreshed cards always respond.
+  list.onclick=event=>{
+    const removeButton=event.target.closest("[data-home-remove]");
+    if(removeButton&&list.contains(removeButton)){
+      event.preventDefault();
+      event.stopPropagation();
+      const index=Number(removeButton.dataset.homeRemove);
+      if(Number.isInteger(index)&&index>=0&&index<s.homeLayout.length){
+        s.homeLayout.splice(index,1);
+        refresh();
+      }
+      return;
+    }
+    const moreButton=event.target.closest("[data-home-more]");
+    if(moreButton&&list.contains(moreButton)){
+      event.preventDefault();
+      const index=moreButton.dataset.homeMore;
+      const menu=list.querySelector('[data-home-menu="'+index+'"]');
+      const opening=!!menu&&menu.hidden;
+      list.querySelectorAll("[data-home-menu]").forEach(item=>item.hidden=true);
+      list.querySelectorAll("[data-home-more]").forEach(item=>item.setAttribute("aria-expanded","false"));
+      if(menu){menu.hidden=!opening;moreButton.setAttribute("aria-expanded",String(opening));}
+    }
+  };
   list.querySelectorAll("[data-home-enabled]").forEach(b=>b.addEventListener("change",()=>s.homeLayout[+b.dataset.homeEnabled].enabled=b.checked));
   list.querySelectorAll("[data-home-video]").forEach(b=>b.addEventListener("change",()=>s.homeLayout[+b.dataset.homeVideo].video_id=b.value));
   list.querySelectorAll("[data-home-playlist]").forEach(b=>b.addEventListener("change",()=>s.homeLayout[+b.dataset.homePlaylist].playlist_id=b.value));
