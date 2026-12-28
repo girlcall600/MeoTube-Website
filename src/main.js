@@ -872,45 +872,100 @@ async function renderStudioDashboard(content, channel, videos) {
  content.querySelector(".studio-heading")?.insertAdjacentHTML("afterend",'<div class="studio-dashboard-grid">'+short+notice+news+comment+videosCard+analytics+subscribers+topContent+latestPostCard+'</div><footer class="studio-dashboard-footer"><a href="#terms-of-use">Terms of use</a><a href="#privacy-policy">Privacy policy</a><a href="#policies-safety">Policies &amp; Safety</a></footer>');
  content.querySelectorAll("[data-dash-go]").forEach(b=>b.addEventListener("click",()=>content.closest(".channel-view-grid")?.querySelector('[data-studio-nav="'+b.dataset.dashGo+'"]')?.click()));
 }
-async function renderStudioComments(content, videos) {
-  if (!videos.length) { content.insertAdjacentHTML("beforeend",'<p class="studio-note">Publish a video first to see its comments here.</p>'); return; }
+async function renderStudioCommunity(content, videos, posts) {
+  content.insertAdjacentHTML("beforeend",
+    '<div class="studio-community-tabs" role="tablist" aria-label="Community sections">'+
+    '<button type="button" class="active" data-community-tab="comments" role="tab" aria-selected="true">Comments</button>'+
+    '<button type="button" data-community-tab="posts" role="tab" aria-selected="false">Viewer posts</button>'+
+    '<button type="button" data-community-tab="mentions" role="tab" aria-selected="false">Mentions</button></div>'+
+    '<div class="studio-community-panel" data-community-panel></div>');
+  const panel=content.querySelector("[data-community-panel]");
+  const tabs=content.querySelectorAll("[data-community-tab]");
   const videoIds=videos.map(v=>v.id);
-  const result=await supabase.from("comments")
-    .select("id,video_id,user_id,content,created_at,like_count,is_pinned,videos(title)")
-    .in("video_id",videoIds).order("created_at",{ascending:false}).limit(150);
-  if(result.error){content.insertAdjacentHTML("beforeend",'<p class="studio-note">Comments could not be loaded: '+safe(result.error.message)+'</p>');return;}
-  const comments=result.data||[];
-  const list=document.createElement("div"); list.className="studio-nav-list";
-  const toolbar=document.createElement("div"); toolbar.className="studio-toolbar";
-  toolbar.innerHTML='<input type="search" placeholder="Search comments" aria-label="Search comments" data-comments-search><select aria-label="Filter by video" data-comments-video><option value="">All videos</option>'+videos.map(v=>'<option value="'+safe(v.id)+'">'+safe(v.title||"Untitled video")+'</option>').join("")+'</select>';
-  content.append(toolbar,list);
-  const render=()=>{
-    const term=(toolbar.querySelector("[data-comments-search]")?.value||"").trim().toLowerCase();
-    const videoId=toolbar.querySelector("[data-comments-video]")?.value||"";
-    const rows=comments.filter(c=>(!videoId||c.video_id===videoId)&&(!term||(c.content||"").toLowerCase().includes(term)));
-    list.innerHTML=rows.length?rows.map(c=>{
-      const video=Array.isArray(c.videos)?c.videos[0]:c.videos;
-      const own=currentSession?.user?.id===c.user_id;
-      return '<article class="studio-comment-card"><div class="studio-comment-meta"><strong>'+safe(video?.title||"Channel video")+'</strong><small>'+safe(channelTimeLabel(c.created_at))+' · '+Number(c.like_count||0)+' likes</small></div><p>'+safe(c.content||"")+'</p><div class="studio-comment-actions"><a href="'+safe(watchUrl(c.video_id))+'">Open video</a>'+(own?'<button type="button" data-comment-edit="'+safe(c.id)+'">Edit my comment</button><button type="button" data-comment-delete="'+safe(c.id)+'">Delete my comment</button>':'')+'</div></article>';
-    }).join(""):'<p class="studio-note">No comments match this filter.</p>';
-    list.querySelectorAll("[data-comment-edit]").forEach(button=>button.addEventListener("click",async()=>{
-      const item=comments.find(c=>c.id===button.dataset.commentEdit); if(!item)return;
-      const value=prompt("Edit your comment",item.content||""); if(value===null)return;
-      const next=value.trim(); if(!next){alert("Comment cannot be empty.");return;}
-      const saved=await supabase.from("comments").update({content:next,updated_at:new Date().toISOString()}).eq("id",item.id).eq("user_id",currentSession.user.id);
-      if(saved.error){alert("Could not update comment: "+saved.error.message);return;}
-      item.content=next;render();
-    }));
-    list.querySelectorAll("[data-comment-delete]").forEach(button=>button.addEventListener("click",async()=>{
-      const item=comments.find(c=>c.id===button.dataset.commentDelete); if(!item||!confirm("Delete your comment?"))return;
-      const removed=await supabase.from("comments").delete().eq("id",item.id).eq("user_id",currentSession.user.id);
-      if(removed.error){alert("Could not delete comment: "+removed.error.message);return;}
-      const index=comments.findIndex(c=>c.id===item.id);if(index>=0)comments.splice(index,1);render();
-    }));
+  let comments=[];
+  if(videoIds.length){
+    const result=await supabase.from("comments")
+      .select("id,video_id,user_id,content,created_at,like_count,is_pinned,videos(title,thumbnail_url)")
+      .in("video_id",videoIds).order("created_at",{ascending:false}).limit(150);
+    if(result.error){
+      panel.innerHTML='<p class="studio-note">Comments could not be loaded: '+safe(result.error.message)+'</p>';
+    }else comments=result.data||[];
+  }
+  const showTab=tab=>{
+    tabs.forEach(b=>{const active=b.dataset.communityTab===tab;b.classList.toggle("active",active);b.setAttribute("aria-selected",String(active));});
+    if(tab==="posts"){
+      panel.innerHTML=posts.length?'<div class="studio-community-posts">'+posts.map(p=>
+        '<article class="studio-community-post"><div class="studio-community-post-avatar">M</div><div class="studio-community-post-copy"><strong>'+safe(activeChannelData?.channel?.channel_name||"MeoTube channel")+'</strong><small>'+safe(p.created_at?channelTimeLabel(p.created_at):"")+'</small><p>'+safe(p.content||"Community post")+'</p></div></article>'
+      ).join("")+'</div>':'<div class="studio-community-empty">No viewer or channel posts are available yet.</div>';
+      return;
+    }
+    if(tab==="mentions"){
+      panel.innerHTML='<div class="studio-community-empty"><strong>Mentions</strong><span>Mentions are not stored in the current MeoTube website data, so there are no verified mentions to display yet.</span></div>';
+      return;
+    }
+    if(!videoIds.length){
+      panel.innerHTML='<div class="studio-community-empty">Publish a video first to see its comments here.</div>';
+      return;
+    }
+    panel.innerHTML=
+      '<div class="studio-community-filters"><span class="studio-community-filter-icon">☷</span>'+
+      '<select data-community-status aria-label="Comment status"><option value="all">Published</option><option value="pinned">Pinned</option></select>'+
+      '<select data-community-sort aria-label="Sort comments"><option value="recent">Most recent</option><option value="popular">Most liked</option></select>'+
+      '<select data-community-video aria-label="Filter by video"><option value="">All content</option>'+videos.map(v=>'<option value="'+safe(v.id)+'">'+safe(v.title||"Untitled video")+'</option>').join("")+'</select>'+
+      '<input type="search" data-community-search placeholder="Search comments" aria-label="Search comments">'+
+      '<button type="button" data-community-clear aria-label="Clear filters">×</button></div>'+
+      '<div class="studio-community-table-head"><span><input type="checkbox" data-community-select-all aria-label="Select all comments"></span><strong>Comment</strong><strong>Content</strong></div>'+
+      '<div class="studio-community-rows" data-community-rows></div>';
+    const rowsHost=panel.querySelector("[data-community-rows]");
+    const renderRows=()=>{
+      const term=(panel.querySelector("[data-community-search]").value||"").trim().toLowerCase();
+      const videoId=panel.querySelector("[data-community-video]").value;
+      const status=panel.querySelector("[data-community-status]").value;
+      const sort=panel.querySelector("[data-community-sort]").value;
+      let rows=comments.filter(c=>(!videoId||c.video_id===videoId)&&(!term||(c.content||"").toLowerCase().includes(term))&&(status!=="pinned"||c.is_pinned));
+      if(sort==="popular")rows.sort((a,b)=>Number(b.like_count||0)-Number(a.like_count||0));
+      rowsHost.innerHTML=rows.length?rows.map(c=>{
+        const video=Array.isArray(c.videos)?c.videos[0]:c.videos;
+        const own=currentSession?.user?.id===c.user_id;
+        const initials=own?"Y":"M";
+        return '<article class="studio-community-row"><div class="studio-community-check"><input type="checkbox" data-community-select="'+safe(c.id)+'" aria-label="Select comment"></div>'+
+          '<div class="studio-community-comment"><div class="studio-community-author"><span class="studio-community-avatar">'+initials+'</span><strong>@'+safe(String(c.user_id||"viewer").slice(0,8))+'</strong><span class="studio-community-badge">MeoTube</span><time>'+safe(channelTimeLabel(c.created_at))+'</time></div>'+
+          '<p>'+safe(c.content||"")+'</p><div class="studio-community-actions"><a href="'+safe(watchUrl(c.video_id))+'">Open video</a><span>'+Number(c.like_count||0)+' likes</span>'+
+          (own?'<button type="button" data-community-edit="'+safe(c.id)+'">Edit</button><button type="button" data-community-delete="'+safe(c.id)+'">Delete</button>':'')+'</div></div>'+
+          '<a class="studio-community-content" href="'+safe(watchUrl(c.video_id))+'">'+(video?.thumbnail_url?'<img src="'+safe(video.thumbnail_url)+'" alt="">':'<span class="studio-community-thumb-fallback">▶</span>')+
+          '<strong>'+safe(video?.title||"MeoTube video")+'</strong></a></article>';
+      }).join(""):'<div class="studio-community-empty">No comments match these filters.</div>';
+      panel.querySelector("[data-community-select-all]").checked=false;
+      rowsHost.querySelectorAll("[data-community-edit]").forEach(button=>button.addEventListener("click",async()=>{
+        const item=comments.find(c=>c.id===button.dataset.communityEdit);if(!item)return;
+        const value=prompt("Edit your comment",item.content||"");if(value===null)return;
+        const next=value.trim();if(!next){alert("Comment cannot be empty.");return;}
+        const saved=await supabase.from("comments").update({content:next,updated_at:new Date().toISOString()}).eq("id",item.id).eq("user_id",currentSession.user.id);
+        if(saved.error){alert("Could not update comment: "+saved.error.message);return;}
+        item.content=next;renderRows();
+      }));
+      rowsHost.querySelectorAll("[data-community-delete]").forEach(button=>button.addEventListener("click",async()=>{
+        const item=comments.find(c=>c.id===button.dataset.communityDelete);if(!item||!confirm("Delete your comment?"))return;
+        const removed=await supabase.from("comments").delete().eq("id",item.id).eq("user_id",currentSession.user.id);
+        if(removed.error){alert("Could not delete comment: "+removed.error.message);return;}
+        comments=comments.filter(c=>c.id!==item.id);renderRows();
+      }));
+    };
+    ["input","change"].forEach(event=>panel.querySelectorAll("[data-community-search],[data-community-video],[data-community-status],[data-community-sort]").forEach(el=>el.addEventListener(event,renderRows)));
+    panel.querySelector("[data-community-clear]").addEventListener("click",()=>{
+      panel.querySelector("[data-community-search]").value="";
+      panel.querySelector("[data-community-video]").value="";
+      panel.querySelector("[data-community-status]").value="all";
+      panel.querySelector("[data-community-sort]").value="recent";
+      renderRows();
+    });
+    panel.querySelector("[data-community-select-all]").addEventListener("change",e=>{
+      panel.querySelectorAll("[data-community-select]").forEach(box=>box.checked=e.target.checked);
+    });
+    renderRows();
   };
-  toolbar.querySelector("[data-comments-search]")?.addEventListener("input",render);
-  toolbar.querySelector("[data-comments-video]")?.addEventListener("change",render);
-  render();
+  tabs.forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.communityTab)));
+  showTab("comments");
 }
 async function renderStudioResearch(content) {
   content.insertAdjacentHTML("beforeend",'<form class="studio-toolbar" data-research-form><input type="search" name="term" placeholder="Search video topics and titles" aria-label="Search video topics and titles"><button type="submit">Search</button></form><div class="studio-nav-list" data-research-results><p class="studio-note">Loading popular public videos…</p></div>');
@@ -1167,6 +1222,7 @@ function renderChannelCustomization(tab = "profile") {
     const totalViews=videos.reduce((sum,v)=>sum+Number(v.views_count||0),0);
     const content=grid.querySelector(".studio-main"); if(!content)return;
      if(key==="analytics"){renderStudioAnalytics(content, activeChannelData?.channel, activeChannelData?.videos || []); saveRoute({ channel: activeChannelData?.channel?.handle, studio: "analytics", tab: null, page: null }, "push"); return;}
+    if(key==="community"){content.innerHTML='<div class="studio-heading"><div><h1>Community</h1><p>Manage conversations and posts on your MeoTube channel.</p></div><div class="studio-heading-actions"><button type="button" data-studio-return>Channel customization</button><button type="button" data-studio-view>View channel</button></div></div>';content.querySelector("[data-studio-return]")?.addEventListener("click",()=>renderChannelCustomization("profile"));content.querySelector("[data-studio-view]")?.addEventListener("click",()=>renderChannelPage("home"));renderStudioCommunity(content,videos,posts);saveRoute({channel:activeChannelData?.channel?.handle,studio:"community",tab:null,page:null},"push");return;}
     grid.querySelectorAll("[data-studio-nav]").forEach(item=>{item.classList.toggle("active",item.dataset.studioNav===key);if(item.dataset.studioNav===key)item.setAttribute("aria-current","page");else item.removeAttribute("aria-current");});
     const sections={
       dashboard:{title:"Dashboard",description:"An overview of your channel.",body:""},
