@@ -2173,3 +2173,13 @@ body.studio-mode .studio-community-guidelines-panel[hidden]{display:none!importa
 .studio-home-add-menu button:active{background:#333}
 .studio-home-add:focus-visible{outline:2px solid #fff;outline-offset:3px}
 @media(max-width:680px){.studio-home-add-controls{width:auto;align-self:flex-start}.studio-home-add-menu{right:0;left:auto}}
+
+
+/* MeoTube section overflow menu */
+.studio-home-section-actions{position:relative;align-self:flex-start;flex:0 0 auto}
+.studio-home-more{width:36px;height:36px;border:1px solid #383838;border-radius:50%;background:#202020;color:#f5f5f5;font-size:24px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.studio-home-more:hover,.studio-home-more[aria-expanded="true"]{border-color:#ffd600;color:#ffd600;background:#292610}
+.studio-home-section-menu{position:absolute;z-index:20;right:0;top:40px;min-width:140px;padding:6px;background:#202020;border:1px solid #414141;border-radius:10px;box-shadow:0 8px 24px #0009}
+.studio-home-section-menu[hidden]{display:none}
+.studio-home-section-menu button{width:100%;padding:10px 13px;border:0;border-radius:7px;background:transparent;color:#f5f5f5;text-align:left;cursor:pointer;font:inherit}
+.studio-home-section-menu button:hover,.studio-home-section-menu button:focus-visible{background:#3a3210;color:#ffd600;outline:none}
