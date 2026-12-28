@@ -907,7 +907,25 @@ function openStudioSettings() {
       if (!channelId) {
         panel.innerHTML = '<div class="studio-settings-section-title"><div><h3>Community moderation</h3><p>Select a channel to manage its community.</p></div></div>';
       } else {
-        panel.innerHTML = '<div data-moderation-settings><div class="studio-settings-section-title"><div><h3>Comment moderation</h3><p>These controls apply only to the selected channel.</p></div></div><label class="studio-settings-field">Comment handling<select name="moderation-mode"><option value="allow_all">Allow all comments</option><option value="hold_suspicious">Hold potentially suspicious comments</option><option value="hold_all">Hold all comments for review</option><option value="off">Disable comments</option></select></label><label class="studio-settings-field"><span><input type="checkbox" name="moderation-links"> Hold comments containing links</span></label><label class="studio-settings-field"><span><input type="checkbox" name="moderation-spam"> Detect repeated-character spam</span></label><label class="studio-settings-field">Blocked words<textarea name="moderation-words" rows="5" maxlength="4000" placeholder="One word or phrase per line"></textarea></label><p class="studio-settings-note">Potentially suspicious comments are held for review. Existing comments remain unchanged.</p><div class="studio-settings-section-title"><div><h3>Hidden users</h3><p>Comments from hidden users will not be shown publicly.</p></div></div><div data-hidden-users>Loading hidden users…</div><p class="studio-settings-status" data-moderation-status role="status"></p></div>';
+        panel.innerHTML = '<div class="studio-community-moderation" data-moderation-settings>' +
+          '<div class="studio-community-intro"><span class="studio-community-brand">MEOTUBE CREATOR STUDIO</span><h3>Community moderation</h3><p>Choose how comments, live chat messages and viewer posts are managed on this channel.</p></div>' +
+          '<section class="studio-community-card"><div class="studio-community-card-heading"><div><h4>Comments on new content</h4><p>Set the default behavior for comments on your videos.</p></div></div>' +
+          '<div class="studio-community-setting-row"><div><strong>Comments</strong><small>Allow viewers to comment on new content.</small></div><select name="comments-enabled" aria-label="Comments"><option value="on">On</option><option value="off">Off</option></select></div>' +
+          '<div class="studio-community-setting-row"><div><strong>Moderation</strong><small>Choose how strictly comments are reviewed.</small></div><select name="comment-moderation" aria-label="Comment moderation"><option value="basic">Basic</option><option value="strict">Strict</option></select></div></section>' +
+          '<section class="studio-community-card"><div class="studio-community-card-heading"><div><h4>Messages in your live chat</h4><p>Moderation preferences for live chat messages.</p></div></div>' +
+          '<div class="studio-community-setting-row"><div><strong>Moderation</strong><small>Choose the moderation level for live chat.</small></div><select name="live-chat-moderation" aria-label="Live chat moderation"><option value="basic">Basic</option><option value="strict">Strict</option></select></div>' +
+          '<p class="studio-community-note">These preferences are saved for the live chat feature. Live chat enforcement will be connected when that module is enabled.</p></section>' +
+          '<section class="studio-community-card"><div class="studio-community-card-heading"><div><h4>Posts in your Community</h4><p>Control whether viewers can create posts on your channel.</p></div></div>' +
+          '<div class="studio-community-setting-row"><div><strong>Viewer posts</strong><small>Allow viewers to publish Community posts.</small></div><select name="viewer-posts-enabled" aria-label="Viewer posts"><option value="on">On</option><option value="off">Off</option></select></div>' +
+          '<div class="studio-community-setting-row"><div><strong>Moderation</strong><small>Choose the review level for viewer posts.</small></div><select name="viewer-posts-moderation" aria-label="Viewer post moderation"><option value="basic">Basic</option><option value="strict">Strict</option></select></div>' +
+          '<div class="studio-community-setting-row"><div><strong>Who can post</strong><small>Choose who is allowed to create posts.</small></div><select name="viewer-posts-who" aria-label="Who can post"><option value="everyone">Everyone</option><option value="subscribers">Subscribers</option></select></div>' +
+          '<div class="studio-community-setting-row"><div><strong>Minimum subscription time</strong><small>Required subscription duration before posting.</small></div><select name="minimum-subscription-time" aria-label="Minimum subscription time"><option value="none">No minimum</option><option value="1d">1 day</option><option value="1w">1 week</option><option value="1m">1 month</option><option value="3m">3 months</option></select></div>' +
+          '<p class="studio-community-note">Viewer post access settings are saved to this channel. Posting eligibility checks will be applied as the Community posting flow is connected.</p></section>' +
+          '<section class="studio-community-card"><div class="studio-community-card-heading"><div><h4>Blocked words</h4><p>Comments and posts containing these words or phrases can be held for review.</p></div></div>' +
+          '<label class="studio-community-field">Blocked words<textarea name="moderation-words" rows="4" maxlength="4000" placeholder="Separate words and phrases by commas."></textarea></label>' +
+          '<label class="studio-community-check"><input type="checkbox" name="hold-links-hashtags"><span><strong>Hold comments with hashtags and URLs for review</strong><small>Comments and viewer posts with hashtags and URLs will be held. This setting does not apply to you, moderators, or approved users. URLs and hashtags are already blocked in live chat messages.</small></span></label></section>' +
+          '<section class="studio-community-card"><div class="studio-community-card-heading"><div><h4>Hidden users</h4><p>Comments from hidden users are not shown publicly.</p></div></div><div data-hidden-users><p class="studio-community-note">Loading hidden users…</p></div></section>' +
+          '<p class="studio-settings-status" data-moderation-status role="status" aria-live="polite"></p></div>';
         const box = panel.querySelector("[data-moderation-settings]");
         const status = box.querySelector("[data-moderation-status]");
         const loaded = await supabase.rpc("get_channel_moderation_settings",{p_channel_id:channelId});
@@ -915,23 +933,28 @@ function openStudioSettings() {
           status.textContent = "Could not load moderation settings: " + loaded.error.message;
         } else {
           const cfg = loaded.data || {};
-          box.querySelector('[name="moderation-mode"]').value = cfg.comment_mode || "allow_all";
-          box.querySelector('[name="moderation-links"]').checked = !!cfg.block_links;
-          box.querySelector('[name="moderation-spam"]').checked = cfg.spam_filter !== false;
-          box.querySelector('[name="moderation-words"]').value = Array.isArray(cfg.blocked_words) ? cfg.blocked_words.join("\n") : "";
+          box.querySelector('[name="comments-enabled"]').value = cfg.comments_enabled === false || cfg.comment_mode === "off" ? "off" : "on";
+          box.querySelector('[name="comment-moderation"]').value = cfg.comment_moderation || (cfg.comment_mode === "hold_all" ? "strict" : "basic");
+          box.querySelector('[name="live-chat-moderation"]').value = cfg.live_chat_moderation || "basic";
+          box.querySelector('[name="viewer-posts-enabled"]').value = cfg.viewer_posts_enabled === false ? "off" : "on";
+          box.querySelector('[name="viewer-posts-moderation"]').value = cfg.viewer_posts_moderation || "basic";
+          box.querySelector('[name="viewer-posts-who"]').value = cfg.viewer_posts_who_can_post || "subscribers";
+          box.querySelector('[name="minimum-subscription-time"]').value = cfg.minimum_subscription_time || "1d";
+          box.querySelector('[name="hold-links-hashtags"]').checked = !!cfg.hold_links_and_hashtags;
+          box.querySelector('[name="moderation-words"]').value = Array.isArray(cfg.blocked_words) ? cfg.blocked_words.join(", ") : "";
           status.textContent = "Settings loaded from MeoTube database.";
         }
         const hidden = await supabase.rpc("list_channel_hidden_users",{p_channel_id:channelId});
         const host = box.querySelector("[data-hidden-users]");
         if (hidden.error) host.textContent = "Hidden users could not be loaded: " + hidden.error.message;
-        else if (!(hidden.data||[]).length) host.innerHTML = '<p class="studio-settings-note">No hidden users.</p>';
+        else if (!(hidden.data||[]).length) host.innerHTML = '<p class="studio-community-note">No hidden users.</p>';
         else host.innerHTML = hidden.data.map(item=>'<div class="studio-team-member"><span>'+safe(item.user_id)+'</span><button type="button" data-unhide-user="'+safe(item.user_id)+'">Unhide</button></div>').join("");
         host.querySelectorAll("[data-unhide-user]").forEach(btn=>btn.addEventListener("click",async()=>{
           btn.disabled=true;
           const result=await supabase.rpc("set_channel_hidden_user",{p_channel_id:channelId,p_user_id:btn.dataset.unhideUser,p_hidden:false,p_reason:null});
           if(result.error){status.textContent="Could not unhide user: "+result.error.message;btn.disabled=false;return;}
           btn.closest(".studio-team-member").remove();
-          if(!host.children.length)host.innerHTML='<p class="studio-settings-note">No hidden users.</p>';
+          if(!host.children.length)host.innerHTML='<p class="studio-community-note">No hidden users.</p>';
           status.textContent="User unhidden.";
         }));
       }
@@ -944,11 +967,17 @@ function openStudioSettings() {
     const moderationBox=dialog.querySelector("[data-moderation-settings]");
     if(moderationBox){
       const channelId=activeChannelData?.channel?.id;
-      const words=moderationBox.querySelector('[name="moderation-words"]').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).slice(0,100);
+      const words=moderationBox.querySelector('[name="moderation-words"]').value.split(",").map(x=>x.trim()).filter(Boolean).slice(0,100);
       const save=await supabase.rpc("save_channel_moderation_settings",{p_channel_id:channelId,p_settings:{
-        comment_mode:moderationBox.querySelector('[name="moderation-mode"]').value,
-        block_links:moderationBox.querySelector('[name="moderation-links"]').checked,
-        spam_filter:moderationBox.querySelector('[name="moderation-spam"]').checked,
+        comments_enabled:moderationBox.querySelector('[name="comments-enabled"]').value==="on",
+        comment_moderation:moderationBox.querySelector('[name="comment-moderation"]').value,
+        live_chat_moderation:moderationBox.querySelector('[name="live-chat-moderation"]').value,
+        viewer_posts_enabled:moderationBox.querySelector('[name="viewer-posts-enabled"]').value==="on",
+        viewer_posts_moderation:moderationBox.querySelector('[name="viewer-posts-moderation"]').value,
+        viewer_posts_who_can_post:moderationBox.querySelector('[name="viewer-posts-who"]').value,
+        minimum_subscription_time:moderationBox.querySelector('[name="minimum-subscription-time"]').value,
+        hold_links_and_hashtags:moderationBox.querySelector('[name="hold-links-hashtags"]').checked,
+        spam_filter:true,
         blocked_words:words
       }});
       const status=moderationBox.querySelector("[data-moderation-status]");
