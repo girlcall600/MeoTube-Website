@@ -1268,3 +1268,38 @@ body.studio-mode .studio-content-tabs{
     margin-bottom:3px;
   }
 }
+
+
+/* Larger category labels and clearer Studio sidebar navigation */
+body.studio-mode .studio-content-tabs button{
+  font-size:15px;
+  font-weight:700;
+}
+body.studio-mode .studio-content-heading{
+  margin-bottom:1px;
+}
+body.studio-mode .studio-content-tabs{
+  margin-top:0;
+}
+body.studio-mode .studio-rail .studio-nav-link{
+  font-size:15px;
+  font-weight:700;
+}
+.chip{
+  font-size:15px;
+  font-weight:700;
+}
+@media(max-width:700px){
+  body.studio-mode .studio-content-tabs button{
+    font-size:14px;
+  }
+  body.studio-mode .studio-rail .studio-nav-link{
+    font-size:14px;
+  }
+  .chip{
+    font-size:14px;
+  }
+  body.studio-mode .studio-content-heading{
+    margin-bottom:0;
+  }
+}
