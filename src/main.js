@@ -601,6 +601,45 @@ function getStudioPreferences() {
   try { return Object.assign({ currency: "USD" }, JSON.parse(localStorage.getItem("meotube_studio_preferences") || "{}")); }
   catch (_) { return { currency: "USD" }; }
 }
+async function loadPlatformAgreementsPanel(panel) {
+  panel.innerHTML = '<div class="studio-settings-section-title"><div><h3>MeoTube Agreements</h3><p>Read the current terms and record your acceptance.</p></div></div><p class="studio-settings-note">Loading published agreements…</p>';
+  if (!currentSession?.user?.id) {
+    panel.innerHTML = '<div class="studio-settings-section-title"><div><h3>MeoTube Agreements</h3><p>Sign in to review and accept agreements.</p></div></div><p class="studio-settings-note">Your acceptance record is linked to your MeoTube account.</p>';
+    return;
+  }
+  const channelId = activeChannelData?.channel?.id || null;
+  const result = await supabase.rpc("get_my_platform_agreement_status", {p_channel_id:channelId});
+  if (result.error) {
+    panel.innerHTML = '<div class="studio-settings-section-title"><div><h3>MeoTube Agreements</h3></div></div><p class="studio-settings-note">Could not load agreements: '+safe(result.error.message)+'</p>';
+    return;
+  }
+  const docs = result.data || [];
+  if (!docs.length) {
+    panel.innerHTML = '<div class="studio-settings-section-title"><div><h3>MeoTube Agreements</h3></div></div><p class="studio-settings-note">No published agreements are available.</p>';
+    return;
+  }
+  panel.dataset.agreementPanel = "true";
+  panel.dataset.agreementChannel = channelId || "";
+  panel.innerHTML = '<div class="studio-settings-section-title"><div><h3>MeoTube Agreements</h3><p>Review each current document. Your acceptance is stored against your account and, where applicable, your channel.</p></div></div>' +
+    docs.map(doc => {
+      const scoped = doc.agreement_type !== "terms_of_service";
+      const accepted = doc.accepted === true;
+      const disabled = scoped && !channelId;
+      const label = doc.agreement_type === "terms_of_service" ? "I agree to the MeoTube Terms of Service" :
+        doc.agreement_type === "creator_agreement" ? "I agree to the MeoTube Creator Agreement for this channel" :
+        "I agree to the MeoTube Monetization Agreement for this channel";
+      return '<article class="studio-agreement-card" data-agreement-type="'+safe(doc.agreement_type)+'" data-agreement-version="'+safe(doc.version)+'">' +
+        '<div class="studio-agreement-card-head"><div><h4>'+safe(doc.title)+'</h4><small>Version '+safe(doc.version)+' · Effective '+safe(new Date(doc.effective_at).toLocaleDateString())+'</small></div>' +
+        '<span class="studio-agreement-state '+(accepted?'accepted':'pending')+'">'+(accepted?'Accepted':'Not accepted')+'</span></div>' +
+        '<details class="studio-agreement-document"><summary>Read full agreement</summary><pre>'+safe(doc.body)+'</pre></details>' +
+        '<label class="studio-agreement-accept"><input type="checkbox" data-agreement-accept="'+safe(doc.agreement_type)+'" '+(accepted?'checked':'')+(disabled?' disabled':'')+'><span>'+safe(label)+'</span></label>' +
+        (accepted?'<p class="studio-settings-note">Accepted on '+safe(doc.accepted_at ? new Date(doc.accepted_at).toLocaleString() : "recorded")+'.</p>':"") +
+        (disabled?'<p class="studio-settings-note">Create or open your channel to accept this channel-specific agreement.</p>':"") +
+        '</article>';
+    }).join("") +
+    '<p class="studio-settings-note">Acceptance records are retained for compliance and version history. These documents are platform terms, not legal advice.</p>';
+}
+
 function openStudioSettings() {
   const prefs = getStudioPreferences();
   let dialog = $("#studio-settings-dialog");
@@ -1148,12 +1187,30 @@ function openStudioSettings() {
           status.textContent="User unhidden.";
         }));
       }
-    } else {
-      panel.innerHTML = '<div class="studio-settings-section-title"><div><h3>Agreements</h3><p>Creator agreements and policies.</p></div></div><p class="studio-settings-note">No agreement settings are connected yet.</p>';
+    } else if (button.dataset.settingsCategory === "agreements") {
+      await loadPlatformAgreementsPanel(panel);
     }
   }));
   dialog.querySelectorAll("[data-settings-close]").forEach(button=>button.addEventListener("click",()=>dialog.close()));
   dialog.querySelector("[data-settings-save]").addEventListener("click",async()=>{
+    const agreementPanel=dialog.querySelector("[data-agreement-panel]");
+    if (agreementPanel) {
+      if (!currentSession?.user?.id) { dialog.querySelector("[data-settings-status]").textContent="Sign in before accepting agreements."; return; }
+      const cards=[...agreementPanel.querySelectorAll("[data-agreement-type]")];
+      const missing=cards.filter(card=>!card.querySelector("[data-agreement-accept]")?.checked);
+      if (missing.length) { dialog.querySelector("[data-settings-status]").textContent="Please read and accept every available agreement before saving."; return; }
+      const channelId=agreementPanel.dataset.agreementChannel || null;
+      const acceptances=cards.map(card=>({
+        agreement_type:card.dataset.agreementType,
+        version:card.dataset.agreementVersion,
+        channel_id:card.dataset.agreementType==="terms_of_service" ? null : channelId
+      }));
+      const save=await supabase.rpc("accept_platform_agreements",{p_acceptances:acceptances});
+      if(save.error){dialog.querySelector("[data-settings-status]").textContent="Could not record acceptance: "+save.error.message;return;}
+      dialog.querySelector("[data-settings-status]").textContent="Your agreement acceptance has been securely recorded.";
+      await loadPlatformAgreementsPanel(agreementPanel);
+      return;
+    }
     const moderationBox=dialog.querySelector("[data-moderation-settings]");
     if(moderationBox){
       const channelId=activeChannelData?.channel?.id;
