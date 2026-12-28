@@ -1870,3 +1870,42 @@ body.studio-mode .studio-upload-tags-box input::placeholder{color:#888}
   body.studio-mode .studio-upload-field textarea{min-height:130px}
   body.studio-mode .studio-upload-tags-box{max-height:190px}
 }
+
+
+/* MeoTube Upload defaults: advanced settings layout */
+body.studio-mode .studio-advanced-group{
+  padding:18px 0 5px;margin:0 0 12px;border-bottom:1px solid #303030;
+}
+body.studio-mode .studio-advanced-group:last-of-type{border-bottom:0}
+body.studio-mode .studio-advanced-group>h3{
+  margin:0 0 17px;color:#f1f1f1;font-size:15px;font-weight:700;
+}
+body.studio-mode .studio-upload-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;row-gap:2px;
+}
+body.studio-mode .studio-upload-grid .studio-upload-field{min-width:0}
+body.studio-mode .studio-upload-field select{
+  min-height:44px;padding:0 12px;border:1px solid #555;border-radius:8px;
+  background:#1b1b1b;color:#eee;font-size:13px;
+}
+body.studio-mode .studio-upload-help{
+  display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;
+  margin-left:4px;border:1px solid #888;border-radius:50%;color:#bbb;
+  font-size:10px;font-weight:600;cursor:help;vertical-align:middle;
+}
+body.studio-mode .studio-upload-check{
+  display:flex;align-items:flex-start;gap:12px;padding:6px 0 16px;
+  color:#eee;font-size:13px;cursor:pointer;
+}
+body.studio-mode .studio-upload-check input{
+  width:17px;height:17px;margin:1px 0 0;accent-color:#ffd600;flex:0 0 auto;
+}
+body.studio-mode .studio-upload-check span{display:flex;flex-direction:column;gap:5px}
+body.studio-mode .studio-upload-check strong{font-size:13px;font-weight:600}
+body.studio-mode .studio-upload-check small{color:#999;font-size:11px;line-height:1.5}
+body.studio-mode .studio-advanced-group .studio-upload-field{margin-bottom:17px}
+body.studio-mode .studio-advanced-group .studio-settings-note{margin:10px 0 15px}
+@media(max-width:620px){
+  body.studio-mode .studio-upload-grid{grid-template-columns:minmax(0,1fr);gap:0}
+  body.studio-mode .studio-advanced-group{padding-top:14px}
+}
