@@ -2116,3 +2116,37 @@ body.studio-mode .studio-community-guidelines-panel[hidden]{display:none!importa
 .studio-agreement-document pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;background:#101010;border:1px solid #303030;border-radius:8px;padding:12px;color:#ddd;font-family:inherit;font-size:12px;line-height:1.65;margin:10px 0 0}
 .studio-agreement-accept{display:flex;align-items:flex-start;gap:9px;line-height:1.5;font-size:13px;cursor:pointer}
 .studio-agreement-accept input{accent-color:#ffd600;margin-top:3px;flex:0 0 auto}
+
+/* MeoTube Creator Studio — Home tab layout editor */
+.studio-home-editor{color:#f5f5f5;background:#0f0f0f;padding:18px;border-radius:14px}
+.studio-home-tabs-intro,.studio-home-layout-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin:4px 0 22px}
+.studio-home-tabs-intro h2,.studio-home-layout-head h2{font-size:20px;margin:0 0 7px;color:#fff}
+.studio-home-tabs-intro p,.studio-home-layout-head p,.studio-home-limit-note{margin:0;color:#aaa;font-size:13px;line-height:1.5}
+.studio-home-tabs-intro a{color:#9ab8e8;text-decoration:none;white-space:nowrap;font-size:13px}
+.studio-home-add-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.studio-home-add-controls select,.studio-home-select-label select{background:#181818;border:1px solid #393939;border-radius:8px;color:#eee;padding:10px;max-width:220px}
+.studio-home-add{background:#ffd600;color:#151515;border:0;border-radius:22px;padding:10px 16px;font-weight:700;cursor:pointer;white-space:nowrap}
+.studio-home-section-list{display:flex;flex-direction:column;gap:12px}
+.studio-home-section-card{display:flex;align-items:stretch;gap:12px;background:#171717;border:1px solid #303030;border-radius:12px;padding:14px;min-width:0}
+.studio-home-section-card.dragging{opacity:.45;border-color:#ffd600}
+.studio-home-section-order{display:flex;flex-direction:column;align-items:center;gap:6px;color:#888;flex:0 0 34px}
+.studio-home-section-order>span{font-size:22px;cursor:grab;line-height:1.2}
+.studio-home-section-order button{border:1px solid #383838;background:#202020;color:#ddd;border-radius:6px;width:28px;height:26px;cursor:pointer}
+.studio-home-section-order button:disabled{opacity:.25;cursor:default}
+.studio-home-section-main{flex:1;min-width:0}
+.studio-home-section-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.studio-home-section-heading h3{font-size:15px;margin:0;color:#fff;overflow-wrap:anywhere}
+.studio-home-section-heading small{display:block;color:#888;font-size:11px;text-transform:capitalize;margin-top:4px}
+.studio-home-section-heading label{color:#bbb;font-size:12px;white-space:nowrap}
+.studio-home-section-heading input{accent-color:#ffd600}
+.studio-home-remove{align-self:flex-start;background:transparent;border:0;color:#aaa;font-size:23px;cursor:pointer;padding:0 4px}
+.studio-home-remove:hover{color:#ffd600}
+.studio-home-item-preview{display:flex;align-items:center;gap:12px;margin-top:12px;min-width:0}
+.studio-home-item-preview img,.studio-home-thumb-fallback,.studio-home-item-preview>span{width:112px;height:64px;object-fit:cover;border-radius:7px;background:#242424;display:grid;place-items:center;color:#ffd600;flex:0 0 auto}
+.studio-home-item-preview strong{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.studio-home-item-preview small{display:block;color:#999;font-size:11px;margin-bottom:4px}
+.studio-home-count-preview,.studio-home-description{margin:12px 0 0;color:#aaa;font-size:13px}
+.studio-home-select-label{display:flex;align-items:center;gap:10px;margin-top:12px;color:#aaa;font-size:12px}
+.studio-home-select-label select{flex:1;min-width:0}
+.studio-home-limit-note{margin-top:16px}
+@media(max-width:680px){.studio-home-editor{padding:12px}.studio-home-tabs-intro,.studio-home-layout-head{flex-direction:column}.studio-home-add-controls{width:100%}.studio-home-add-controls select{flex:1;min-width:0;max-width:none}.studio-home-section-card{padding:10px;gap:7px}.studio-home-section-order{flex-basis:27px}.studio-home-section-heading{align-items:flex-start}.studio-home-item-preview img,.studio-home-thumb-fallback,.studio-home-item-preview>span{width:88px;height:52px}.studio-home-select-label{align-items:flex-start;flex-direction:column}.studio-home-select-label select{width:100%;max-width:none}}
