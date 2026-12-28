@@ -630,8 +630,63 @@ function openStudioSettings() {
     if (button.dataset.settingsCategory === "general") {
       panel.innerHTML = '<div class="studio-settings-section-title"><div><h3>Default units</h3></div><span class="studio-settings-info" title="This preference is saved on this browser.">?</span></div><label class="studio-settings-field">Currency<select name="currency"><option value="AFN">Afghanistan — AFN (Afghani)</option><option value="AMD">Armenia — AMD (Armenian Dram)</option><option value="AZN">Azerbaijan — AZN (Azerbaijani Manat)</option><option value="BHD">Bahrain — BHD (Bahraini Dinar)</option><option value="BDT">Bangladesh — BDT (Taka)</option><option value="BTN">Bhutan — BTN (Ngultrum)</option><option value="BND">Brunei — BND (Brunei Dollar)</option><option value="KHR">Cambodia — KHR (Riel)</option><option value="CNY">China — CNY (Yuan)</option><option value="EUR">Cyprus — EUR (Euro)</option><option value="GEL">Georgia — GEL (Lari)</option><option value="INR">India — INR (Indian Rupee)</option><option value="IDR">Indonesia — IDR (Rupiah)</option><option value="IRR">Iran — IRR (Iranian Rial)</option><option value="IQD">Iraq — IQD (Iraqi Dinar)</option><option value="ILS">Israel — ILS (New Israeli Shekel)</option><option value="JPY">Japan — JPY (Yen)</option><option value="JOD">Jordan — JOD (Jordanian Dinar)</option><option value="KZT">Kazakhstan — KZT (Tenge)</option><option value="KWD">Kuwait — KWD (Kuwaiti Dinar)</option><option value="KGS">Kyrgyzstan — KGS (Som)</option><option value="LAK">Laos — LAK (Kip)</option><option value="LBP">Lebanon — LBP (Lebanese Pound)</option><option value="MYR">Malaysia — MYR (Ringgit)</option><option value="MVR">Maldives — MVR (Rufiyaa)</option><option value="MNT">Mongolia — MNT (Tugrik)</option><option value="MMK">Myanmar — MMK (Kyat)</option><option value="NPR">Nepal — NPR (Nepalese Rupee)</option><option value="KPW">North Korea — KPW (North Korean Won)</option><option value="OMR">Oman — OMR (Omani Rial)</option><option value="PKR">Pakistan — PKR (Pakistani Rupee)</option><option value="ILS">Palestine — ILS (New Israeli Shekel (commonly used))</option><option value="PHP">Philippines — PHP (Philippine Peso)</option><option value="QAR">Qatar — QAR (Qatari Riyal)</option><option value="RUB">Russia — RUB (Russian Ruble)</option><option value="SAR">Saudi Arabia — SAR (Saudi Riyal)</option><option value="SGD">Singapore — SGD (Singapore Dollar)</option><option value="KRW">South Korea — KRW (South Korean Won)</option><option value="LKR">Sri Lanka — LKR (Sri Lankan Rupee)</option><option value="SYP">Syria — SYP (Syrian Pound)</option><option value="TWD">Taiwan — TWD (New Taiwan Dollar)</option><option value="TJS">Tajikistan — TJS (Somoni)</option><option value="THB">Thailand — THB (Baht)</option><option value="USD">Timor-Leste — USD (US Dollar)</option><option value="TRY">Türkiye — TRY (Turkish Lira)</option><option value="TMT">Turkmenistan — TMT (Manat)</option><option value="AED">United Arab Emirates — AED (UAE Dirham)</option><option value="UZS">Uzbekistan — UZS (Uzbekistani Soʻm)</option><option value="VND">Vietnam — VND (Dong)</option><option value="YER">Yemen — YER (Yemeni Rial)</option><option value="USD">Other — USD (US Dollar)</option><option value="GBP">United Kingdom — GBP (Pound Sterling)</option><option value="CAD">Canada — CAD (Canadian Dollar)</option><option value="AUD">Australia — AUD (Australian Dollar)</option><option value="HKD">Hong Kong — HKD (Hong Kong Dollar)</option><option value="MOP">Macau — MOP (Pataca)</option></select></label><p class="studio-settings-note">Other settings categories will be enabled as their controls are connected.</p>';
       panel.querySelector('[name="currency"]').value = prefs.currency || "USD";
+    } else if (button.dataset.settingsCategory === "channel") {
+      const channelId = activeChannelData?.channel?.id || "default";
+      let channelPrefs = {};
+      try { channelPrefs = JSON.parse(localStorage.getItem("meotube_channel_settings_" + channelId) || "{}"); } catch (_) {}
+      let keywords = Array.isArray(channelPrefs.keywords) ? channelPrefs.keywords : [];
+      const renderKeywords = () => {
+        const host = panel.querySelector("[data-channel-keywords]");
+        if (!host) return;
+        host.innerHTML = keywords.map((word,index)=>'<span class="studio-keyword-chip">'+safe(word)+'<button type="button" data-keyword-remove="'+index+'" aria-label="Remove '+safe(word)+'">×</button></span>').join("");
+        host.querySelectorAll("[data-keyword-remove]").forEach(remove=>remove.addEventListener("click",()=>{
+          keywords.splice(Number(remove.dataset.keywordRemove),1); renderKeywords();
+        }));
+      };
+      panel.innerHTML = '<div class="studio-channel-tabs" role="tablist"><button type="button" class="active" data-channel-tab="basic">Basic info</button><button type="button" data-channel-tab="advanced">Advanced settings</button><button type="button" data-channel-tab="features">Feature eligibility</button></div>'+
+        '<div data-channel-panel><div class="studio-settings-section-title"><div><h3>Country of residence</h3></div></div>'+
+        '<label class="studio-settings-field">Country of residence<select name="channel-country"><option>Pakistan</option><option>Afghanistan</option><option>Bangladesh</option><option>India</option><option>United Arab Emirates</option><option>Saudi Arabia</option><option>United Kingdom</option><option>United States</option><option>Canada</option><option>Australia</option><option>Türkiye</option><option>Malaysia</option><option>Indonesia</option><option>Qatar</option><option>Oman</option><option>Kuwait</option><option>Sri Lanka</option><option>Nepal</option><option>Other</option></select></label>'+
+        '<p class="studio-channel-help">Choose the country where you are currently based. <a href="https://support.google.com/youtube/" target="_blank" rel="noopener">Learn more</a></p>'+
+        '<div class="studio-settings-section-title studio-keywords-heading"><div><h3>Keywords</h3><p>Add words that describe your channel.</p></div><button type="button" data-keywords-clear aria-label="Clear all keywords">×</button></div>'+
+        '<div class="studio-keywords-box"><div class="studio-keywords-chips" data-channel-keywords></div><input type="text" data-keyword-input maxlength="60" placeholder="Add a keyword and press Enter or comma"></div>'+
+        '<p class="studio-channel-help">Press Enter or comma after each keyword. You can remove individual keywords or clear all.</p></div>';
+      panel.querySelector('[name="channel-country"]').value = channelPrefs.country || "Pakistan";
+      renderKeywords();
+      const keywordInput = panel.querySelector("[data-keyword-input]");
+      keywordInput.addEventListener("keydown",event=>{
+        if(event.key==="Enter" || event.key===","){
+          event.preventDefault(); const word=keywordInput.value.trim().replace(/,$/,"");
+          if(word && !keywords.some(item=>item.toLowerCase()===word.toLowerCase())) keywords.push(word);
+          keywordInput.value=""; renderKeywords();
+        } else if(event.key==="Backspace" && !keywordInput.value && keywords.length){keywords.pop();renderKeywords();}
+      });
+      keywordInput.addEventListener("blur",()=>{
+        const word=keywordInput.value.trim().replace(/,$/,"");
+        if(word && !keywords.some(item=>item.toLowerCase()===word.toLowerCase())) keywords.push(word);
+        keywordInput.value=""; renderKeywords();
+      });
+      panel.querySelector("[data-keywords-clear]").addEventListener("click",()=>{keywords=[];renderKeywords();});
+      panel.querySelectorAll("[data-channel-tab]").forEach(tab=>tab.addEventListener("click",()=>{
+        panel.querySelectorAll("[data-channel-tab]").forEach(item=>item.classList.toggle("active",item===tab));
+        const body=panel.querySelector("[data-channel-panel]");
+        if(tab.dataset.channelTab==="basic"){
+          body.innerHTML='<div class="studio-settings-section-title"><div><h3>Country of residence</h3></div></div><label class="studio-settings-field">Country of residence<select name="channel-country"><option>Pakistan</option><option>Afghanistan</option><option>Bangladesh</option><option>India</option><option>United Arab Emirates</option><option>Saudi Arabia</option><option>United Kingdom</option><option>United States</option><option>Canada</option><option>Australia</option><option>Türkiye</option><option>Malaysia</option><option>Indonesia</option><option>Qatar</option><option>Oman</option><option>Kuwait</option><option>Sri Lanka</option><option>Nepal</option><option>Other</option></select></label><p class="studio-channel-help">Choose the country where you are currently based. <a href="https://support.google.com/youtube/" target="_blank" rel="noopener">Learn more</a></p><div class="studio-settings-section-title studio-keywords-heading"><div><h3>Keywords</h3><p>Add words that describe your channel.</p></div><button type="button" data-keywords-clear aria-label="Clear all keywords">×</button></div><div class="studio-keywords-box"><div class="studio-keywords-chips" data-channel-keywords></div><input type="text" data-keyword-input maxlength="60" placeholder="Add a keyword and press Enter or comma"></div><p class="studio-channel-help">Press Enter or comma after each keyword. You can remove individual keywords or clear all.</p>';
+          body.querySelector('[name="channel-country"]').value=channelPrefs.country||"Pakistan";
+          const host=body.querySelector("[data-channel-keywords]");
+          const draw=()=>{host.innerHTML=keywords.map((word,index)=>'<span class="studio-keyword-chip">'+safe(word)+'<button type="button" data-keyword-remove="'+index+'">×</button></span>').join("");host.querySelectorAll("[data-keyword-remove]").forEach(x=>x.addEventListener("click",()=>{keywords.splice(Number(x.dataset.keywordRemove),1);draw();}));};
+          draw();
+          const input=body.querySelector("[data-keyword-input]");
+          input.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===","){e.preventDefault();const w=input.value.trim().replace(/,$/,"");if(w&&!keywords.some(x=>x.toLowerCase()===w.toLowerCase()))keywords.push(w);input.value="";draw();}});
+          input.addEventListener("blur",()=>{const w=input.value.trim().replace(/,$/,"");if(w&&!keywords.some(x=>x.toLowerCase()===w.toLowerCase()))keywords.push(w);input.value="";draw();});
+          body.querySelector("[data-keywords-clear]").addEventListener("click",()=>{keywords=[];draw();});
+        } else if(tab.dataset.channelTab==="advanced"){
+          body.innerHTML='<div class="studio-settings-section-title"><div><h3>Advanced settings</h3><p>Additional channel controls will be connected here.</p></div></div><p class="studio-settings-note">No existing channel settings are changed from this tab yet.</p>';
+        } else {
+          body.innerHTML='<div class="studio-settings-section-title"><div><h3>Feature eligibility</h3><p>Feature availability depends on channel verification and account standing.</p></div></div><div class="studio-feature-status"><strong>Eligibility information</strong><p>MeoTube will show the channel features and verification requirements here when this check is connected.</p></div>';
+        }
+      }));
     } else {
-      const labels = {channel:"Channel",upload:"Upload defaults",permissions:"Permissions",community:"Community moderation",agreements:"Agreements"};
+      const labels = {upload:"Upload defaults",permissions:"Permissions",community:"Community moderation",agreements:"Agreements"};
       panel.innerHTML = '<div class="studio-settings-section-title"><div><h3>'+labels[button.dataset.settingsCategory]+'</h3><p>These settings are not connected yet.</p></div></div><p class="studio-settings-note">This section is reserved for MeoTube Creator Studio settings. No existing channel or account settings have been changed.</p>';
     }
   }));
@@ -639,6 +694,13 @@ function openStudioSettings() {
   dialog.querySelector("[data-settings-save]").addEventListener("click",()=>{
     const currency=dialog.querySelector('[name="currency"]')?.value;
     if(currency){localStorage.setItem("meotube_studio_preferences",JSON.stringify({currency}));prefs.currency=currency;}
+    const country=dialog.querySelector('[name="channel-country"]')?.value;
+    if(country){
+      const channelId=activeChannelData?.channel?.id||"default";
+      let keywords=[];
+      dialog.querySelectorAll("[data-channel-keywords] .studio-keyword-chip").forEach(chip=>keywords.push(chip.firstChild.textContent.trim()));
+      localStorage.setItem("meotube_channel_settings_"+channelId,JSON.stringify({country,keywords}));
+    }
     dialog.querySelector("[data-settings-status]").textContent="Settings saved on this browser.";
     dialog.close();
   });
