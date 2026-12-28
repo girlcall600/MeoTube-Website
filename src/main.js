@@ -722,8 +722,71 @@ function openStudioSettings() {
               '<div class="studio-feature-option"><span>Eligibility to apply for MeoTube monetization</span><span class="studio-feature-coming">Coming Soon</span></div><div class="studio-feature-verification">Additional verification and eligibility checks will be introduced in a future MeoTube update.</div></div></details>';
         }
       }));
+    } else if (button.dataset.settingsCategory === "upload") {
+      const channelId = activeChannelData?.channel?.id || "default";
+      let uploadPrefs = {};
+      try { uploadPrefs = JSON.parse(localStorage.getItem("meotube_upload_defaults_" + channelId) || "{}"); } catch (_) {}
+      let uploadTags = Array.isArray(uploadPrefs.tags) ? [...uploadPrefs.tags] : [];
+      const drawUploadTags = () => {
+        const host = panel.querySelector("[data-upload-tags]");
+        if (!host) return;
+        host.innerHTML = uploadTags.map((tag,index) => '<span class="studio-keyword-chip">' + safe(tag) +
+          '<button type="button" data-upload-tag-remove="' + index + '" aria-label="Remove ' + safe(tag) + '">×</button></span>').join("");
+        host.querySelectorAll("[data-upload-tag-remove]").forEach(remove => remove.addEventListener("click", () => {
+          uploadTags.splice(Number(remove.dataset.uploadTagRemove),1); drawUploadTags();
+        }));
+      };
+      const renderUploadBasic = () => {
+        panel.querySelectorAll("[data-upload-tab]").forEach(tab => tab.classList.toggle("active", tab.dataset.uploadTab === "basic"));
+        panel.querySelector("[data-upload-panel]").innerHTML =
+          '<label class="studio-upload-field">Description<textarea name="upload-description" maxlength="5000" rows="6" placeholder="Add a default description for your new videos...">' +
+          safe(uploadPrefs.description || "") + '</textarea><span class="studio-upload-counter"><span data-upload-description-count>' +
+          (uploadPrefs.description || "").length + '</span>/5000</span></label>' +
+          '<label class="studio-upload-field">Visibility<select name="upload-visibility"><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private">Private</option></select></label>' +
+          '<div class="studio-settings-section-title studio-keywords-heading"><div><h3>Tags</h3><p>Add default tags for your uploaded videos.</p></div>' +
+          '<button type="button" data-upload-tags-clear aria-label="Clear all tags">×</button></div>' +
+          '<div class="studio-keywords-box studio-upload-tags-box"><div class="studio-keywords-chips" data-upload-tags></div>' +
+          '<input type="text" data-upload-tag-input maxlength="100" placeholder="Add a tag and press Enter or comma"></div>' +
+          '<p class="studio-channel-help">Press Enter or comma to add a tag. Each tag can be removed separately.</p>';
+        panel.querySelector('[name="upload-visibility"]').value = uploadPrefs.visibility || "public";
+        const description = panel.querySelector('[name="upload-description"]');
+        const counter = panel.querySelector("[data-upload-description-count]");
+        description.addEventListener("input", () => { counter.textContent = description.value.length; });
+        const tagInput = panel.querySelector("[data-upload-tag-input]");
+        const addTag = () => {
+          const tag = tagInput.value.trim().replace(/,$/,"");
+          if (tag && !uploadTags.some(item => item.toLowerCase() === tag.toLowerCase())) uploadTags.push(tag);
+          tagInput.value = ""; drawUploadTags();
+        };
+        tagInput.addEventListener("keydown", event => {
+          if (event.key === "Enter" || event.key === ",") { event.preventDefault(); addTag(); }
+          else if (event.key === "Backspace" && !tagInput.value && uploadTags.length) { uploadTags.pop(); drawUploadTags(); }
+        });
+        tagInput.addEventListener("blur", addTag);
+        panel.querySelector("[data-upload-tags-clear]").addEventListener("click", () => { uploadTags = []; drawUploadTags(); });
+        drawUploadTags();
+      };
+      panel.innerHTML =
+        '<div class="studio-channel-tabs" role="tablist"><button type="button" class="active" data-upload-tab="basic">Basic info</button>' +
+        '<button type="button" data-upload-tab="advanced">Advanced settings</button></div><div data-upload-panel></div>';
+      renderUploadBasic();
+      panel.querySelectorAll("[data-upload-tab]").forEach(tab => tab.addEventListener("click", () => {
+        if (tab.dataset.uploadTab === "basic") { renderUploadBasic(); return; }
+        panel.querySelectorAll("[data-upload-tab]").forEach(item => item.classList.toggle("active", item === tab));
+        panel.querySelector("[data-upload-panel]").innerHTML =
+          '<section class="studio-advanced-group"><h3>Default video settings</h3>' +
+          '<label class="studio-upload-field">Category<select name="upload-category"><option value="">No category selected</option><option value="music">Music</option><option value="education">Education</option><option value="gaming">Gaming</option><option value="entertainment">Entertainment</option><option value="people">People & Blogs</option><option value="news">News & Politics</option><option value="sports">Sports</option><option value="film">Film & Animation</option><option value="howto">Howto & Style</option><option value="science">Science & Technology</option></select></label>' +
+          '<label class="studio-upload-field">Video language<select name="upload-language"><option value="">Not set</option><option value="en">English</option><option value="ur">Urdu</option><option value="ar">Arabic</option><option value="hi">Hindi</option></select></label>' +
+          '<label class="studio-upload-field">License<select name="upload-license"><option value="standard">Standard MeoTube License</option><option value="creative-commons">Creative Commons — Attribution</option></select></label>' +
+          '<label class="studio-toggle-row"><span><strong>Allow comments by default</strong><small>New uploads can use this default. You can change it for each video.</small></span><input type="checkbox" name="upload-comments"></label>' +
+          '</section><p class="studio-settings-note">These are browser-saved upload defaults. They will appear as defaults in the upload form; they do not change videos that have already been published.</p>';
+        panel.querySelector('[name="upload-category"]').value = uploadPrefs.category || "";
+        panel.querySelector('[name="upload-language"]').value = uploadPrefs.language || "";
+        panel.querySelector('[name="upload-license"]').value = uploadPrefs.license || "standard";
+        panel.querySelector('[name="upload-comments"]').checked = uploadPrefs.allowComments !== false;
+      }));
     } else {
-      const labels = {upload:"Upload defaults",permissions:"Permissions",community:"Community moderation",agreements:"Agreements"};
+      const labels = {permissions:"Permissions",community:"Community moderation",agreements:"Agreements"};
       panel.innerHTML = '<div class="studio-settings-section-title"><div><h3>'+labels[button.dataset.settingsCategory]+'</h3><p>These settings are not connected yet.</p></div></div><p class="studio-settings-note">This section is reserved for MeoTube Creator Studio settings. No existing channel or account settings have been changed.</p>';
     }
   }));
@@ -732,6 +795,20 @@ function openStudioSettings() {
     const currency=dialog.querySelector('[name="currency"]')?.value;
     if(currency){localStorage.setItem("meotube_studio_preferences",JSON.stringify({currency}));prefs.currency=currency;}
     const channelId=activeChannelData?.channel?.id||"default";
+    if (dialog.querySelector('[name="upload-description"]') || dialog.querySelector('[name="upload-category"]')) {
+      const uploadTags = Array.from(dialog.querySelectorAll("[data-upload-tags] .studio-keyword-chip"))
+        .map(chip => chip.firstChild.textContent.trim());
+      const uploadData = {
+        description: dialog.querySelector('[name="upload-description"]')?.value || "",
+        visibility: dialog.querySelector('[name="upload-visibility"]')?.value || "public",
+        tags: uploadTags,
+        category: dialog.querySelector('[name="upload-category"]')?.value || "",
+        language: dialog.querySelector('[name="upload-language"]')?.value || "",
+        license: dialog.querySelector('[name="upload-license"]')?.value || "standard",
+        allowComments: dialog.querySelector('[name="upload-comments"]')?.checked ?? true
+      };
+      localStorage.setItem("meotube_upload_defaults_" + channelId, JSON.stringify(uploadData));
+    }
     const country=dialog.querySelector('[name="channel-country"]')?.value;
     if(country){
       let keywords=[];
