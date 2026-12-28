@@ -1024,7 +1024,7 @@ function openStudioSettings() {
           };
           userManagementStatus.textContent = descriptions[link.dataset.roleLearn] || "";
         }));
-        box.querySelectorAll("[data-role-manage]").forEach(button => button.addEventListener("click", () => {
+        box.querySelectorAll("[data-role-manage]").forEach(button => button.addEventListener("click", async () => {
           const kind = button.dataset.roleManage;
           if (kind === "moderators") {
             const permissionsCategory = document.querySelector('[data-settings-category="permissions"]');
