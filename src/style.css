@@ -1470,8 +1470,8 @@ body.studio-mode .studio-earn-policy-copy{min-width:0}
 body.studio-mode .studio-earn-policy-copy h3{margin:1px 0 6px;color:#f4f4f4;font-size:14px;font-weight:800}
 body.studio-mode .studio-earn-policy-copy p{margin:0;color:#aaa;font-size:11px;line-height:1.65}
 body.studio-mode .studio-earn-policy-state{grid-column:2;justify-self:start;margin-top:1px;padding:4px 8px;border:1px solid #51402b;border-radius:20px;background:#211b14;color:#e8b978;font-size:9px;font-weight:750}
-body.studio-mode .studio-earn-progress{height:6px;margin:14px 0 7px;border-radius:8px;background:var(--earn-color);opacity:.9;overflow:hidden}
-body.studio-mode .studio-earn-progress span{display:block;width:0;height:100%;border-radius:8px;background:#fff}
+body.studio-mode .studio-earn-progress{height:7px;margin:14px 0 7px;border-radius:8px;background:#292929;opacity:1;overflow:hidden}
+body.studio-mode .studio-earn-progress span{display:block;width:0;height:100%;border-radius:8px;background:linear-gradient(90deg,#ef5350 0%,#ff9d38 38%,#f5d442 70%,#32c982 100%);transition:width .35s ease}
 body.studio-mode .studio-earn-policy-card>small{color:#777;font-size:9px;line-height:1.4}
 body.studio-mode .studio-earn-notice{display:flex;align-items:flex-start;gap:13px;padding:17px;border:1px solid #51421c;border-radius:12px;background:#1b180f}
 body.studio-mode .studio-earn-notice-icon{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:#3a2d0d;color:#ffd600;font-size:19px;font-weight:800}
