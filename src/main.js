@@ -798,8 +798,112 @@ function openStudioSettings() {
         panel.querySelector('[name="upload-comments-mode"]').value = uploadPrefs.commentsMode || (uploadPrefs.allowComments === false ? "off" : "on");
         panel.querySelector('[name="upload-moderation"]').value = uploadPrefs.moderation || "basic";
       }));
+    } else if (button.dataset.settingsCategory === "permissions") {
+      const channelId = activeChannelData?.channel?.id;
+      const permissionLabels = [
+        ["videos.view","View channel videos"],["videos.upload","Upload videos"],
+        ["videos.edit","Edit video details"],["videos.delete","Delete videos"],
+        ["videos.publish","Publish and schedule videos"],["comments.moderate","Moderate comments"],
+        ["analytics.view","View channel analytics"],["team.view","View team members"],
+        ["team.invite","Invite team members"]
+      ];
+      const roleDefaults = {
+        manager: {"videos.view":true,"videos.upload":true,"videos.edit":true,"videos.delete":true,"videos.publish":true,"comments.moderate":true,"analytics.view":true,"team.view":true,"team.invite":false},
+        editor: {"videos.view":true,"videos.upload":true,"videos.edit":true,"videos.delete":false,"videos.publish":true,"comments.moderate":false,"analytics.view":true,"team.view":false,"team.invite":false},
+        editor_limited: {"videos.view":true,"videos.upload":true,"videos.edit":false,"videos.delete":false,"videos.publish":false,"comments.moderate":false,"analytics.view":false,"team.view":false,"team.invite":false},
+        viewer: {"videos.view":true,"videos.upload":false,"videos.edit":false,"videos.delete":false,"videos.publish":false,"comments.moderate":false,"analytics.view":true,"team.view":false,"team.invite":false},
+        viewer_limited: {"videos.view":true,"videos.upload":false,"videos.edit":false,"videos.delete":false,"videos.publish":false,"comments.moderate":false,"analytics.view":false,"team.view":false,"team.invite":false}
+      };
+      const roleName = role => ({manager:"Manager",editor:"Editor",editor_limited:"Editor (Limited)",viewer:"Viewer",viewer_limited:"Viewer (Limited)"}[role] || role);
+      const renderPermissionsPanel = async () => {
+        if (!channelId) {
+          panel.innerHTML = '<div class="studio-settings-section-title"><div><h3>Channel permissions</h3><p>Select one of your channels to manage its team.</p></div></div><p class="studio-settings-note">Team access is configured separately for each channel.</p>';
+          return;
+        }
+        panel.innerHTML =
+          '<div class="studio-settings-section-title"><div><h3>Channel permissions</h3><p>Invite trusted people and control what they can do on this channel.</p></div><span class="studio-settings-info" title="The channel owner keeps full control. Bank, payout and ownership settings are never shared with team roles.">?</span></div>'+
+          '<form class="studio-team-invite-form" data-team-invite-form>'+
+            '<label class="studio-team-field">Email address<input type="email" name="team-email" required maxlength="254" placeholder="person@example.com"></label>'+
+            '<label class="studio-team-field">Role<select name="team-role"><option value="manager">Manager</option><option value="editor" selected>Editor</option><option value="editor_limited">Editor (Limited)</option><option value="viewer">Viewer</option><option value="viewer_limited">Viewer (Limited)</option></select></label>'+
+            '<div class="studio-team-permissions"><strong>Custom permissions</strong><p>Adjust the selected role before sending the invitation.</p><div class="studio-team-permission-grid">'+permissionLabels.map(([key,label])=>'<label><input type="checkbox" data-team-permission="'+key+'"><span>'+label+'</span></label>').join("")+'</div></div>'+
+            '<button class="studio-secondary-button studio-team-send" type="submit">Send invitation</button><p class="studio-team-status" data-team-status role="status"></p>'+
+          '</form>'+
+          '<section class="studio-team-section"><h4>Team members</h4><div data-team-members><p class="studio-team-muted">Loading team members…</p></div></section>'+
+          '<section class="studio-team-section"><h4>Pending invitations</h4><div data-team-invitations><p class="studio-team-muted">Loading invitations…</p></div></section>'+
+          '<section class="studio-team-section"><h4>Recent team activity</h4><div data-team-activity><p class="studio-team-muted">Loading activity…</p></div></section>';
+        const roleSelect = panel.querySelector('[name="team-role"]');
+        const setDefaultPermissions = () => {
+          const defaults = roleDefaults[roleSelect.value] || roleDefaults.editor;
+          panel.querySelectorAll("[data-team-permission]").forEach(input => { input.checked = defaults[input.dataset.teamPermission] === true; });
+        };
+        roleSelect.addEventListener("change",setDefaultPermissions);
+        setDefaultPermissions();
+        const status = panel.querySelector("[data-team-status]");
+        const loadTeamData = async () => {
+          const [members, invitations, activity] = await Promise.all([
+            supabase.rpc("channel_team_list",{p_channel_id:channelId}),
+            supabase.rpc("channel_team_list_invitations",{p_channel_id:channelId}),
+            supabase.rpc("channel_team_activity_list",{p_channel_id:channelId,p_limit:20})
+          ]);
+          if (members.error) {
+            panel.querySelector("[data-team-members]").innerHTML = '<p class="studio-team-muted">'+safe(members.error.message || "Only the channel owner can manage this team.")+'</p>';
+            panel.querySelector("[data-team-invitations]").innerHTML = "";
+            panel.querySelector("[data-team-activity]").innerHTML = "";
+            return;
+          }
+          const memberRows = members.data || [];
+          panel.querySelector("[data-team-members]").innerHTML = memberRows.length ? memberRows.map(member =>
+            '<div class="studio-team-row"><div class="studio-team-person"><strong>'+safe(member.display_name || member.email || "Team member")+'</strong><small>'+safe(member.email || "")+' · '+safe(roleName(member.role))+'</small></div><div class="studio-team-actions"><select data-member-role="'+safe(member.member_id)+'" aria-label="Role for '+safe(member.email || "team member")+'">'+
+            Object.entries({manager:"Manager",editor:"Editor",editor_limited:"Editor (Limited)",viewer:"Viewer",viewer_limited:"Viewer (Limited)"}).map(([value,label])=>'<option value="'+value+'" '+(member.role===value?"selected":"")+'>'+label+'</option>').join("")+
+            '</select><button type="button" class="studio-team-remove" data-member-remove="'+safe(member.member_id)+'">Remove</button></div></div>'
+          ).join("") : '<p class="studio-team-muted">No team members have accepted invitations yet.</p>';
+          panel.querySelectorAll("[data-member-role]").forEach(select => select.addEventListener("change",async()=>{
+            const result=await supabase.rpc("channel_team_update_member",{p_channel_id:channelId,p_member_id:select.dataset.memberRole,p_role:select.value,p_permissions:null});
+            if(result.error){status.textContent=result.error.message;return;}
+            status.textContent="Team role updated."; await loadTeamData();
+          }));
+          panel.querySelectorAll("[data-member-remove]").forEach(button=>button.addEventListener("click",async()=>{
+            if(!window.confirm("Remove this person from the channel team?")) return;
+            const result=await supabase.rpc("channel_team_remove_member",{p_channel_id:channelId,p_member_id:button.dataset.memberRemove});
+            if(result.error){status.textContent=result.error.message;return;}
+            status.textContent="Team member removed."; await loadTeamData();
+          }));
+          const inviteRows=invitations.data||[];
+          panel.querySelector("[data-team-invitations]").innerHTML=inviteRows.length?inviteRows.map(invite=>
+            '<div class="studio-team-row"><div class="studio-team-person"><strong>'+safe(invite.email)+'</strong><small>'+safe(roleName(invite.role))+' · Expires '+safe(new Date(invite.expires_at).toLocaleDateString())+'</small></div><button type="button" class="studio-team-remove" data-invite-revoke="'+safe(invite.invitation_id)+'">Revoke</button></div>'
+          ).join(""):'<p class="studio-team-muted">No pending invitations.</p>';
+          panel.querySelectorAll("[data-invite-revoke]").forEach(button=>button.addEventListener("click",async()=>{
+            const result=await supabase.rpc("channel_team_revoke_invitation",{p_channel_id:channelId,p_invitation_id:button.dataset.inviteRevoke});
+            if(result.error){status.textContent=result.error.message;return;}
+            status.textContent="Invitation revoked."; await loadTeamData();
+          }));
+          const activityRows=activity.data||[];
+          panel.querySelector("[data-team-activity]").innerHTML=activityRows.length?activityRows.map(item=>
+            '<div class="studio-team-activity-row"><span>'+safe(String(item.action||"").replaceAll("."," "))+'</span><small>'+safe(new Date(item.created_at).toLocaleString())+'</small></div>'
+          ).join(""):'<p class="studio-team-muted">No team activity recorded yet.</p>';
+        };
+        panel.querySelector("[data-team-invite-form]").addEventListener("submit",async event=>{
+          event.preventDefault();
+          const submit=panel.querySelector(".studio-team-send");
+          const email=panel.querySelector('[name="team-email"]').value.trim();
+          const role=roleSelect.value;
+          const permissions=Object.fromEntries(Array.from(panel.querySelectorAll("[data-team-permission]")).map(input=>[input.dataset.teamPermission,input.checked]));
+          submit.disabled=true; status.textContent="Sending secure invitation…";
+          const result=await supabase.functions.invoke("channel-team-invite-email",{body:{channel_id:channelId,email,role,permissions}});
+          submit.disabled=false;
+          if(result.error || result.data?.success!==true){
+            status.textContent=result.data?.message || result.error?.message || "Invitation could not be sent. Check the email provider and redirect URL configuration.";
+            return;
+          }
+          panel.querySelector('[name="team-email"]').value="";
+          status.textContent="Invitation email sent. The invited person must open it and sign in with the same email address.";
+          await loadTeamData();
+        });
+        await loadTeamData();
+      };
+      renderPermissionsPanel();
     } else {
-      const labels = {permissions:"Permissions",community:"Community moderation",agreements:"Agreements"};
+      const labels = {community:"Community moderation",agreements:"Agreements"};
       panel.innerHTML = '<div class="studio-settings-section-title"><div><h3>'+labels[button.dataset.settingsCategory]+'</h3><p>These settings are not connected yet.</p></div></div><p class="studio-settings-note">This section is reserved for MeoTube Creator Studio settings. No existing channel or account settings have been changed.</p>';
     }
   }));
@@ -3001,6 +3105,10 @@ if (supabase) {
   supabase.auth.onAuthStateChange((_event, session) => { updateAuthButton(session); updateNotificationBadge(0); if (["you","watch-later","subscriptions","playlists"].includes(view)) setView(view); });
 }
 
+function roleNameForInvite(role) {
+  return ({manager:"Manager",editor:"Editor",editor_limited:"Editor (Limited)",viewer:"Viewer",viewer_limited:"Viewer (Limited)"}[role] || "team member");
+}
+
 async function restoreRouteFromUrl() {
   if (activeHls) { activeHls.destroy(); activeHls = null; }
   if (supabase) {
@@ -3008,6 +3116,23 @@ async function restoreRouteFromUrl() {
     updateAuthButton(sessionResult.data?.session || null);
   }
   const params = currentRouteParams();
+  const teamInviteToken = params.get("team_invite");
+  if (teamInviteToken) {
+    if (!currentSession) {
+      showEmpty("Sign in to accept this team invitation", "Open the invitation email link again after signing in with the invited email address.");
+      return;
+    }
+    const accepted = await supabase.rpc("channel_team_accept_invite",{p_token:teamInviteToken});
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete("team_invite");
+    window.history.replaceState({},document.title,cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
+    if (accepted.error) {
+      showEmpty("Invitation was not accepted",accepted.error.message);
+    } else {
+      showEmpty("Team invitation accepted","You now have "+safe(roleNameForInvite(accepted.data?.role))+" access to this MeoTube channel.");
+    }
+    return;
+  }
   const videoId = params.get(WATCH_PARAM);
   grid.style.display = "";
   if (videoId) { await loadWatch(videoId); return; }
