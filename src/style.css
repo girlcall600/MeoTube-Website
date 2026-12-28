@@ -1710,3 +1710,6 @@ body.studio-mode .studio-earn-scan-section [data-earn-scan-note]{
  .studio-settings-footer>div{width:100%;justify-content:flex-end}
  .studio-settings-status{min-height:14px}
 }
+
+.studio-rail .studio-rail-bottom-actions .studio-rail-settings .studio-settings-icon{display:inline-grid}
+.studio-rail .studio-rail-bottom-actions .studio-rail-settings .studio-settings-label{display:none}
