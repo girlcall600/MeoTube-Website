@@ -1020,15 +1020,16 @@ function renderStudioEarn(content, channel, videos) {
       '<div class="studio-earn-title"><div><h1>Earn on MeoTube</h1><p>Track your progress toward the MeoTube creator monetization requirements.</p></div><span class="studio-earn-status" data-earn-status>Loading eligibility…</span></div>' +
       '<nav class="studio-earn-tabs" aria-label="Earn sections"><button type="button" class="active" data-earn-tab="overview">Overview</button><button type="button" data-earn-tab="shopping">Shopping</button></nav>' +
       '<section class="studio-earn-overview" data-earn-panel="overview">' +
-        '<div class="studio-earn-hero"><div class="studio-earn-art" aria-hidden="true"><span class="earn-art-sun"></span><span class="earn-art-cone"></span><span class="earn-art-leaf">✦</span><span class="earn-art-star">✳</span></div><div class="studio-earn-hero-copy"><span class="studio-earn-eyebrow">CREATOR MONETIZATION</span><h2>Build your channel to qualify</h2><p>All nine requirements are calculated from MeoTube records. Progress bars update from verified channel, playback, invitation and policy data.</p><p class="studio-earn-fast-track" data-earn-fast-track hidden>Shorts fast-track unlocked: 100,000 eligible Shorts views in the last 30 days can qualify your channel without the subscriber and watch-time thresholds. All other requirements still apply.</p></div></div>' +
+        '<div class="studio-earn-hero"><div class="studio-earn-art" aria-hidden="true"><span class="earn-art-sun"></span><span class="earn-art-cone"></span><span class="earn-art-leaf">✦</span><span class="earn-art-star">✳</span></div><div class="studio-earn-hero-copy"><span class="studio-earn-eyebrow">CREATOR MONETIZATION</span><h2>Build your channel to qualify</h2><p>All eight requirements are calculated from MeoTube records. Progress bars update from verified channel, playback, invitation and policy data.</p><p class="studio-earn-fast-track" data-earn-fast-track hidden>Shorts fast-track unlocked: 100,000 eligible Shorts views in the last 30 days can qualify your channel without the subscriber and watch-time thresholds. All other requirements still apply.</p></div></div>' +
         '<section class="studio-earn-section"><div class="studio-earn-section-heading"><div><h2>Channel activity</h2><p>Live values from the monetization progress service.</p></div></div><div class="studio-earn-metrics">' +
           '<article><span>Subscribers</span><strong data-earn-metric="subscribers">—</strong><small>External channel subscribers</small></article>' +
           '<article><span>Watch time</span><strong data-earn-metric="watch">—</strong><small>Last 90 days · hours</small></article>' +
           '<article><span>Shorts views</span><strong data-earn-metric="shorts">—</strong><small>Last 30 days</small></article>' +
           '<article><span>Original videos</span><strong data-earn-metric="original">—</strong><small>Approved public videos</small></article>' +
         '</div></section>' +
-        '<section class="studio-earn-section"><div class="studio-earn-section-heading"><div><h2>MeoTube monetization requirements</h2><p>Complete all nine requirements. Each progress percentage is calculated by the backend.</p></div><span class="studio-earn-review-label" data-earn-completion>Checking requirements…</span></div><div class="studio-earn-policy-list" data-earn-requirements><div class="studio-earn-policy-card"><p>Loading verified progress…</p></div></div></section>' +
-        '<section class="studio-earn-section studio-earn-notice"><div class="studio-earn-notice-icon">ⓘ</div><div><h2>How progress is counted</h2><p>Watch time is counted over the last 90 days from authenticated playback heartbeats. Shorts views use a rolling 30-day window; views older than 30 days leave the count, so progress can decrease or return to zero. If Shorts views reach 100,000 within that window, the subscriber and watch-time requirements are waived; all other requirements remain. Original videos require a retained original-content declaration. Policy and copyright checks use reviewed MeoTube records; pending reports are not treated as confirmed violations.</p></div></section>' +
+        '<section class="studio-earn-section"><div class="studio-earn-section-heading"><div><h2>MeoTube monetization requirements</h2><p>Complete all eight requirements. Each progress percentage is calculated by the backend.</p></div><span class="studio-earn-review-label" data-earn-completion>Checking requirements…</span></div><div class="studio-earn-policy-list" data-earn-requirements><div class="studio-earn-policy-card"><p>Loading verified progress…</p></div></div></section>' +
+        '<section class="studio-earn-section studio-earn-notice"><div class="studio-earn-notice-icon">ⓘ</div><div><h2>How progress is counted</h2><p>Watch time is counted over the last 90 days from authenticated playback heartbeats. Shorts views use a rolling 30-day window; views older than 30 days leave the count, so progress can decrease or return to zero. If Shorts views reach 100,000 within that window, the subscriber and watch-time requirements are waived; all other requirements remain. Original videos require a retained original-content declaration. Community Guidelines enforcement is checked against active, unexpired actions. Reused-content flags from the review system can block applications and approvals.</p></div></section>' +
+        '<section class="studio-earn-section studio-earn-apply-section"><div class="studio-earn-section-heading"><div><h2>Monetization application</h2><p data-earn-apply-note>Complete the requirements and pass the policy checks to apply.</p></div></div><button type="button" class="studio-earn-apply-button" data-earn-apply disabled>Checking eligibility…</button></section>' +
       '</section>' +
       '<section class="studio-earn-shopping" data-earn-panel="shopping" hidden><div class="studio-earn-shopping-empty"><span>◇</span><h2>Shopping is not available yet</h2><p>MeoTube Shopping setup and product integrations have not been connected. This section will become available when the feature is launched.</p></div></section>' +
     '</div>';
@@ -1038,6 +1039,36 @@ function renderStudioEarn(content, channel, videos) {
     content.querySelectorAll("[data-earn-tab]").forEach(item => item.classList.toggle("active", item === button));
     content.querySelectorAll("[data-earn-panel]").forEach(panel => { panel.hidden = panel.dataset.earnPanel !== tab; });
   }));
+
+  let latestProgress = null;
+  const applyButton = content.querySelector("[data-earn-apply]");
+  const applyNote = content.querySelector("[data-earn-apply-note]");
+  applyButton?.addEventListener("click", async () => {
+    if (!supabase || !channelId || !latestProgress?.can_apply || applyButton.disabled) return;
+    if (!window.confirm("Submit your MeoTube monetization application for administrator review?")) return;
+    applyButton.disabled = true;
+    applyButton.textContent = "Submitting…";
+    applyNote.textContent = "Your encrypted application is being submitted for review.";
+    const { data: result, error } = await supabase.rpc("submit_channel_monetization_application", {
+      p_channel_id: channelId,
+      p_application: {
+        application_source: "creator_studio_earn",
+        creator_confirmation: true,
+        submitted_at: new Date().toISOString(),
+        reused_content_screening_status: latestProgress.reused_content_status || "not_checked"
+      }
+    });
+    if (error || !result?.success) {
+      applyButton.disabled = false;
+      applyButton.textContent = "Apply for monetization";
+      applyNote.textContent = error?.message || "The application could not be submitted. Please try again later.";
+      return;
+    }
+    applyButton.disabled = true;
+    applyButton.textContent = "Application submitted";
+    applyNote.textContent = "Your application is pending administrator review.";
+    await loadProgress();
+  });
 
   const loadProgress = async () => {
     const status = content.querySelector("[data-earn-status]");
@@ -1055,19 +1086,47 @@ function renderStudioEarn(content, channel, videos) {
       return;
     }
 
+    latestProgress = data;
     const completed = data.requirement_details.filter(item => item.completed).length;
     status.textContent = data.eligibility_complete
       ? (data.shorts_fast_track ? "Eligible · Shorts fast-track" : "Eligible to apply")
-      : completed + " of 9 requirements met";
+      : completed + " of 8 requirements met";
     const fastTrackNote = content.querySelector("[data-earn-fast-track]");
     if (fastTrackNote) fastTrackNote.hidden = !data.shorts_fast_track;
-    content.querySelector("[data-earn-completion]").textContent = completed + " / 9 completed";
+    content.querySelector("[data-earn-completion]").textContent = completed + " / 8 completed";
+    if (applyButton && applyNote) {
+      const activeStrike = Boolean(data.has_active_guideline_strike);
+      const reuseBlocked = Boolean(data.reused_content_blocked);
+      const alreadySubmitted = Boolean(data.application_already_submitted);
+      applyButton.disabled = !Boolean(data.can_apply);
+      if (alreadySubmitted) {
+        applyButton.textContent = "Application already submitted";
+        applyNote.textContent = "An application is already pending or approved.";
+      } else if (activeStrike) {
+        applyButton.textContent = "Application unavailable";
+        const expiry = data.strike_expires_at ? new Date(data.strike_expires_at).toLocaleString() : "";
+        applyNote.textContent = expiry
+          ? "An active Community Guidelines strike blocks applications until " + expiry + "."
+          : "An active Community Guidelines strike blocks applications until it is revoked or expires.";
+      } else if (reuseBlocked) {
+        applyButton.textContent = "Review required";
+        applyNote.textContent = "A suspected or confirmed reused-content match must be reviewed before applying.";
+      } else if (!data.eligibility_complete) {
+        applyButton.textContent = "Complete requirements first";
+        applyNote.textContent = "Finish the remaining monetization requirements to enable the application.";
+      } else if (data.can_apply) {
+        applyButton.textContent = "Apply for monetization";
+        applyNote.textContent = data.reused_content_status === "not_checked" || data.reused_content_status === "unable_to_check"
+          ? "External matching is not fully available yet. Your application will still undergo administrator review."
+          : "Your channel meets the current requirements and can submit an application for review.";
+      }
+    }
     content.querySelector('[data-earn-metric="subscribers"]').textContent = Number(data.subscribers || 0).toLocaleString();
     content.querySelector('[data-earn-metric="watch"]').textContent = Number(data.watch_hours_90_days || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
     content.querySelector('[data-earn-metric="shorts"]').textContent = Number(data.shorts_views_30_days || 0).toLocaleString();
     content.querySelector('[data-earn-metric="original"]').textContent = Number(data.original_public_videos || 0).toLocaleString();
 
-    const colorClasses = ["earn-mint","earn-blue","earn-orange","earn-pink","earn-yellow","earn-violet","earn-blue","earn-orange","earn-mint"];
+    const colorClasses = ["earn-mint","earn-blue","earn-orange","earn-pink","earn-yellow","earn-violet","earn-blue","earn-orange"];
     host.innerHTML = data.requirement_details.map((item, index) => {
       const percent = Math.max(0, Math.min(100, Number(item.percent) || 0));
       const current = Number(item.current || 0);
