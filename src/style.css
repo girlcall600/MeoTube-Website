@@ -2162,3 +2162,14 @@ body.studio-mode .studio-community-guidelines-panel[hidden]{display:none!importa
 .studio-home-toggle.is-on .studio-home-toggle-state{color:#ffd600}
 .studio-home-toggle:focus-visible{outline:2px solid #ffd600;outline-offset:4px;border-radius:6px}
 @media(max-width:680px){.studio-home-toggle{align-self:flex-end;margin-top:-6px}}
+
+
+/* YouTube-style section picker, with MeoTube dark/gold branding */
+.studio-home-add-controls{position:relative;justify-content:flex-end}
+.studio-home-add-menu{position:absolute;z-index:30;top:calc(100% + 9px);right:0;width:min(320px,calc(100vw - 56px));max-height: min(440px,65vh);overflow-y:auto;padding:7px;background:#181818;border:1px solid #303030;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.55)}
+.studio-home-add-menu[hidden]{display:none}
+.studio-home-add-menu button{display:block;width:100%;padding:12px 13px;text-align:left;border:0;border-radius:8px;background:transparent;color:#eee;font-size:13px;line-height:1.35;cursor:pointer}
+.studio-home-add-menu button:hover,.studio-home-add-menu button:focus-visible{background:#292929;color:#ffd600;outline:none}
+.studio-home-add-menu button:active{background:#333}
+.studio-home-add:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media(max-width:680px){.studio-home-add-controls{width:auto;align-self:flex-start}.studio-home-add-menu{right:0;left:auto}}
