@@ -1018,7 +1018,7 @@ function renderStudioEarn(content, channel, videos) {
   content.innerHTML =
     '<div class="studio-earn-page">' +
       '<div class="studio-earn-title"><div><h1>Earn on MeoTube</h1><p>Track your progress toward the MeoTube creator monetization requirements.</p></div><span class="studio-earn-status" data-earn-status>Loading eligibility…</span></div>' +
-      '<nav class="studio-earn-tabs" aria-label="Earn sections"><button type="button" class="active" data-earn-tab="overview">Overview</button><button type="button" data-earn-tab="shopping">Shopping</button></nav>' +
+      '<nav class="studio-earn-tabs" aria-label="Earn sections"><button type="button" class="active" data-earn-tab="overview">Overview</button><button type="button" data-earn-tab="bank">Bank Account</button><button type="button" data-earn-tab="channel">Channel Info</button><button type="button" data-earn-tab="user">User Info</button><button type="button" data-earn-tab="shopping">Shopping</button></nav>' +
       '<section class="studio-earn-overview" data-earn-panel="overview">' +
         '<div class="studio-earn-hero"><div class="studio-earn-art" aria-hidden="true"><span class="earn-art-sun"></span><span class="earn-art-cone"></span><span class="earn-art-leaf">✦</span><span class="earn-art-star">✳</span></div><div class="studio-earn-hero-copy"><span class="studio-earn-eyebrow">CREATOR MONETIZATION</span><h2>Build your channel to qualify</h2><p>All eight requirements are calculated from MeoTube records. Progress bars update from verified channel, playback, invitation and policy data.</p><p class="studio-earn-fast-track" data-earn-fast-track hidden>Shorts fast-track unlocked: 100,000 eligible Shorts views in the last 30 days can qualify your channel without the subscriber and watch-time thresholds. All other requirements still apply.</p></div></div>' +
         '<section class="studio-earn-section"><div class="studio-earn-section-heading"><div><h2>Channel activity</h2><p>Live values from the monetization progress service.</p></div></div><div class="studio-earn-metrics">' +
@@ -1032,7 +1032,7 @@ function renderStudioEarn(content, channel, videos) {
         '<section class="studio-earn-section studio-earn-scan-section"><div class="studio-earn-section-heading"><div><h2>Free reused-content screening</h2><p data-earn-scan-note>Run an exact-file fingerprint scan of approved public videos on your channel. No external video files are downloaded.</p></div></div><button type="button" class="studio-earn-scan-button" data-earn-scan>Scan channel videos</button></section>' +
         '<section class="studio-earn-section studio-earn-apply-section"><div class="studio-earn-section-heading"><div><h2>Monetization application</h2><p data-earn-apply-note>Complete the requirements and pass the policy checks to apply.</p></div></div><button type="button" class="studio-earn-apply-button" data-earn-apply disabled>Checking eligibility…</button></section>' +
       '</section>' +
-      '<section class="studio-earn-shopping" data-earn-panel="shopping" hidden><div class="studio-earn-shopping-empty"><span>◇</span><h2>Shopping is not available yet</h2><p>MeoTube Shopping setup and product integrations have not been connected. This section will become available when the feature is launched.</p></div></section>' +
+      '<section class="studio-earn-info-panel" data-earn-panel="bank" hidden><div class="studio-earn-section"><div class="studio-earn-section-heading"><div><h2>Channel payout bank account</h2><p>Each channel has its own separate payout account. Details are encrypted in the database.</p></div><span class="studio-earn-review-label" data-bank-status>Loading bank details…</span></div><form class="studio-bank-form" data-bank-form><label>Account holder name<input name="account_holder_name" autocomplete="name" maxlength="120" required></label><label>Bank name<input name="bank_name" maxlength="120" required></label><div class="studio-bank-grid"><label>Country<input name="country" value="Pakistan" maxlength="80" required></label><label>Account currency<input name="currency" value="PKR" maxlength="12" required></label></div><label>Account number<input name="account_number" inputmode="numeric" maxlength="64" autocomplete="off"></label><label>IBAN<input name="iban" maxlength="64" autocomplete="off"></label><p class="studio-bank-hint">Enter an account number or IBAN. At least one is required.</p><div class="studio-bank-grid"><label>SWIFT / BIC (optional)<input name="swift_bic" maxlength="20"></label><label>Branch code (optional)<input name="branch_code" maxlength="32"></label></div><p class="studio-bank-hint">Use the bank details belonging to this channel’s payout recipient. Never share your banking PIN, password or OTP.</p><button class="studio-earn-apply-button" type="submit" data-bank-save>Save channel bank account</button><p class="studio-bank-message" data-bank-message role="status"></p></form></div></section><section class="studio-earn-info-panel" data-earn-panel="channel" hidden><div class="studio-earn-section"><div class="studio-earn-section-heading"><div><h2>Channel information</h2><p>This is the channel selected for this monetization application.</p></div></div><dl class="studio-earn-details"><div><dt>Channel name</dt><dd data-channel-info-name>—</dd></div><div><dt>Handle</dt><dd data-channel-info-handle>—</dd></div><div><dt>Channel ID</dt><dd data-channel-info-id>—</dd></div><div><dt>Created</dt><dd data-channel-info-created>—</dd></div></dl></div></section><section class="studio-earn-info-panel" data-earn-panel="user" hidden><div class="studio-earn-section"><div class="studio-earn-section-heading"><div><h2>User information</h2><p>Account information associated with the owner of this channel.</p></div></div><dl class="studio-earn-details"><div><dt>Display name</dt><dd data-user-info-name>—</dd></div><div><dt>Username</dt><dd data-user-info-username>—</dd></div><div><dt>Email</dt><dd data-user-info-email>—</dd></div><div><dt>User ID</dt><dd data-user-info-id>—</dd></div></dl></div></section><section class="studio-earn-shopping" data-earn-panel="shopping" hidden><div class="studio-earn-shopping-empty"><span>◇</span><h2>Shopping is not available yet</h2><p>MeoTube Shopping setup and product integrations have not been connected. This section will become available when the feature is launched.</p></div></section>' +
     '</div>';
 
   content.querySelectorAll("[data-earn-tab]").forEach(button => button.addEventListener("click", () => {
@@ -1040,6 +1040,75 @@ function renderStudioEarn(content, channel, videos) {
     content.querySelectorAll("[data-earn-tab]").forEach(item => item.classList.toggle("active", item === button));
     content.querySelectorAll("[data-earn-panel]").forEach(panel => { panel.hidden = panel.dataset.earnPanel !== tab; });
   }));
+
+  const bankForm = content.querySelector("[data-bank-form]");
+  const bankStatus = content.querySelector("[data-bank-status]");
+  const bankMessage = content.querySelector("[data-bank-message]");
+  const setBankForm = (account) => {
+    if (!bankForm) return;
+    ["account_holder_name","bank_name","country","currency","account_number","iban","swift_bic","branch_code"].forEach(key => {
+      if (bankForm.elements[key]) bankForm.elements[key].value = account?.[key] || (key === "country" ? "Pakistan" : key === "currency" ? "PKR" : "");
+    });
+  };
+  const loadBankAccount = async () => {
+    if (!supabase || !channelId) { bankStatus.textContent = "Unavailable"; return; }
+    bankStatus.textContent = "Loading…";
+    const { data, error } = await supabase.rpc("get_my_channel_payout_account", { p_channel_id: channelId });
+    if (error) {
+      bankStatus.textContent = "Could not load";
+      bankMessage.textContent = error.message || "Bank details could not be loaded.";
+      return;
+    }
+    if (data?.configured && data.account) {
+      setBankForm(data.account);
+      bankStatus.textContent = "Account saved";
+      bankMessage.textContent = "A bank account is saved for this channel. You can update it below.";
+    } else {
+      setBankForm(null);
+      bankStatus.textContent = "Not added";
+      bankMessage.textContent = "Add a bank account for this channel before submitting a monetization application.";
+    }
+  };
+  bankForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!supabase || !channelId || !currentSession?.user?.id) return;
+    const save = bankForm.querySelector("[data-bank-save]");
+    save.disabled = true;
+    save.textContent = "Saving securely…";
+    bankMessage.textContent = "Encrypting and saving bank details…";
+    const account = Object.fromEntries(["account_holder_name","bank_name","country","currency","account_number","iban","swift_bic","branch_code"].map(key => [key, bankForm.elements[key].value.trim()]));
+    const { data, error } = await supabase.rpc("save_my_channel_payout_account", { p_channel_id: channelId, p_account: account });
+    save.disabled = false;
+    save.textContent = "Save channel bank account";
+    if (error || !data?.success) {
+      bankStatus.textContent = "Not saved";
+      bankMessage.textContent = error?.message || "Bank details could not be saved.";
+      return;
+    }
+    bankStatus.textContent = "Account saved";
+    bankMessage.textContent = "This channel’s bank account has been saved securely.";
+  });
+  const channelInfo = {
+    name: channel?.channel_name || "—",
+    handle: channel?.handle ? "@" + channel.handle : "—",
+    id: channelId || "—",
+    created: channel?.created_at ? new Date(channel.created_at).toLocaleDateString() : "—"
+  };
+  content.querySelector("[data-channel-info-name]").textContent = channelInfo.name;
+  content.querySelector("[data-channel-info-handle]").textContent = channelInfo.handle;
+  content.querySelector("[data-channel-info-id]").textContent = channelInfo.id;
+  content.querySelector("[data-channel-info-created]").textContent = channelInfo.created;
+  const loadUserInfo = async () => {
+    const user = currentSession?.user;
+    if (!user) return;
+    const { data } = await supabase.from("profiles").select("username,display_name").eq("id", user.id).maybeSingle();
+    content.querySelector("[data-user-info-name]").textContent = data?.display_name || user.user_metadata?.full_name || "—";
+    content.querySelector("[data-user-info-username]").textContent = data?.username || "—";
+    content.querySelector("[data-user-info-email]").textContent = user.email || "—";
+    content.querySelector("[data-user-info-id]").textContent = user.id;
+  };
+  loadBankAccount();
+  loadUserInfo();
 
   let latestProgress = null;
   const applyButton = content.querySelector("[data-earn-apply]");
