@@ -1444,6 +1444,67 @@ function channelShelf(label, rows, action = "videos") {
     '</h2><button type="button" class="channel-text-button" data-channel-tab="' + safe(action) + '">View all</button></div>' +
     '<div class="channel-horizontal-row">' + rows.map(channelVideoCard).join("") + '</div></section>';
 }
+const CHANNEL_HOME_SECTION_TYPES = [
+  ["trailer","Channel trailer"],
+  ["featured","Featured video"],
+  ["for_you","For You"],
+  ["videos","Videos"],
+  ["playlist","Single playlist"],
+  ["shorts","Short videos"],
+  ["created_playlists","Created playlists"],
+  ["posts","Posts"],
+  ["live","Past live streams"],
+  ["collaborations","Collaborations"]
+];
+function createDefaultChannelHomeLayout(){
+  return [
+    {id:"trailer",type:"trailer",enabled:true,video_id:""},
+    {id:"featured",type:"featured",enabled:true,video_id:""},
+    {id:"for_you",type:"for_you",enabled:true},
+    {id:"videos",type:"videos",enabled:true},
+    {id:"playlists",type:"created_playlists",enabled:true},
+    {id:"shorts",type:"shorts",enabled:true},
+    {id:"posts",type:"posts",enabled:true},
+    {id:"live",type:"live",enabled:true},
+    {id:"collaborations",type:"collaborations",enabled:true}
+  ];
+}
+function channelHomeSectionTitle(section, playlists){
+  if(section.type==="playlist"){
+    const playlist=playlists.find(p=>p.id===section.playlist_id);
+    return "Single playlist: "+(playlist?.title||"Choose a playlist");
+  }
+  const found=CHANNEL_HOME_SECTION_TYPES.find(x=>x[0]===section.type);
+  return found?.[1]||"Home section";
+}
+function renderConfiguredChannelHome(layout, ch, videos, playlists, posts){
+  const longs=videos.filter(v=>!v.is_short&&!v.is_live);
+  const shorts=videos.filter(v=>v.is_short), live=videos.filter(v=>v.is_live);
+  const popular=[...longs].sort((a,b)=>Number(b.views_count||0)-Number(a.views_count||0));
+  const videoSection=(title,rows,tab)=>rows.length?'<section class="channel-shelf"><div class="channel-shelf-heading"><h2>'+safe(title)+' ('+rows.length+')</h2><button type="button" class="channel-text-button" data-channel-tab="'+tab+'">View all</button></div><div class="channel-horizontal-row">'+rows.slice(0,12).map(channelVideoCard).join("")+'</div></section>':"";
+  return layout.filter(s=>s.enabled!==false).map(section=>{
+    if(section.type==="trailer"||section.type==="featured"){
+      const selected=videos.find(v=>v.id===section.video_id&&v.visibility==="public"&&v.status==="approved")|| (section.type==="featured"?popular[0]:longs[longs.length-1]);
+      if(!selected)return "";
+      const label=section.type==="trailer"?"CHANNEL TRAILER":"FEATURED VIDEO";
+      return '<section class="channel-featured channel-home-featured"><a class="channel-featured-thumb" href="'+safe(watchUrl(selected.id))+'">'+(selected.thumbnail_url?'<img src="'+safe(selected.thumbnail_url)+'" alt="">':'<span>▶</span>')+(channelDuration(selected.duration_seconds)?'<b>'+safe(channelDuration(selected.duration_seconds))+'</b>':'')+'</a><div class="channel-featured-copy"><span class="channel-eyebrow">'+label+'</span><h2><a href="'+safe(watchUrl(selected.id))+'">'+safe(selected.title||label)+'</a></h2><p>'+Number(selected.views_count||0).toLocaleString()+' views · '+safe(channelTimeLabel(selected.created_at))+'</p></div></section>';
+    }
+    if(section.type==="for_you")return videoSection("For You",popular.slice(0,12),"videos");
+    if(section.type==="videos")return videoSection("Videos",longs,"videos");
+    if(section.type==="shorts")return videoSection("Short videos",shorts,"shorts");
+    if(section.type==="live")return videoSection("Past live streams",live,"live");
+    if(section.type==="playlist"){
+      const p=playlists.find(x=>x.id===section.playlist_id);if(!p)return "";
+      const items=p.channel_playlist_videos||[],first=items.map(x=>x.videos).find(Boolean);
+      return '<section class="channel-shelf"><div class="channel-shelf-heading"><h2>Single playlist: '+safe(p.title||"Playlist")+' ('+items.length+')</h2><button type="button" class="channel-text-button" data-channel-tab="playlists">Open playlist</button></div><div class="channel-playlist-grid"><article class="channel-playlist-card"><span class="channel-playlist-cover">'+(first?.thumbnail_url?'<img src="'+safe(first.thumbnail_url)+'" alt="">':'<span>▶</span>')+'<b>'+items.length+' videos</b></span><strong>'+safe(p.title||"Playlist")+'</strong><small>'+safe(p.description||"")+'</small></article></div></section>';
+    }
+    if(section.type==="created_playlists")return playlists.length?'<section class="channel-shelf"><div class="channel-shelf-heading"><h2>Created playlists ('+playlists.length+')</h2><button type="button" class="channel-text-button" data-channel-tab="playlists">View all</button></div><div class="channel-playlist-grid">'+playlists.slice(0,8).map(p=>{const items=p.channel_playlist_videos||[],first=items.map(x=>x.videos).find(Boolean);return '<article class="channel-playlist-card"><span class="channel-playlist-cover">'+(first?.thumbnail_url?'<img src="'+safe(first.thumbnail_url)+'" alt="">':'<span>▶</span>')+'<b>'+items.length+' videos</b></span><strong>'+safe(p.title||"Playlist")+'</strong></article>';}).join("")+'</div></section>':"";
+    if(section.type==="posts")return posts.length?'<section class="channel-shelf"><div class="channel-shelf-heading"><h2>Posts ('+posts.length+')</h2><button type="button" class="channel-text-button" data-channel-tab="posts">View all</button></div><div class="channel-post-preview">'+posts.slice(0,3).map(p=>'<article><p>'+safe(p.content||"")+'</p><small>'+safe(channelTimeLabel(p.created_at))+'</small></article>').join("")+'</div></section>':"";
+    if(section.type==="collaborations")return '<section class="channel-shelf channel-collaborations-empty"><div class="channel-shelf-heading"><h2>Collaborations (0)</h2></div><p>This section will show your collaborations.</p></section>';
+    return "";
+  }).join("");
+}
+
 function renderChannelPage(tab = "home") {
   if (activeChannelData?.channel?.handle) saveRoute({ channel: activeChannelData.channel.handle, tab, studio: null, page: null });
   document.body.classList.remove("studio-mode");
@@ -1459,7 +1520,10 @@ function renderChannelPage(tab = "home") {
   const tabs = [["home","Home"],["videos","Videos"],["shorts","Shorts"],["live","Live"],["playlists","Playlists"],["posts","Posts"]];
   let body = "";
   if (tab === "home") {
-    body = (featured ? '<section class="channel-featured"><a class="channel-featured-thumb" href="' + safe(watchUrl(featured.id)) + '">' +
+    const configuredLayout = Array.isArray(ch.home_layout) && ch.home_layout.length ? ch.home_layout : null;
+    if (configuredLayout) {
+      body = renderConfiguredChannelHome(configuredLayout, ch, videos, playlists, posts);
+    } else body = (featured ? '<section class="channel-featured"><a class="channel-featured-thumb" href="' + safe(watchUrl(featured.id)) + '">' +
       (featured.thumbnail_url ? '<img src="' + safe(featured.thumbnail_url) + '" alt="">' : '<span>▶</span>') +
       (channelDuration(featured.duration_seconds) ? '<b>' + safe(channelDuration(featured.duration_seconds)) + '</b>' : '') +
       '</a><div class="channel-featured-copy"><span class="channel-eyebrow">FEATURED VIDEO</span><h2><a href="' + safe(watchUrl(featured.id)) + '">' +
@@ -2127,6 +2191,7 @@ function renderChannelCustomization(tab = "profile") {
       links: Array.isArray(ch.links) ? ch.links.map(x => ({title:x.title||"",url:x.url||""})) : [],
       avatarUrl: ch.avatar_url || "", bannerUrl: ch.banner_url || "",
       watermarkUrl: wm.image_url || "", displayTime: wm.display_time || "entire_video",
+      homeLayout: Array.isArray(ch.home_layout) && ch.home_layout.length ? ch.home_layout.map(x=>({...x})) : createDefaultChannelHomeLayout(),
       startTime: Number(wm.start_time_seconds || 0),
       avatarFile:null,bannerFile:null,watermarkFile:null
     };
@@ -2268,7 +2333,7 @@ async function saveChannelCustomization() {
       links:s.links.filter(x=>x.title&&x.url),contact_email:s.contactEmail||null,
       watermark_settings:{image_url:s.watermarkUrl||null,display_time:s.displayTime,start_time_seconds:s.startTime}
     }).eq("id",ch.id).eq("user_id",user.id)
-      .select("id,user_id,channel_name,handle,avatar_url,banner_url,description,subscriber_count,links,contact_email,watermark_settings").single();
+      .select("id,user_id,channel_name,handle,avatar_url,banner_url,description,subscriber_count,links,contact_email,watermark_settings,home_layout").single();
     if(error)throw error;
     activeChannelData.channel=data;headerAccountProfile.name=data.channel_name;headerAccountProfile.handle=data.handle;headerAccountProfile.avatar=data.avatar_url;
     channelCustomizationState=null;renderChannelPage("home");alert("Channel customization published.");
@@ -2279,7 +2344,7 @@ async function openOwnChannel() {
   if (!headerAccountProfile.channelId) { alert("Your MeoTube channel is not available yet."); return; }
   const channelId = headerAccountProfile.channelId;
   const [channelResult, videosResult, playlistsResult, postsResult] = await Promise.all([
-    supabase.from("channels").select("id,user_id,channel_name,handle,avatar_url,banner_url,description,subscriber_count,links,contact_email,watermark_settings")
+    supabase.from("channels").select("id,user_id,channel_name,handle,avatar_url,banner_url,description,subscriber_count,links,contact_email,watermark_settings,home_layout")
       .eq("id", channelId).maybeSingle(),
     supabase.from("videos").select("id,title,description,thumbnail_url,created_at,views_count,is_short,is_live,duration_seconds,channel_id,visibility,status")
       .eq("channel_id", channelId)
