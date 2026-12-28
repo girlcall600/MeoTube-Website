@@ -601,13 +601,13 @@ function getStudioPreferences() {
   try { return Object.assign({ currency: "USD" }, JSON.parse(localStorage.getItem("meotube_studio_preferences") || "{}")); }
   catch (_) { return { currency: "USD" }; }
 }
-async function loadPlatformAgreementsPanel(panel) {
+async function loadPlatformAgreementsPanel(panel, channelIdOverride = null) {
   panel.innerHTML = '<div class="studio-settings-section-title"><div><h3>MeoTube Agreements</h3><p>Read the current terms and record your acceptance.</p></div></div><p class="studio-settings-note">Loading published agreements…</p>';
   if (!currentSession?.user?.id) {
     panel.innerHTML = '<div class="studio-settings-section-title"><div><h3>MeoTube Agreements</h3><p>Sign in to review and accept agreements.</p></div></div><p class="studio-settings-note">Your acceptance record is linked to your MeoTube account.</p>';
     return;
   }
-  const channelId = activeChannelData?.channel?.id || null;
+  const channelId = channelIdOverride || activeChannelData?.channel?.id || null;
   const result = await supabase.rpc("get_my_platform_agreement_status", {p_channel_id:channelId});
   if (result.error) {
     panel.innerHTML = '<div class="studio-settings-section-title"><div><h3>MeoTube Agreements</h3></div></div><p class="studio-settings-note">Could not load agreements: '+safe(result.error.message)+'</p>';
@@ -640,7 +640,7 @@ async function loadPlatformAgreementsPanel(panel) {
     '<p class="studio-settings-note">Acceptance records are retained for compliance and version history. These documents are platform terms, not legal advice.</p>';
 }
 
-function openStudioSettings() {
+function openStudioSettings(channelIdOverride = null) {
   const prefs = getStudioPreferences();
   let dialog = $("#studio-settings-dialog");
   if (!dialog) {
@@ -1188,7 +1188,7 @@ function openStudioSettings() {
         }));
       }
     } else if (button.dataset.settingsCategory === "agreements") {
-      await loadPlatformAgreementsPanel(panel);
+      await loadPlatformAgreementsPanel(panel, channelIdOverride);
     }
   }));
   dialog.querySelectorAll("[data-settings-close]").forEach(button=>button.addEventListener("click",()=>dialog.close()));
@@ -1208,7 +1208,7 @@ function openStudioSettings() {
       const save=await supabase.rpc("accept_platform_agreements",{p_acceptances:acceptances});
       if(save.error){dialog.querySelector("[data-settings-status]").textContent="Could not record acceptance: "+save.error.message;return;}
       dialog.querySelector("[data-settings-status]").textContent="Your agreement acceptance has been securely recorded.";
-      await loadPlatformAgreementsPanel(agreementPanel);
+      await loadPlatformAgreementsPanel(agreementPanel, channelId);
       return;
     }
     const moderationBox=dialog.querySelector("[data-moderation-settings]");
@@ -2473,7 +2473,7 @@ async function confirmTermsBeforeSignIn() {
     dialog.className = "action-dialog";
     document.body.appendChild(dialog);
   }
-  dialog.innerHTML = '<form method="dialog" class="action-dialog-form"><div class="upload-dialog-heading"><h3>MeoTube Terms of Service</h3><button type="submit" value="cancel" aria-label="Close">×</button></div><p class="studio-settings-note">Please review the current Terms before continuing to Google sign-in.</p><details class="studio-agreement-document" open><summary>Read Terms of Service · Version '+safe(terms.version)+'</summary><pre>'+safe(terms.body)+'</pre></details><label class="studio-agreement-accept"><input id="meotube-terms-consent-check" type="checkbox" required><span>I have read and agree to the MeoTube Terms of Service.</span></label><div class="action-dialog-buttons"><button type="submit" value="cancel" class="library-action">Cancel</button><button type="submit" value="accept" id="meotube-terms-consent-continue" class="library-action primary">Agree and continue</button></div></form>';
+  dialog.innerHTML = '<form method="dialog" class="action-dialog-form"><div class="upload-dialog-heading"><h3>MeoTube Terms of Service</h3><button type="submit" value="cancel" aria-label="Close">×</button></div><p class="studio-settings-note">Please review the current Terms before continuing to Google sign-in.</p><details class="studio-agreement-document" open><summary>Read Terms of Service · Version '+safe(terms.version)+'</summary><pre>'+safe(terms.body)+'</pre></details><label class="studio-agreement-accept"><input id="meotube-terms-consent-check" type="checkbox"><span>I have read and agree to the MeoTube Terms of Service.</span></label><div class="action-dialog-buttons"><button type="submit" value="cancel" class="library-action">Cancel</button><button type="submit" value="accept" id="meotube-terms-consent-continue" class="library-action primary">Agree and continue</button></div></form>';
   return await new Promise(resolve => {
     dialog.addEventListener("close", function onClose() {
       dialog.removeEventListener("close", onClose);
