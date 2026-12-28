@@ -1048,14 +1048,14 @@ function renderStudioEarn(content, channel, videos) {
       return;
     }
     const { data, error } = await supabase.rpc("get_my_channel_monetization_progress", { p_channel_id: channelId });
-    if (error || !data || !Array.isArray(data.requirements)) {
+    if (error || !data || !Array.isArray(data.requirement_details)) {
       status.textContent = "Data unavailable";
       host.innerHTML = '<div class="studio-earn-policy-card"><p>' + safe(error?.message || "Verified monetization progress could not be loaded.") + '</p></div>';
       content.querySelector("[data-earn-completion]").textContent = "Progress unavailable";
       return;
     }
 
-    const completed = data.requirements.filter(item => item.completed).length;
+    const completed = data.requirement_details.filter(item => item.completed).length;
     status.textContent = data.eligibility_complete ? "Eligible to apply" : completed + " of 9 requirements met";
     content.querySelector("[data-earn-completion]").textContent = completed + " / 9 completed";
     content.querySelector('[data-earn-metric="subscribers"]').textContent = Number(data.subscribers || 0).toLocaleString();
@@ -1064,7 +1064,7 @@ function renderStudioEarn(content, channel, videos) {
     content.querySelector('[data-earn-metric="original"]').textContent = Number(data.original_public_videos || 0).toLocaleString();
 
     const colorClasses = ["earn-mint","earn-blue","earn-orange","earn-pink","earn-yellow","earn-violet","earn-blue","earn-orange","earn-mint"];
-    host.innerHTML = data.requirements.map((item, index) => {
+    host.innerHTML = data.requirement_details.map((item, index) => {
       const percent = Math.max(0, Math.min(100, Number(item.percent) || 0));
       const current = Number(item.current || 0);
       const target = Number(item.target || 0);
