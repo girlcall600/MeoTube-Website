@@ -2512,7 +2512,24 @@ async function saveChannelCustomization() {
       const {data,error}=await supabase.from("channels").update({home_layout:s.homeLayout,home_tab_enabled:s.homeTabEnabled}).eq("id",ch.id).eq("user_id",user.id)
         .select("id,user_id,channel_name,handle,avatar_url,banner_url,description,subscriber_count,links,contact_email,watermark_settings,home_layout,home_tab_enabled").single();
       if(error)throw error;
+      const featuredSection=s.homeLayout.find(section=>section.type==="featured_channels");
+      if(featuredSection){
+        const wanted=[...new Set(featuredSection.featured_channel_ids||[])];
+        const existing=await supabase.from("channel_featured_channels").select("id,featured_channel_id").eq("channel_id",ch.id);
+        if(existing.error)throw existing.error;
+        const remove=(existing.data||[]).filter(row=>!wanted.includes(row.featured_channel_id)).map(row=>row.id);
+        const add=wanted.filter(id=>!(existing.data||[]).some(row=>row.featured_channel_id===id));
+        if(remove.length){
+          const deleted=await supabase.from("channel_featured_channels").delete().in("id",remove);
+          if(deleted.error)throw deleted.error;
+        }
+        if(add.length){
+          const inserted=await supabase.from("channel_featured_channels").insert(add.map((id,index)=>({channel_id:ch.id,featured_channel_id:id,position:index})));
+          if(inserted.error)throw inserted.error;
+        }
+      }
       activeChannelData.channel=data;
+      Object.assign(activeChannelData,await loadChannelHomeSectionData(data));
       channelCustomizationState=null;
       renderChannelPage("home");
       alert("MeoTube Home tab layout published.");
