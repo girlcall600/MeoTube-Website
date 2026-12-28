@@ -1424,3 +1424,85 @@ body.studio-mode .studio-community-post-copy p{margin:10px 0 0;color:#ddd;font-s
  body.studio-mode .studio-community-content img,body.studio-mode .studio-community-thumb-fallback{width:94px;height:54px}
  body.studio-mode .studio-community-content strong{font-size:11px}
 }
+
+
+/* MeoTube Creator Studio Earn and monetization policy */
+body.studio-mode .studio-earn-page{max-width:1120px;margin:0 auto;padding:0 0 36px;color:#f4f4f4}
+body.studio-mode .studio-earn-title{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:7px 0 17px}
+body.studio-mode .studio-earn-title h1{margin:0 0 6px;font-size:27px;font-weight:800;letter-spacing:-.45px}
+body.studio-mode .studio-earn-title p{margin:0;color:#aaa;font-size:13px;line-height:1.5}
+body.studio-mode .studio-earn-status{flex:none;padding:8px 12px;border:1px solid #74451f;border-radius:20px;background:#2a1b12;color:#ffb36b;font-size:11px;font-weight:750}
+body.studio-mode .studio-earn-tabs{display:flex;gap:8px;border-bottom:1px solid #303030;margin:0 0 20px}
+body.studio-mode .studio-earn-tabs button{min-height:46px;padding:0 18px;border:0;border-bottom:3px solid transparent;background:transparent;color:#aaa;font-size:14px;font-weight:700;cursor:pointer}
+body.studio-mode .studio-earn-tabs button.active{border-bottom-color:#ffd600;color:#fff}
+body.studio-mode .studio-earn-hero{display:grid;grid-template-columns:minmax(180px,260px) minmax(0,1fr);align-items:center;gap:28px;padding:22px 25px;margin:0 0 24px;border:1px solid #303030;border-radius:15px;background:linear-gradient(115deg,#191919,#101010 65%,#1b160e)}
+body.studio-mode .studio-earn-art{position:relative;min-height:156px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:12px;background:radial-gradient(circle at 50% 65%,#39301c 0,#1b1a17 48%,#151515 75%)}
+body.studio-mode .earn-art-sun{position:absolute;width:100px;height:100px;top:14px;left:calc(50% - 50px);border-radius:50%;background:linear-gradient(140deg,#ffe08a,#ff9e45);opacity:.9}
+body.studio-mode .earn-art-cone{position:absolute;bottom:17px;left:calc(50% - 31px);width:0;height:0;border-left:31px solid transparent;border-right:31px solid transparent;border-bottom:105px solid #f2f0e9;filter:drop-shadow(0 6px 5px #0008)}
+body.studio-mode .earn-art-cone:after{content:"";position:absolute;left:-22px;top:58px;width:44px;height:13px;background:#ff8c32;transform:skewY(-13deg)}
+body.studio-mode .earn-art-leaf{position:absolute;left:20px;bottom:22px;color:#a8d6a0;font-size:43px;transform:rotate(-22deg)}
+body.studio-mode .earn-art-star{position:absolute;right:23px;top:22px;color:#ffe17b;font-size:34px}
+body.studio-mode .studio-earn-eyebrow{color:#ffd600;font-size:10px;font-weight:850;letter-spacing:1.5px}
+body.studio-mode .studio-earn-hero-copy h2{margin:8px 0 9px;font-size:24px;line-height:1.25;font-weight:800}
+body.studio-mode .studio-earn-hero-copy p{max-width:650px;margin:0;color:#bcbcbc;font-size:13px;line-height:1.7}
+body.studio-mode .studio-earn-section{margin:22px 0 27px}
+body.studio-mode .studio-earn-section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 13px}
+body.studio-mode .studio-earn-section-heading h2{margin:0 0 5px;font-size:19px;font-weight:800}
+body.studio-mode .studio-earn-section-heading p{margin:0;color:#929292;font-size:12px;line-height:1.5}
+body.studio-mode .studio-earn-review-label{color:#ffbd75;font-size:11px;font-weight:700}
+body.studio-mode .studio-earn-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+body.studio-mode .studio-earn-metrics article{display:flex;min-width:0;flex-direction:column;gap:7px;padding:16px;border:1px solid #303030;border-radius:12px;background:#151515}
+body.studio-mode .studio-earn-metrics article span{color:#aaa;font-size:12px;font-weight:650}
+body.studio-mode .studio-earn-metrics article strong{color:#fff;font-size:25px;line-height:1.2;font-weight:850;font-variant-numeric:tabular-nums}
+body.studio-mode .studio-earn-metrics article small{color:#777;font-size:10px;line-height:1.4}
+body.studio-mode .studio-earn-policy-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+body.studio-mode .studio-earn-policy-card{position:relative;min-width:0;padding:16px 16px 13px;border:1px solid #303030;border-radius:12px;background:#151515;overflow:hidden}
+body.studio-mode .studio-earn-policy-card:before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--earn-color)}
+body.studio-mode .earn-mint{--earn-color:linear-gradient(90deg,#28d6a2,#8ce66a)}
+body.studio-mode .earn-blue{--earn-color:linear-gradient(90deg,#29a8ff,#6c7cff)}
+body.studio-mode .earn-orange{--earn-color:linear-gradient(90deg,#ff9d38,#ffd15a)}
+body.studio-mode .earn-pink{--earn-color:linear-gradient(90deg,#f45ba9,#bd78ff)}
+body.studio-mode .earn-yellow{--earn-color:linear-gradient(90deg,#f5d442,#ff9e38)}
+body.studio-mode .earn-violet{--earn-color:linear-gradient(90deg,#8c72ff,#39b8dc)}
+body.studio-mode .studio-earn-policy-top{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start}
+body.studio-mode .studio-earn-policy-number{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#242424;color:#eee;font-size:11px;font-weight:850}
+body.studio-mode .studio-earn-policy-copy{min-width:0}
+body.studio-mode .studio-earn-policy-copy h3{margin:1px 0 6px;color:#f4f4f4;font-size:14px;font-weight:800}
+body.studio-mode .studio-earn-policy-copy p{margin:0;color:#aaa;font-size:11px;line-height:1.65}
+body.studio-mode .studio-earn-policy-state{grid-column:2;justify-self:start;margin-top:1px;padding:4px 8px;border:1px solid #51402b;border-radius:20px;background:#211b14;color:#e8b978;font-size:9px;font-weight:750}
+body.studio-mode .studio-earn-progress{height:6px;margin:14px 0 7px;border-radius:8px;background:var(--earn-color);opacity:.9;overflow:hidden}
+body.studio-mode .studio-earn-progress span{display:block;width:0;height:100%;border-radius:8px;background:#fff}
+body.studio-mode .studio-earn-policy-card>small{color:#777;font-size:9px;line-height:1.4}
+body.studio-mode .studio-earn-notice{display:flex;align-items:flex-start;gap:13px;padding:17px;border:1px solid #51421c;border-radius:12px;background:#1b180f}
+body.studio-mode .studio-earn-notice-icon{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:#3a2d0d;color:#ffd600;font-size:19px;font-weight:800}
+body.studio-mode .studio-earn-notice h2{margin:1px 0 6px;font-size:14px}
+body.studio-mode .studio-earn-notice p{margin:0;color:#b6ad98;font-size:11px;line-height:1.7}
+body.studio-mode .studio-earn-shopping-empty{display:grid;justify-items:center;min-height:280px;align-content:center;padding:30px;border:1px solid #303030;border-radius:14px;background:#151515;text-align:center}
+body.studio-mode .studio-earn-shopping-empty>span{display:grid;place-items:center;width:58px;height:58px;margin-bottom:13px;border-radius:18px;background:#29230b;color:#ffd600;font-size:35px}
+body.studio-mode .studio-earn-shopping-empty h2{margin:0 0 8px;font-size:19px}
+body.studio-mode .studio-earn-shopping-empty p{max-width:460px;margin:0;color:#999;font-size:12px;line-height:1.7}
+@media(max-width:800px){
+ body.studio-mode .studio-earn-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.studio-mode .studio-earn-policy-list{grid-template-columns:1fr}
+ body.studio-mode .studio-earn-hero{grid-template-columns:170px minmax(0,1fr);gap:17px;padding:17px}
+ body.studio-mode .studio-earn-art{min-height:140px}
+}
+@media(max-width:520px){
+ body.studio-mode .studio-earn-page{padding-bottom:24px}
+ body.studio-mode .studio-earn-title{flex-direction:column;gap:10px}
+ body.studio-mode .studio-earn-title h1{font-size:23px}
+ body.studio-mode .studio-earn-status{font-size:10px}
+ body.studio-mode .studio-earn-hero{grid-template-columns:1fr;gap:14px;padding:13px}
+ body.studio-mode .studio-earn-art{min-height:112px}
+ body.studio-mode .earn-art-sun{width:76px;height:76px;left:calc(50% - 38px);top:9px}
+ body.studio-mode .earn-art-cone{bottom:10px;border-left-width:25px;border-right-width:25px;border-bottom-width:78px;left:calc(50% - 25px)}
+ body.studio-mode .earn-art-cone:after{left:-17px;top:43px;width:34px;height:10px}
+ body.studio-mode .studio-earn-hero-copy h2{font-size:20px}
+ body.studio-mode .studio-earn-hero-copy p{font-size:12px}
+ body.studio-mode .studio-earn-metrics{gap:8px}
+ body.studio-mode .studio-earn-metrics article{padding:12px}
+ body.studio-mode .studio-earn-metrics article strong{font-size:22px}
+ body.studio-mode .studio-earn-section-heading h2{font-size:17px}
+ body.studio-mode .studio-earn-policy-card{padding:14px 12px 12px}
+ body.studio-mode .studio-earn-policy-copy p{font-size:10px}
+}
