@@ -1518,3 +1518,55 @@ body.studio-mode .studio-earn-progress-meta strong{color:#ffd600;font-size:12px;
 /* Shorts fast-track notice */
 body.studio-mode .studio-earn-fast-track{margin-top:12px;padding:11px 13px;border:1px solid rgba(255,214,0,.35);border-radius:10px;background:rgba(255,214,0,.08);color:#ffe680;font-size:13px;line-height:1.55}
 body.studio-mode .studio-earn-fast-track[hidden]{display:none}
+
+
+/* Earn page typography enlargement */
+body.studio-mode .studio-earn-title h1{font-size:32px}
+body.studio-mode .studio-earn-title p{font-size:16px;line-height:1.65}
+body.studio-mode .studio-earn-status{font-size:14px}
+body.studio-mode .studio-earn-tabs button{font-size:17px}
+body.studio-mode .studio-earn-eyebrow{font-size:13px}
+body.studio-mode .studio-earn-hero-copy h2{font-size:28px}
+body.studio-mode .studio-earn-hero-copy p{font-size:16px;line-height:1.75}
+body.studio-mode .studio-earn-section-heading h2{font-size:22px}
+body.studio-mode .studio-earn-section-heading p{font-size:15px}
+body.studio-mode .studio-earn-review-label{font-size:14px}
+body.studio-mode .studio-earn-metrics article span{font-size:15px}
+body.studio-mode .studio-earn-metrics article strong{font-size:29px}
+body.studio-mode .studio-earn-metrics article small{font-size:13px}
+body.studio-mode .studio-earn-policy-number{font-size:14px}
+body.studio-mode .studio-earn-policy-copy h3{font-size:17px}
+body.studio-mode .studio-earn-policy-copy p{font-size:14px;line-height:1.75}
+body.studio-mode .studio-earn-policy-state{font-size:12px}
+body.studio-mode .studio-earn-policy-card>small{font-size:12px}
+body.studio-mode .studio-earn-progress-meta small{font-size:13px}
+body.studio-mode .studio-earn-progress-meta strong{font-size:15px}
+body.studio-mode .studio-earn-notice h2{font-size:17px}
+body.studio-mode .studio-earn-notice p{font-size:14px;line-height:1.8}
+body.studio-mode .studio-earn-fast-track{font-size:15px;line-height:1.7}
+body.studio-mode .studio-earn-shopping-empty h2{font-size:22px}
+body.studio-mode .studio-earn-shopping-empty p{font-size:15px;line-height:1.8}
+@media(max-width:520px){
+ body.studio-mode .studio-earn-title h1{font-size:27px}
+ body.studio-mode .studio-earn-title p{font-size:15px}
+ body.studio-mode .studio-earn-status{font-size:13px}
+ body.studio-mode .studio-earn-tabs button{font-size:15px}
+ body.studio-mode .studio-earn-hero-copy h2{font-size:23px}
+ body.studio-mode .studio-earn-hero-copy p{font-size:14px}
+ body.studio-mode .studio-earn-section-heading h2{font-size:19px}
+ body.studio-mode .studio-earn-section-heading p{font-size:13px}
+ body.studio-mode .studio-earn-metrics article span{font-size:13px}
+ body.studio-mode .studio-earn-metrics article strong{font-size:25px}
+ body.studio-mode .studio-earn-metrics article small{font-size:12px}
+ body.studio-mode .studio-earn-policy-copy h3{font-size:16px}
+ body.studio-mode .studio-earn-policy-copy p{font-size:13px;line-height:1.7}
+ body.studio-mode .studio-earn-policy-state{font-size:11px}
+ body.studio-mode .studio-earn-policy-card>small{font-size:11px}
+ body.studio-mode .studio-earn-progress-meta small{font-size:12px}
+ body.studio-mode .studio-earn-progress-meta strong{font-size:14px}
+ body.studio-mode .studio-earn-notice h2{font-size:16px}
+ body.studio-mode .studio-earn-notice p{font-size:13px}
+ body.studio-mode .studio-earn-fast-track{font-size:14px}
+ body.studio-mode .studio-earn-shopping-empty h2{font-size:20px}
+ body.studio-mode .studio-earn-shopping-empty p{font-size:14px}
+}
