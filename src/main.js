@@ -2198,7 +2198,26 @@ function bindHomeLayoutEditor() {
     card.addEventListener("dragover",e=>e.preventDefault());
     card.addEventListener("drop",e=>{e.preventDefault();const target=+card.dataset.homeSection;if(dragged===null||dragged===target)return;const item=s.homeLayout.splice(dragged,1)[0];s.homeLayout.splice(target,0,item);dragged=null;refresh();});
   });
-  grid.querySelector("[data-home-add]")?.addEventListener("click",()=>{if(s.homeLayout.length>=12){alert("You can add up to 12 Home sections.");return;}const type=grid.querySelector("[data-home-add-type]").value;if(type==="playlist"&&!activeChannelData.playlists?.length){alert("Create a public playlist first.");return;}s.homeLayout.push({id:"section-"+Date.now(),type,enabled:true});refresh();});
+  const addButton=grid.querySelector("[data-home-add]");
+  const addMenu=grid.querySelector("[data-home-add-menu]");
+  const closeAddMenu=()=>{if(addMenu)addMenu.hidden=true;if(addButton)addButton.setAttribute("aria-expanded","false");};
+  if(addButton&&addMenu){
+    addButton.addEventListener("click",()=>{
+      const opening=addMenu.hidden;
+      addMenu.hidden=!opening;
+      addButton.setAttribute("aria-expanded",String(opening));
+    });
+    addMenu.querySelectorAll("[data-home-add-option]").forEach(option=>option.addEventListener("click",()=>{
+      if(s.homeLayout.length>=12){alert("You can add up to 12 Home sections.");closeAddMenu();return;}
+      const type=option.dataset.homeAddOption;
+      if(type==="playlist"&&!activeChannelData.playlists?.length){alert("Create a public playlist first.");closeAddMenu();return;}
+      if(type!=="playlist"&&s.homeLayout.some(section=>section.type===type)){alert("This section is already in your layout.");closeAddMenu();return;}
+      s.homeLayout.push({id:"section-"+Date.now(),type,enabled:true});
+      closeAddMenu();
+      refresh();
+    }));
+    document.addEventListener("click",event=>{if(!event.target.closest(".studio-home-add-controls"))closeAddMenu();},{once:false});
+  }
   const homeToggle=grid.querySelector("[data-home-tab-toggle]");
   if(homeToggle)homeToggle.onclick=event=>{
     s.homeTabEnabled=!s.homeTabEnabled;
@@ -2287,7 +2306,7 @@ function renderChannelCustomization(tab = "profile") {
     '<label id="studio-watermark-start-wrap" '+(s.displayTime==="custom_start_time"?"":"hidden")+'>Custom start time (seconds)<input id="studio-watermark-start" type="number" min="0" max="86400" value="'+s.startTime+'"></label>'+
     '</section></div>' :
     '<div class="studio-home-editor"><div class="studio-home-tabs-intro"><div><h2>Home tab</h2><p>Show your channel Home tab to highlight and showcase content for your audience.</p></div><button type="button" class="studio-home-toggle '+(s.homeTabEnabled?"is-on":"")+'" data-home-tab-toggle role="switch" aria-checked="'+String(s.homeTabEnabled)+'" aria-label="Show channel Home tab"><span class="studio-home-toggle-track"><span></span></span><span class="studio-home-toggle-state">'+(s.homeTabEnabled?"ON":"OFF")+'</span></button></div>'+
-    '<div class="studio-home-layout-head"><div><h2>Layout</h2><p>Customize the layout of your channel homepage with up to 12 sections.</p></div><div class="studio-home-add-controls"><select data-home-add-type aria-label="Choose a section">'+CHANNEL_HOME_SECTION_TYPES.map(([type,label])=>'<option value="'+type+'">'+label+'</option>').join("")+'</select><button type="button" class="studio-home-add" data-home-add>＋ Add section</button></div></div>'+
+    '<div class="studio-home-layout-head"><div><h2>Layout</h2><p>Customize the layout of your channel homepage with up to 12 sections.</p></div><div class="studio-home-add-controls"><button type="button" class="studio-home-add" data-home-add aria-expanded="false" aria-controls="studio-home-add-menu">＋ Add section</button><div class="studio-home-add-menu" id="studio-home-add-menu" data-home-add-menu hidden>'+CHANNEL_HOME_SECTION_TYPES.map(([type,label])=>'<button type="button" data-home-add-option="'+type+'">'+label+'</button>').join("")+'</div></div></div>'+
     '<div class="studio-home-section-list" data-home-section-list>'+s.homeLayout.map((section,index)=>renderHomeLayoutEditorCard(section,index,s.homeLayout,ch,activeChannelData.videos||[],activeChannelData.playlists||[])).join("")+'</div>'+
     '<p class="studio-home-limit-note">You can add up to 12 sections. Disabled sections are saved but hidden from viewers until enabled.</p></div>')+
     '</div></section>';
