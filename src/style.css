@@ -1303,3 +1303,39 @@ body.studio-mode .studio-rail .studio-nav-link{
     margin-bottom:0;
   }
 }
+
+
+/* Make the Settings label stand out and position it higher above Send feedback */
+body.studio-mode .studio-rail .studio-rail-bottom-actions{
+  gap:9px;
+}
+body.studio-mode .studio-rail .studio-rail-bottom-actions .studio-rail-settings{
+  min-height:46px;
+  margin-bottom:3px;
+  padding:9px 11px;
+  border:1px solid #766000;
+  border-radius:9px;
+  background:#29230b;
+  color:#ffe04a;
+  font-size:18px;
+  font-weight:850;
+  line-height:1.25;
+  letter-spacing:.15px;
+  text-shadow:0 0 8px #ffd60035;
+}
+body.studio-mode .studio-rail .studio-rail-bottom-actions .studio-rail-settings:hover{
+  background:#39300c;
+  color:#fff0a0;
+}
+@media(max-width:700px){
+  body.studio-mode .studio-rail .studio-rail-bottom-actions{
+    gap:8px;
+  }
+  body.studio-mode .studio-rail .studio-rail-bottom-actions .studio-rail-settings{
+    min-height:43px;
+    margin-bottom:3px;
+    padding:8px 8px;
+    font-size:16px;
+    font-weight:850;
+  }
+}
