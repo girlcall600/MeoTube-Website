@@ -2150,3 +2150,15 @@ body.studio-mode .studio-community-guidelines-panel[hidden]{display:none!importa
 .studio-home-select-label select{flex:1;min-width:0}
 .studio-home-limit-note{margin-top:16px}
 @media(max-width:680px){.studio-home-editor{padding:12px}.studio-home-tabs-intro,.studio-home-layout-head{flex-direction:column}.studio-home-add-controls{width:100%}.studio-home-add-controls select{flex:1;min-width:0;max-width:none}.studio-home-section-card{padding:10px;gap:7px}.studio-home-section-order{flex-basis:27px}.studio-home-section-heading{align-items:flex-start}.studio-home-item-preview img,.studio-home-thumb-fallback,.studio-home-item-preview>span{width:88px;height:52px}.studio-home-select-label{align-items:flex-start;flex-direction:column}.studio-home-select-label select{width:100%;max-width:none}}
+
+
+/* MeoTube Home tab visibility switch */
+.studio-home-toggle{display:inline-flex;align-items:center;gap:9px;flex:0 0 auto;padding:6px 2px;border:0;background:transparent;color:#aaa;font:700 12px/1 inherit;cursor:pointer}
+.studio-home-toggle-track{display:inline-flex;align-items:center;width:44px;height:25px;padding:3px;border:1px solid #555;border-radius:999px;background:#353535;transition:background .18s,border-color .18s}
+.studio-home-toggle-track>span{display:block;width:17px;height:17px;border-radius:50%;background:#ddd;transform:translateX(0);transition:transform .18s,background .18s}
+.studio-home-toggle.is-on .studio-home-toggle-track{background:#ffd600;border-color:#ffd600}
+.studio-home-toggle.is-on .studio-home-toggle-track>span{transform:translateX(19px);background:#171717}
+.studio-home-toggle-state{min-width:27px;text-align:right;color:#aaa;letter-spacing:.04em}
+.studio-home-toggle.is-on .studio-home-toggle-state{color:#ffd600}
+.studio-home-toggle:focus-visible{outline:2px solid #ffd600;outline-offset:4px;border-radius:6px}
+@media(max-width:680px){.studio-home-toggle{align-self:flex-end;margin-top:-6px}}
