@@ -91,6 +91,8 @@ create policy "Public can view approved community clips" on public.channel_commu
 for select to anon,authenticated using(status='approved' and private.is_channel_public(channel_id)
 and exists(select 1 from public.videos v where v.id=channel_community_clips.video_id and v.is_short is true
 and v.status='approved' and v.moderation_status='clear' and v.visibility='public'));
+drop policy if exists "Channel owners can view all community clips" on public.channel_community_clips;
+create policy "Channel owners can view all community clips" on public.channel_community_clips for select to authenticated using(exists(select 1 from public.channels c where c.id=channel_community_clips.channel_id and c.user_id=(select auth.uid())));
 drop policy if exists "Submitters can view their own community clips" on public.channel_community_clips;
 create policy "Submitters can view their own community clips" on public.channel_community_clips
 for select to authenticated using(submitted_by=(select auth.uid()));
