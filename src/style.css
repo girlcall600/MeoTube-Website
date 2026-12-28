@@ -1570,3 +1570,38 @@ body.studio-mode .studio-earn-shopping-empty p{font-size:15px;line-height:1.8}
  body.studio-mode .studio-earn-shopping-empty h2{font-size:20px}
  body.studio-mode .studio-earn-shopping-empty p{font-size:14px}
 }
+
+
+/* Monetization application action */
+body.studio-mode .studio-earn-apply-section{
+  padding:18px;
+  border:1px solid #3b351b;
+  border-radius:12px;
+  background:#15140f;
+}
+body.studio-mode .studio-earn-apply-button{
+  min-height:44px;
+  padding:0 20px;
+  border:1px solid #d5b500;
+  border-radius:8px;
+  background:#ffd600;
+  color:#111;
+  font-size:15px;
+  font-weight:850;
+  cursor:pointer;
+}
+body.studio-mode .studio-earn-apply-button:disabled{
+  border-color:#494949;
+  background:#303030;
+  color:#999;
+  cursor:not-allowed;
+}
+body.studio-mode .studio-earn-apply-section [data-earn-apply-note]{
+  color:#aaa;
+  font-size:14px;
+  line-height:1.65;
+}
+@media(max-width:520px){
+  body.studio-mode .studio-earn-apply-button{width:100%;font-size:14px}
+  body.studio-mode .studio-earn-apply-section [data-earn-apply-note]{font-size:13px}
+}
