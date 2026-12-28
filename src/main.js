@@ -2333,6 +2333,20 @@ function renderChannelCustomization(tab = "profile") {
 async function saveChannelCustomization() {
   const s=channelCustomizationState, ch=activeChannelData?.channel, user=currentSession?.user;
   if(!s||!ch||!user?.id||ch.user_id!==user.id){alert("Channel owner verification failed.");return;}
+  if(s.activeTab==="home"){
+    if(!Array.isArray(s.homeLayout)||s.homeLayout.length>12){alert("Home tab supports up to 12 sections.");return;}
+    const button=grid.querySelector("[data-studio-publish]");if(button){button.disabled=true;button.textContent="Publishing…";}
+    try{
+      const {data,error}=await supabase.from("channels").update({home_layout:s.homeLayout}).eq("id",ch.id).eq("user_id",user.id)
+        .select("id,user_id,channel_name,handle,avatar_url,banner_url,description,subscriber_count,links,contact_email,watermark_settings,home_layout").single();
+      if(error)throw error;
+      activeChannelData.channel=data;
+      channelCustomizationState=null;
+      renderChannelPage("home");
+      alert("MeoTube Home tab layout published.");
+    }catch(error){console.error("Home tab layout:",error);alert("Could not publish Home tab layout: "+(error.message||"Please try again."));if(button){button.disabled=false;button.textContent="Publish";}}
+    return;
+  }
   s.name=grid.querySelector("#studio-name")?.value.trim()??s.name;
   s.handle=(grid.querySelector("#studio-handle")?.value||s.handle).trim().replace(/^@/,"");
   s.description=grid.querySelector("#studio-description")?.value??s.description;
