@@ -943,6 +943,8 @@ function openStudioSettings() {
               '<article class="studio-community-role-row"><div class="studio-community-role-copy"><h4>Live Redirect users</h4><p>Manage channels that are allowed to redirect viewers to your live streams.</p><a href="#" data-role-learn="redirect">Learn more</a></div><button type="button" class="studio-community-manage" data-role-manage="redirect">Manage</button></article>' +
             '</div>' +
             '<section class="studio-community-card studio-community-hidden-users" data-hidden-users-section hidden><div class="studio-community-card-heading"><div><h4>Hidden users</h4><p>People hidden from your channel’s comments.</p></div></div><div data-hidden-users><p class="studio-community-note">Loading hidden users…</p></div></section>' +
+            '<section class="studio-community-card studio-community-user-manager" data-approved-users-section hidden><div class="studio-community-card-heading"><div><h4>Approved users</h4><p>Users on this list bypass automatic comment holds. Hidden-user restrictions still apply.</p></div></div><form class="studio-community-add-form" data-approved-user-form><label>MeoTube username<input name="username" type="text" maxlength="80" placeholder="@username" required></label><button type="submit">Add user</button></form><div data-approved-users><p class="studio-community-note">Open Manage to load approved users.</p></div></section>' +
+            '<section class="studio-community-card studio-community-user-manager" data-redirect-users-section hidden><div class="studio-community-card-heading"><div><h4>Live Redirect users</h4><p>Channels listed here are approved redirect partners for this channel.</p></div></div><form class="studio-community-add-form" data-redirect-user-form><label>MeoTube channel handle<input name="handle" type="text" maxlength="80" placeholder="@channelhandle" required></label><button type="submit">Add channel</button></form><div data-redirect-users><p class="studio-community-note">Open Manage to load allowed channels.</p></div><p class="studio-community-note">This list is saved and managed per channel. Live stream redirect handoff must also be connected to the MeoTube live-streaming workflow before it can take effect during a broadcast.</p></section>' +
             '<p class="studio-community-note" data-user-management-status role="status" aria-live="polite"></p>' +
           '</section>' +
           '<section class="studio-community-tab-panel" role="tabpanel" data-moderation-panel="guidelines" hidden>' +
@@ -953,14 +955,72 @@ function openStudioSettings() {
         const box = panel.querySelector("[data-moderation-settings]");
         const status = box.querySelector("[data-moderation-status]");
         const userManagementStatus = box.querySelector("[data-user-management-status]");
+        const approvedSection = box.querySelector("[data-approved-users-section]");
+        const redirectSection = box.querySelector("[data-redirect-users-section]");
+        const loadApprovedUsers = async () => {
+          const host = box.querySelector("[data-approved-users]");
+          host.innerHTML = '<p class="studio-community-note">Loading approved users…</p>';
+          const result = await supabase.rpc("list_channel_approved_users",{p_channel_id:channelId});
+          if (result.error) { host.innerHTML = '<p class="studio-community-note">Could not load approved users: '+safe(result.error.message)+'</p>'; return; }
+          const rows = result.data || [];
+          host.innerHTML = rows.length ? rows.map(item => '<div class="studio-team-member"><span><strong>'+safe(item.display_name||item.username||"MeoTube user")+'</strong><small>'+(item.username?'@'+safe(item.username):safe(item.user_id))+'</small></span><button type="button" data-remove-approved="'+safe(item.user_id)+'">Remove</button></div>').join("") : '<p class="studio-community-note">No approved users yet.</p>';
+          host.querySelectorAll("[data-remove-approved]").forEach(btn => btn.addEventListener("click",async()=>{
+            btn.disabled=true;
+            const removed=await supabase.rpc("remove_channel_approved_user",{p_channel_id:channelId,p_user_id:btn.dataset.removeApproved});
+            if(removed.error){userManagementStatus.textContent="Could not remove approved user: "+removed.error.message;btn.disabled=false;return;}
+            userManagementStatus.textContent="Approved user removed.";
+            await loadApprovedUsers();
+          }));
+        };
+        const loadRedirectUsers = async () => {
+          const host = box.querySelector("[data-redirect-users]");
+          host.innerHTML = '<p class="studio-community-note">Loading allowed channels…</p>';
+          const result = await supabase.rpc("list_channel_live_redirect_users",{p_channel_id:channelId});
+          if (result.error) { host.innerHTML = '<p class="studio-community-note">Could not load Live Redirect users: '+safe(result.error.message)+'</p>'; return; }
+          const rows = result.data || [];
+          host.innerHTML = rows.length ? rows.map(item => '<div class="studio-team-member"><span><strong>'+safe(item.channel_name||"MeoTube channel")+'</strong><small>'+(item.handle?'@'+safe(item.handle):safe(item.allowed_channel_id))+'</small></span><button type="button" data-remove-redirect="'+safe(item.allowed_channel_id)+'">Remove</button></div>').join("") : '<p class="studio-community-note">No Live Redirect channels have been added.</p>';
+          host.querySelectorAll("[data-remove-redirect]").forEach(btn => btn.addEventListener("click",async()=>{
+            btn.disabled=true;
+            const removed=await supabase.rpc("remove_channel_live_redirect_user",{p_channel_id:channelId,p_allowed_channel_id:btn.dataset.removeRedirect});
+            if(removed.error){userManagementStatus.textContent="Could not remove Live Redirect channel: "+removed.error.message;btn.disabled=false;return;}
+            userManagementStatus.textContent="Live Redirect channel removed.";
+            await loadRedirectUsers();
+          }));
+        };
+        box.querySelector("[data-approved-user-form]").addEventListener("submit",async event=>{
+          event.preventDefault();
+          const form=event.currentTarget, button=form.querySelector("button[type=submit]");
+          const username=form.elements.username.value.trim();
+          if(!username)return;
+          button.disabled=true;
+          const result=await supabase.rpc("add_channel_approved_user",{p_channel_id:channelId,p_username:username});
+          button.disabled=false;
+          if(result.error){userManagementStatus.textContent="Could not add approved user: "+result.error.message;return;}
+          form.reset();
+          userManagementStatus.textContent="Approved user added. New comments from this user will bypass automatic holds.";
+          await loadApprovedUsers();
+        });
+        box.querySelector("[data-redirect-user-form]").addEventListener("submit",async event=>{
+          event.preventDefault();
+          const form=event.currentTarget, button=form.querySelector("button[type=submit]");
+          const handle=form.elements.handle.value.trim();
+          if(!handle)return;
+          button.disabled=true;
+          const result=await supabase.rpc("add_channel_live_redirect_user",{p_channel_id:channelId,p_handle:handle});
+          button.disabled=false;
+          if(result.error){userManagementStatus.textContent="Could not add Live Redirect channel: "+result.error.message;return;}
+          form.reset();
+          userManagementStatus.textContent="Live Redirect channel added to this channel’s allowed list.";
+          await loadRedirectUsers();
+        });
         box.querySelectorAll("[data-role-learn]").forEach(link => link.addEventListener("click", event => {
           event.preventDefault();
           const descriptions = {
             managing:"Managing moderators: advanced moderator role controls are not yet separated from the existing channel team permissions.",
             standard:"Standard moderators: assign existing channel team roles and permissions from Settings → Permissions.",
-            approved:"Approved users: approved-user lists and automatic approval exemptions are not yet connected.",
+            approved:"Approved users: add a MeoTube username to let their new comments bypass automatic holds. Hidden-user restrictions still take priority.",
             hidden:"Hidden users: users hidden from comments can be reviewed and unhidden here.",
-            redirect:"Live Redirect users: allowed-channel management is not yet connected."
+            redirect:"Live Redirect users: maintain the list of MeoTube channels approved to redirect viewers to this channel. Live broadcast handoff integration is separate."
           };
           userManagementStatus.textContent = descriptions[link.dataset.roleLearn] || "";
         }));
@@ -978,9 +1038,11 @@ function openStudioSettings() {
             section.hidden = !section.hidden;
             if (!section.hidden) section.scrollIntoView({behavior:"smooth",block:"nearest"});
           } else if (kind === "approved") {
-            userManagementStatus.textContent = "Approved users management is not yet connected. No users have been added or changed.";
+            approvedSection.hidden = !approvedSection.hidden;
+            if (!approvedSection.hidden) { approvedSection.scrollIntoView({behavior:"smooth",block:"nearest"}); await loadApprovedUsers(); }
           } else if (kind === "redirect") {
-            userManagementStatus.textContent = "Live Redirect user management is not yet connected.";
+            redirectSection.hidden = !redirectSection.hidden;
+            if (!redirectSection.hidden) { redirectSection.scrollIntoView({behavior:"smooth",block:"nearest"}); await loadRedirectUsers(); }
           }
         }));
         box.querySelectorAll("[data-moderation-tab]").forEach(tab => tab.addEventListener("click", () => {
