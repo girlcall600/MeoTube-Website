@@ -2101,3 +2101,18 @@ body.studio-mode .studio-community-guidelines-panel[hidden]{display:none!importa
  body.studio-mode .studio-community-guideline-row input{min-height:42px;padding:0 9px;font-size:12px}
  body.studio-mode .studio-community-guideline-remove{width:33px;height:34px}
 }
+
+
+/* MeoTube platform agreement cards */
+.studio-agreement-card{background:#171717;border:1px solid #303030;border-radius:12px;padding:16px;margin:14px 0;color:#f2f2f2}
+.studio-agreement-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.studio-agreement-card h4{margin:0 0 6px;font-size:15px;font-weight:650}
+.studio-agreement-card small{color:#aaa;font-size:12px}
+.studio-agreement-state{font-size:11px;font-weight:700;border-radius:20px;padding:5px 9px;white-space:nowrap}
+.studio-agreement-state.accepted{background:#183a27;color:#8ee0a9}
+.studio-agreement-state.pending{background:#3b3014;color:#ffd600}
+.studio-agreement-document{margin:14px 0;border-top:1px solid #303030;padding-top:12px}
+.studio-agreement-document summary{cursor:pointer;color:#ffd600;font-size:13px;font-weight:650}
+.studio-agreement-document pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;background:#101010;border:1px solid #303030;border-radius:8px;padding:12px;color:#ddd;font:12px/1.65 inherit;margin:10px 0 0}
+.studio-agreement-accept{display:flex;align-items:flex-start;gap:9px;line-height:1.5;font-size:13px;cursor:pointer}
+.studio-agreement-accept input{accent-color:#ffd600;margin-top:3px;flex:0 0 auto}
