@@ -1446,15 +1446,25 @@ function channelShelf(label, rows, action = "videos") {
 }
 const CHANNEL_HOME_SECTION_TYPES = [
   ["trailer","Channel trailer"],
-  ["featured","Featured video"],
+  ["spotlight","Spotlight (for returning subscribers)"],
   ["for_you","For You"],
   ["videos","Videos"],
-  ["playlist","Single playlist"],
+  ["popular","Popular videos"],
   ["shorts","Short videos"],
+  ["collaborations","Collaborations"],
+  ["live_now","Live now"],
+  ["past_live","Past live streams"],
+  ["upcoming_live","Upcoming live streams"],
+  ["playlist","Single playlist"],
   ["created_playlists","Created playlists"],
+  ["multiple_playlists","Multiple playlists"],
+  ["subscriptions","Subscriptions"],
+  ["featured_channels","Featured channels"],
+  ["top_community_clips","Top community clips"],
   ["posts","Posts"],
-  ["live","Past live streams"],
-  ["collaborations","Collaborations"]
+  // Keep the legacy section key available for previously saved layouts.
+  ["featured","Featured video"],
+  ["live","Live streams"]
 ];
 function createDefaultChannelHomeLayout(){
   return [
@@ -2229,10 +2239,10 @@ function bindHomeLayoutEditor() {
       addButton.setAttribute("aria-expanded",String(opening));
     };
     addMenu.querySelectorAll("[data-home-add-option]").forEach(option=>option.onclick=()=>{
-      if(s.homeLayout.length>=12){alert("You can add up to 12 Home sections.");closeAddMenu();return;}
+      if(s.homeLayout.length>=17){alert("You can add up to 17 Home sections.");closeAddMenu();return;}
       const type=option.dataset.homeAddOption;
-      if(type==="playlist"&&!activeChannelData.playlists?.length){alert("Create a public playlist first.");closeAddMenu();return;}
-      if(type!=="playlist"&&s.homeLayout.some(section=>section.type===type)){alert("This section is already in your layout.");closeAddMenu();return;}
+      if((type==="playlist"||type==="multiple_playlists")&&!activeChannelData.playlists?.length){alert("Create a public playlist first.");closeAddMenu();return;}
+      if(type!=="playlist"&&type!=="multiple_playlists"&&s.homeLayout.some(section=>section.type===type)){alert("This section is already in your layout.");closeAddMenu();return;}
       s.homeLayout.push({id:"section-"+Date.now(),type,enabled:true});
       closeAddMenu();
       refresh();
@@ -2326,9 +2336,9 @@ function renderChannelCustomization(tab = "profile") {
     '<label id="studio-watermark-start-wrap" '+(s.displayTime==="custom_start_time"?"":"hidden")+'>Custom start time (seconds)<input id="studio-watermark-start" type="number" min="0" max="86400" value="'+s.startTime+'"></label>'+
     '</section></div>' :
     '<div class="studio-home-editor"><div class="studio-home-tabs-intro"><div><h2>Home tab</h2><p>Show your channel Home tab to highlight and showcase content for your audience.</p></div><button type="button" class="studio-home-toggle '+(s.homeTabEnabled?"is-on":"")+'" data-home-tab-toggle role="switch" aria-checked="'+String(s.homeTabEnabled)+'" aria-label="Show channel Home tab"><span class="studio-home-toggle-track"><span></span></span><span class="studio-home-toggle-state">'+(s.homeTabEnabled?"ON":"OFF")+'</span></button></div>'+
-    '<div class="studio-home-layout-head"><div><h2>Layout</h2><p>Customize the layout of your channel homepage with up to 12 sections.</p></div><div class="studio-home-add-controls"><button type="button" class="studio-home-add" data-home-add aria-expanded="false" aria-controls="studio-home-add-menu">＋ Add section</button><div class="studio-home-add-menu" id="studio-home-add-menu" data-home-add-menu hidden>'+CHANNEL_HOME_SECTION_TYPES.map(([type,label])=>'<button type="button" data-home-add-option="'+type+'">'+label+'</button>').join("")+'</div></div></div>'+
+    '<div class="studio-home-layout-head"><div><h2>Layout</h2><p>Customize the layout of your channel homepage with up to 17 sections.</p></div><div class="studio-home-add-controls"><button type="button" class="studio-home-add" data-home-add aria-expanded="false" aria-controls="studio-home-add-menu">＋ Add section</button><div class="studio-home-add-menu" id="studio-home-add-menu" data-home-add-menu hidden>'+CHANNEL_HOME_SECTION_TYPES.map(([type,label])=>'<button type="button" data-home-add-option="'+type+'">'+label+'</button>').join("")+'</div></div></div>'+
     '<div class="studio-home-section-list" data-home-section-list>'+s.homeLayout.map((section,index)=>renderHomeLayoutEditorCard(section,index,s.homeLayout,ch,activeChannelData.videos||[],activeChannelData.playlists||[])).join("")+'</div>'+
-    '<p class="studio-home-limit-note">You can add up to 12 sections. Disabled sections are saved but hidden from viewers until enabled.</p></div>')+
+    '<p class="studio-home-limit-note">You can add up to 17 sections. Disabled sections are saved but hidden from viewers until enabled.</p></div>')+
     '</div></section>';
   grid.querySelectorAll("[data-studio-tab]").forEach(b=>b.addEventListener("click",()=>renderChannelCustomization(b.dataset.studioTab)));
   if(tab==="home")bindHomeLayoutEditor();
