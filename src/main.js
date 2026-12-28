@@ -597,6 +597,54 @@ function showAccountDialog(titleText, contentHtml) {
   dialog.showModal();
   return dialog;
 }
+function getStudioPreferences() {
+  try { return Object.assign({ currency: "USD" }, JSON.parse(localStorage.getItem("meotube_studio_preferences") || "{}")); }
+  catch (_) { return { currency: "USD" }; }
+}
+function openStudioSettings() {
+  const prefs = getStudioPreferences();
+  let dialog = $("#studio-settings-dialog");
+  if (!dialog) {
+    dialog = document.createElement("dialog");
+    dialog.id = "studio-settings-dialog";
+    dialog.className = "studio-settings-dialog";
+    document.body.appendChild(dialog);
+  }
+  const categories = [
+    ["general","General"],["channel","Channel"],["upload","Upload defaults"],
+    ["permissions","Permissions"],["community","Community moderation"],["agreements","Agreements"]
+  ];
+  dialog.innerHTML =
+    '<div class="studio-settings-shell"><header class="studio-settings-header"><div class="studio-settings-brand"><span class="studio-settings-mark">▶</span><div><h2>Settings</h2><small>MEOTUBE CREATOR STUDIO</small></div></div><button type="button" class="studio-settings-x" data-settings-close aria-label="Close settings">×</button></header>'+
+    '<div class="studio-settings-body"><nav class="studio-settings-categories" aria-label="Settings categories">'+
+    categories.map(([id,label])=>'<button type="button" data-settings-category="'+id+'" class="'+(id==="general"?"active":"")+'">'+label+'</button>').join("")+
+    '</nav><section class="studio-settings-content" aria-live="polite" data-settings-content>'+
+    '<div class="studio-settings-section-title"><div><h3>Default units</h3><p>Choose the currency used for creator studio estimates and displays.</p></div><span class="studio-settings-info" title="This preference is saved on this browser.">?</span></div>'+
+    '<label class="studio-settings-field">Currency<select name="currency"><option value="USD">USD – US Dollar</option><option value="PKR">PKR – Pakistani Rupee</option><option value="GBP">GBP – British Pound</option><option value="EUR">EUR – Euro</option><option value="AED">AED – UAE Dirham</option><option value="SAR">SAR – Saudi Riyal</option><option value="INR">INR – Indian Rupee</option><option value="CAD">CAD – Canadian Dollar</option><option value="AUD">AUD – Australian Dollar</option></select></label>'+
+    '<p class="studio-settings-note">Other settings categories will be enabled as their controls are connected.</p></section></div>'+
+    '<footer class="studio-settings-footer"><span class="studio-settings-status" data-settings-status>Changes are saved when you select Save.</span><div><button type="button" data-settings-close>Close</button><button type="button" class="studio-settings-save" data-settings-save>Save</button></div></footer></div>';
+  dialog.querySelector('[name="currency"]').value = prefs.currency || "USD";
+  dialog.querySelectorAll("[data-settings-category]").forEach(button => button.addEventListener("click", () => {
+    dialog.querySelectorAll("[data-settings-category]").forEach(item => item.classList.toggle("active", item===button));
+    const panel = dialog.querySelector("[data-settings-content]");
+    if (button.dataset.settingsCategory === "general") {
+      panel.innerHTML = '<div class="studio-settings-section-title"><div><h3>Default units</h3><p>Choose the currency used for creator studio estimates and displays.</p></div><span class="studio-settings-info" title="This preference is saved on this browser.">?</span></div><label class="studio-settings-field">Currency<select name="currency"><option value="USD">USD – US Dollar</option><option value="PKR">PKR – Pakistani Rupee</option><option value="GBP">GBP – British Pound</option><option value="EUR">EUR – Euro</option><option value="AED">AED – UAE Dirham</option><option value="SAR">SAR – Saudi Riyal</option><option value="INR">INR – Indian Rupee</option><option value="CAD">CAD – Canadian Dollar</option><option value="AUD">AUD – Australian Dollar</option></select></label><p class="studio-settings-note">Other settings categories will be enabled as their controls are connected.</p>';
+      panel.querySelector('[name="currency"]').value = prefs.currency || "USD";
+    } else {
+      const labels = {channel:"Channel",upload:"Upload defaults",permissions:"Permissions",community:"Community moderation",agreements:"Agreements"};
+      panel.innerHTML = '<div class="studio-settings-section-title"><div><h3>'+labels[button.dataset.settingsCategory]+'</h3><p>These settings are not connected yet.</p></div></div><p class="studio-settings-note">This section is reserved for MeoTube Creator Studio settings. No existing channel or account settings have been changed.</p>';
+    }
+  }));
+  dialog.querySelectorAll("[data-settings-close]").forEach(button=>button.addEventListener("click",()=>dialog.close()));
+  dialog.querySelector("[data-settings-save]").addEventListener("click",()=>{
+    const currency=dialog.querySelector('[name="currency"]')?.value;
+    if(currency){localStorage.setItem("meotube_studio_preferences",JSON.stringify({currency}));prefs.currency=currency;}
+    dialog.querySelector("[data-settings-status]").textContent="Settings saved on this browser.";
+    dialog.close();
+  });
+  dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close();});
+  if(!dialog.open) dialog.showModal();
+}
 function openAccountSettings() {
   const p = getAccountPreferences();
   const dialog = showAccountDialog("MeoTube settings", 
@@ -1449,7 +1497,7 @@ function renderChannelCustomization(tab = "profile") {
     '<button type="button" class="studio-nav-link studio-nav-audio" data-studio-nav="audio"><span>Audio library</span><small class="studio-nav-coming-soon">Coming soon</small></button>'+
     '<button type="button" class="studio-nav-link active" data-studio-nav="customization" aria-current="page">Customization</button>'+
     '<div class="studio-rail-bottom-actions">'+
-    '<button type="button" class="studio-rail-settings" data-account-action="settings">Settings</button>'+
+    '<button type="button" class="studio-rail-settings" data-account-action="studio-settings" aria-label="Studio settings" title="Settings"><span class="studio-settings-icon">⚙</span><span class="studio-settings-label">Settings</span></button>'+
     '<button type="button" class="studio-nav-link studio-rail-feedback" data-account-action="feedback" aria-label="Send feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H9l-5 3v-14Z"/><path d="M12 8v4"/><path d="M12 14.8h.01"/></svg><span>Send feedback</span></button>'+
     '</div>'+
     '</aside>'+
@@ -1694,7 +1742,9 @@ async function handleAccountMenuAction(action) {
     await openMemberships();
   } else if (action === "data") {
     await exportAccountData();
-  } else if (action === "appearance" || action === "language" || action === "restricted" || action === "location" || action === "settings") {
+  } else if (action === "studio-settings") {
+    openStudioSettings();
+} else if (action === "appearance" || action === "language" || action === "restricted" || action === "location" || action === "settings") {
     openAccountSettings();
   } else if (action === "shortcuts") {
     showAccountDialog("Keyboard shortcuts", '<ul><li><strong>/</strong> focuses video search.</li><li><strong>Esc</strong> closes open menus and dialogs.</li></ul>');
