@@ -2202,12 +2202,12 @@ function bindHomeLayoutEditor() {
   const addMenu=grid.querySelector("[data-home-add-menu]");
   const closeAddMenu=()=>{if(addMenu)addMenu.hidden=true;if(addButton)addButton.setAttribute("aria-expanded","false");};
   if(addButton&&addMenu){
-    addButton.addEventListener("click",()=>{
+    addButton.onclick=()=>{
       const opening=addMenu.hidden;
       addMenu.hidden=!opening;
       addButton.setAttribute("aria-expanded",String(opening));
-    });
-    addMenu.querySelectorAll("[data-home-add-option]").forEach(option=>option.addEventListener("click",()=>{
+    };
+    addMenu.querySelectorAll("[data-home-add-option]").forEach(option=>option.onclick=()=>{
       if(s.homeLayout.length>=12){alert("You can add up to 12 Home sections.");closeAddMenu();return;}
       const type=option.dataset.homeAddOption;
       if(type==="playlist"&&!activeChannelData.playlists?.length){alert("Create a public playlist first.");closeAddMenu();return;}
@@ -2215,7 +2215,7 @@ function bindHomeLayoutEditor() {
       s.homeLayout.push({id:"section-"+Date.now(),type,enabled:true});
       closeAddMenu();
       refresh();
-    }));
+    });
   }
   const homeToggle=grid.querySelector("[data-home-tab-toggle]");
   if(homeToggle)homeToggle.onclick=event=>{
