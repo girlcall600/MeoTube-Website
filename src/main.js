@@ -680,7 +680,31 @@ function openStudioSettings() {
           input.addEventListener("blur",()=>{const w=input.value.trim().replace(/,$/,"");if(w&&!keywords.some(x=>x.toLowerCase()===w.toLowerCase()))keywords.push(w);input.value="";draw();});
           body.querySelector("[data-keywords-clear]").addEventListener("click",()=>{keywords=[];draw();});
         } else if(tab.dataset.channelTab==="advanced"){
-          body.innerHTML='<div class="studio-settings-section-title"><div><h3>Advanced settings</h3><p>Additional channel controls will be connected here.</p></div></div><p class="studio-settings-note">No existing channel settings are changed from this tab yet.</p>';
+          const channelId=activeChannelData?.channel?.id||"default";
+          let advanced={};
+          try{advanced=JSON.parse(localStorage.getItem("meotube_channel_advanced_"+channelId)||"{}");}catch(_){}
+          const checked=(key,fallback=false)=>((advanced[key]??fallback)?"checked":"");
+          const audience=advanced.audience||"review";
+          body.innerHTML=
+            '<section class="studio-advanced-group"><h3>Audience</h3><p>Simplify your workflow by selecting a channel setting. If you skip this question, you will need to identify each video that is made for kids. This setting affects existing and future videos. Individual video settings can override it.</p><h4>Do you want to set your channel as made for kids?</h4><p>Regardless of your location, you are responsible for complying with applicable children’s privacy laws, including COPPA where it applies. <a href="https://support.google.com/youtube/answer/9528076?hl=en" target="_blank" rel="noopener">What is content made for kids?</a></p>'+
+            '<label class="studio-choice"><input type="radio" name="channel-audience" value="kids" '+(audience==="kids"?"checked":"")+'><span><strong>Yes, set this channel as made for kids.</strong><small>I mostly upload content that is made for kids.</small></span></label>'+
+            '<label class="studio-choice"><input type="radio" name="channel-audience" value="not-kids" '+(audience==="not-kids"?"checked":"")+'><span><strong>No, set this channel as not made for kids.</strong><small>I almost never upload content that is made for kids.</small></span></label>'+
+            '<label class="studio-choice"><input type="radio" name="channel-audience" value="review" '+(audience==="review"?"checked":"")+'><span><strong>I want to review this setting for every video.</strong></span></label>'+
+            '<div class="studio-settings-note">When a channel is marked as made for kids, some features such as personalized ads, comments, notifications and stories may be limited or unavailable. <a href="https://support.google.com/youtube/answer/9527654?hl=en" target="_blank" rel="noopener">See details</a>.</div></section>'+
+            '<section class="studio-advanced-group"><h3>Google Ads account linking</h3><p>Connect an advertising account to enable permitted campaign measurement and channel insights.</p><button type="button" class="studio-secondary-button" data-link-ads>Link account</button><p class="studio-channel-help" data-ads-status>Not linked</p><a href="https://support.google.com/youtube/answer/3063482?hl=en" target="_blank" rel="noopener">Learn more</a></section>'+
+            '<section class="studio-advanced-group"><h3>Automatic captions</h3><label class="studio-toggle-row"><span><strong>Don’t show potentially inappropriate words</strong><small>Automatic captions can make mistakes. This option filters potentially inappropriate words.</small></span><input type="checkbox" name="caption-filter" '+checked("captionFilter")+'></label><a href="https://support.google.com/youtube?p=potentially_inappropriate_words&hl=en" target="_blank" rel="noopener">Learn more</a></section>'+
+            '<section class="studio-advanced-group"><h3>Dubbing and languages</h3><label class="studio-toggle-row"><span><strong>Allow automatic dubbing</strong><small>Automatically create translated audio tracks when supported.</small></span><input type="checkbox" name="auto-dubbing" '+checked("autoDubbing")+'></label><label class="studio-toggle-row"><span><strong>Manually review automatic dubs before publishing</strong></span><input type="checkbox" name="review-dubs" '+checked("reviewDubs")+'></label><a href="https://support.google.com/youtube/answer/15569972?hl=en" target="_blank" rel="noopener">Learn more</a></section>'+
+            '<section class="studio-advanced-group"><h3>Advertisements</h3><label class="studio-toggle-row"><span><strong>Disable interest-based ads</strong><small>Disabling personalized advertising may reduce revenue and affect measurement features.</small></span><input type="checkbox" name="disable-interest-ads" '+checked("disableInterestAds")+'></label></section>'+
+            '<section class="studio-advanced-group"><h3>Clips</h3><label class="studio-toggle-row"><span><strong>Allow viewers to clip my content</strong><small>If disabled, viewers cannot create clips from your videos.</small></span><input type="checkbox" name="allow-clips" '+checked("allowClips",true)+'></label></section>'+
+            '<section class="studio-advanced-group"><h3>Video quality enhancements</h3><p>Allow MeoTube to improve visual or audio presentation on supported uploads. Changes here do not modify videos already uploaded.</p><label class="studio-toggle-row"><span><strong>Enhance visual quality</strong></span><input type="checkbox" name="enhance-visual" '+checked("enhanceVisual")+'></label><label class="studio-toggle-row"><span><strong>Enhance audio quality</strong></span><input type="checkbox" name="enhance-audio" '+checked("enhanceAudio")+'></label></section>'+
+            '<section class="studio-advanced-group"><h3>Third-party training</h3><label class="studio-toggle-row"><span><strong>Allow third-party companies to train AI models using my channel content</strong><small>Only enable this if you have the necessary rights and intentionally grant this permission. The permission status should be visible for each applicable video.</small></span><input type="checkbox" name="third-party-training" '+checked("thirdPartyTraining")+'></label><a href="https://support.google.com/youtube/answer/15509945?hl=en" target="_blank" rel="noopener">Learn more</a></section>'+
+            '<section class="studio-advanced-group"><h3>Other settings</h3><p>Account and content management options for MeoTube.</p><a href="#account" data-advanced-account>Manage MeoTube account</a><span class="studio-channel-help">Content removal and account actions are managed from your MeoTube account.</span></section>';
+          body.querySelector("[data-link-ads]").addEventListener("click",()=>{
+            body.querySelector("[data-ads-status]").textContent="Google Ads linking is not connected to MeoTube yet.";
+          });
+          body.querySelector("[data-advanced-account]").addEventListener("click",event=>{
+            event.preventDefault(); dialog.close(); openAccountSettings();
+          });
         } else {
           body.innerHTML='<div class="studio-settings-section-title"><div><h3>Feature eligibility</h3><p>Feature availability depends on channel verification and account standing.</p></div></div><div class="studio-feature-status"><strong>Eligibility information</strong><p>MeoTube will show the channel features and verification requirements here when this check is connected.</p></div>';
         }
@@ -694,12 +718,21 @@ function openStudioSettings() {
   dialog.querySelector("[data-settings-save]").addEventListener("click",()=>{
     const currency=dialog.querySelector('[name="currency"]')?.value;
     if(currency){localStorage.setItem("meotube_studio_preferences",JSON.stringify({currency}));prefs.currency=currency;}
+    const channelId=activeChannelData?.channel?.id||"default";
     const country=dialog.querySelector('[name="channel-country"]')?.value;
     if(country){
-      const channelId=activeChannelData?.channel?.id||"default";
       let keywords=[];
       dialog.querySelectorAll("[data-channel-keywords] .studio-keyword-chip").forEach(chip=>keywords.push(chip.firstChild.textContent.trim()));
       localStorage.setItem("meotube_channel_settings_"+channelId,JSON.stringify({country,keywords}));
+    }
+    if(dialog.querySelector('[name="channel-audience"]')){
+      const val=name=>!!dialog.querySelector('[name="'+name+'"]')?.checked;
+      const audience=dialog.querySelector('[name="channel-audience"]:checked')?.value||"review";
+      localStorage.setItem("meotube_channel_advanced_"+channelId,JSON.stringify({
+        audience,captionFilter:val("caption-filter"),autoDubbing:val("auto-dubbing"),reviewDubs:val("review-dubs"),
+        disableInterestAds:val("disable-interest-ads"),allowClips:val("allow-clips"),enhanceVisual:val("enhance-visual"),
+        enhanceAudio:val("enhance-audio"),thirdPartyTraining:val("third-party-training")
+      }));
     }
     dialog.querySelector("[data-settings-status]").textContent="Settings saved on this browser.";
     dialog.close();
