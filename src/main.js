@@ -795,17 +795,27 @@ function openStudioSettings() {
     const currency=dialog.querySelector('[name="currency"]')?.value;
     if(currency){localStorage.setItem("meotube_studio_preferences",JSON.stringify({currency}));prefs.currency=currency;}
     const channelId=activeChannelData?.channel?.id||"default";
-    if (dialog.querySelector('[name="upload-description"]') || dialog.querySelector('[name="upload-category"]')) {
-      const uploadTags = Array.from(dialog.querySelectorAll("[data-upload-tags] .studio-keyword-chip"))
-        .map(chip => chip.firstChild.textContent.trim());
+    if (dialog.querySelector('[data-upload-panel]')) {
+      let existingUpload = {};
+      try { existingUpload = JSON.parse(localStorage.getItem("meotube_upload_defaults_" + channelId) || "{}"); } catch (_) {}
+      const tagHost = dialog.querySelector("[data-upload-tags]");
+      const uploadTags = tagHost
+        ? Array.from(tagHost.querySelectorAll(".studio-keyword-chip")).map(chip => chip.firstChild.textContent.trim())
+        : (Array.isArray(existingUpload.tags) ? existingUpload.tags : []);
+      const fieldValue = (name, fallback) => {
+        const field = dialog.querySelector('[name="' + name + '"]');
+        return field ? field.value : fallback;
+      };
       const uploadData = {
-        description: dialog.querySelector('[name="upload-description"]')?.value || "",
-        visibility: dialog.querySelector('[name="upload-visibility"]')?.value || "public",
+        description: fieldValue("upload-description", existingUpload.description || ""),
+        visibility: fieldValue("upload-visibility", existingUpload.visibility || "public"),
         tags: uploadTags,
-        category: dialog.querySelector('[name="upload-category"]')?.value || "",
-        language: dialog.querySelector('[name="upload-language"]')?.value || "",
-        license: dialog.querySelector('[name="upload-license"]')?.value || "standard",
-        allowComments: dialog.querySelector('[name="upload-comments"]')?.checked ?? true
+        category: fieldValue("upload-category", existingUpload.category || ""),
+        language: fieldValue("upload-language", existingUpload.language || ""),
+        license: fieldValue("upload-license", existingUpload.license || "standard"),
+        allowComments: dialog.querySelector('[name="upload-comments"]')
+          ? dialog.querySelector('[name="upload-comments"]').checked
+          : (existingUpload.allowComments !== false)
       };
       localStorage.setItem("meotube_upload_defaults_" + channelId, JSON.stringify(uploadData));
     }
