@@ -2188,30 +2188,28 @@ function bindHomeLayoutEditor() {
   const refresh=()=>{list.innerHTML=s.homeLayout.map((x,i)=>renderHomeLayoutEditorCard(x,i,s.homeLayout,activeChannelData.channel,activeChannelData.videos||[],activeChannelData.playlists||[])).join("");bindHomeLayoutEditor();};
   list.querySelectorAll("[data-home-up]").forEach(b=>b.addEventListener("click",()=>{const i=+b.dataset.homeUp;if(i>0){[s.homeLayout[i-1],s.homeLayout[i]]=[s.homeLayout[i],s.homeLayout[i-1]];refresh();}}));
   list.querySelectorAll("[data-home-down]").forEach(b=>b.addEventListener("click",()=>{const i=+b.dataset.homeDown;if(i<s.homeLayout.length-1){[s.homeLayout[i+1],s.homeLayout[i]]=[s.homeLayout[i],s.homeLayout[i+1]];refresh();}}));
-  // Delegate section menu actions so dynamically refreshed cards always respond.
-  list.onclick=event=>{
-    const removeButton=event.target.closest("[data-home-remove]");
-    if(removeButton&&list.contains(removeButton)){
+  // Bind each section menu button directly after every render.
+  list.querySelectorAll("[data-home-remove]").forEach(button=>{
+    button.onclick=event=>{
       event.preventDefault();
       event.stopPropagation();
-      const index=Number(removeButton.dataset.homeRemove);
-      if(Number.isInteger(index)&&index>=0&&index<s.homeLayout.length){
-        s.homeLayout.splice(index,1);
-        refresh();
-      }
-      return;
-    }
-    const moreButton=event.target.closest("[data-home-more]");
-    if(moreButton&&list.contains(moreButton)){
+      const index=Number(button.dataset.homeRemove);
+      if(!Number.isInteger(index)||index<0||index>=s.homeLayout.length)return;
+      s.homeLayout.splice(index,1);
+      refresh();
+    };
+  });
+  list.querySelectorAll("[data-home-more]").forEach(button=>{
+    button.onclick=event=>{
       event.preventDefault();
-      const index=moreButton.dataset.homeMore;
-      const menu=list.querySelector('[data-home-menu="'+index+'"]');
+      event.stopPropagation();
+      const menu=button.parentElement.querySelector("[data-home-menu]");
       const opening=!!menu&&menu.hidden;
       list.querySelectorAll("[data-home-menu]").forEach(item=>item.hidden=true);
       list.querySelectorAll("[data-home-more]").forEach(item=>item.setAttribute("aria-expanded","false"));
-      if(menu){menu.hidden=!opening;moreButton.setAttribute("aria-expanded",String(opening));}
-    }
-  };
+      if(menu){menu.hidden=!opening;button.setAttribute("aria-expanded",String(opening));}
+    };
+  });
   list.querySelectorAll("[data-home-enabled]").forEach(b=>b.addEventListener("change",()=>s.homeLayout[+b.dataset.homeEnabled].enabled=b.checked));
   list.querySelectorAll("[data-home-video]").forEach(b=>b.addEventListener("change",()=>s.homeLayout[+b.dataset.homeVideo].video_id=b.value));
   list.querySelectorAll("[data-home-playlist]").forEach(b=>b.addEventListener("change",()=>s.homeLayout[+b.dataset.homePlaylist].playlist_id=b.value));
