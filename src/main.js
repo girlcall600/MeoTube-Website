@@ -918,7 +918,7 @@ function openStudioSettings() {
           box.querySelector('[name="moderation-mode"]').value = cfg.comment_mode || "allow_all";
           box.querySelector('[name="moderation-links"]').checked = !!cfg.block_links;
           box.querySelector('[name="moderation-spam"]').checked = cfg.spam_filter !== false;
-          box.querySelector('[name="moderation-words"]').value = Array.isArray(cfg.blocked_words) ? cfg.blocked_words.join("\\n") : "";
+          box.querySelector('[name="moderation-words"]').value = Array.isArray(cfg.blocked_words) ? cfg.blocked_words.join("\n") : "";
           status.textContent = "Settings loaded from MeoTube database.";
         }
         const hidden = await supabase.rpc("list_channel_hidden_users",{p_channel_id:channelId});
@@ -944,7 +944,7 @@ function openStudioSettings() {
     const moderationBox=dialog.querySelector("[data-moderation-settings]");
     if(moderationBox){
       const channelId=activeChannelData?.channel?.id;
-      const words=moderationBox.querySelector('[name="moderation-words"]').value.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean).slice(0,100);
+      const words=moderationBox.querySelector('[name="moderation-words"]').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).slice(0,100);
       const save=await supabase.rpc("save_channel_moderation_settings",{p_channel_id:channelId,p_settings:{
         comment_mode:moderationBox.querySelector('[name="moderation-mode"]').value,
         block_links:moderationBox.querySelector('[name="moderation-links"]').checked,
