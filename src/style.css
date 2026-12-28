@@ -1767,3 +1767,26 @@ body.studio-mode .studio-earn-scan-section [data-earn-scan-note]{
 .studio-secondary-button:hover{border-color:#ffd600;background:#302a12}
 .studio-advanced-group .studio-settings-note{margin-top:12px}
 @media(max-width:620px){.studio-advanced-group{padding:15px 0 17px}.studio-choice{padding:10px}.studio-toggle-row{gap:10px}.studio-toggle-row strong{font-size:11px}}
+
+
+/* MeoTube Feature eligibility tiers */
+body.studio-mode .studio-feature-intro{margin-bottom:18px}
+body.studio-mode .studio-feature-intro h3{margin:0 0 8px;color:#fff;font-size:19px}
+body.studio-mode .studio-feature-intro p{max-width:650px;margin:0;color:#aaa;font-size:13px;line-height:1.7}
+body.studio-mode .studio-feature-learn{display:inline-block;margin-top:9px;color:#ffd600;font-size:12px;font-weight:650}
+body.studio-mode .studio-feature-tier{margin:14px 0;padding:16px;border:1px solid #383838;border-radius:12px;background:linear-gradient(145deg,#1d1d1d,#151515)}
+body.studio-mode .studio-feature-tier-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+body.studio-mode .studio-feature-tier-heading>div{display:flex;align-items:center;gap:10px;min-width:0}
+body.studio-mode .studio-feature-number{display:grid;place-items:center;flex:none;width:28px;height:28px;border:1px solid #665600;border-radius:8px;background:#30290d;color:#ffd600;font-size:12px;font-weight:850}
+body.studio-mode .studio-feature-tier-heading h3{margin:0;color:#f5f5f5;font-size:15px;font-weight:800}
+body.studio-mode .studio-feature-tier>p{margin:0 0 10px 38px;color:#999;font-size:12px;line-height:1.6}
+body.studio-mode .studio-feature-coming{display:inline-flex;align-items:center;justify-content:center;flex:none;padding:5px 9px;border:1px solid #665500;border-radius:20px;background:#29230b;color:#ffd600;font-size:10px;font-weight:800;letter-spacing:.2px;white-space:nowrap}
+body.studio-mode .studio-feature-option{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:42px;padding:9px 0;border-top:1px solid #2e2e2e;color:#ddd;font-size:12px;line-height:1.5}
+body.studio-mode .studio-feature-option>span:first-child{min-width:0}
+@media(max-width:620px){
+ body.studio-mode .studio-feature-tier{padding:13px 11px}
+ body.studio-mode .studio-feature-tier-heading h3{font-size:14px}
+ body.studio-mode .studio-feature-tier>p{margin-left:0;font-size:11px}
+ body.studio-mode .studio-feature-option{font-size:11px;gap:8px}
+ body.studio-mode .studio-feature-coming{padding:4px 7px;font-size:9px}
+}
