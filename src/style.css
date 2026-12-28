@@ -1741,3 +1741,29 @@ body.studio-mode .studio-earn-scan-section [data-earn-scan-note]{
  .studio-keywords-box{max-height:190px}
  .studio-keyword-chip{font-size:11px}
 }
+
+
+/* MeoTube Channel > Advanced settings */
+.studio-advanced-group{padding:18px 0 20px;border-bottom:1px solid #343434}
+.studio-advanced-group:first-child{padding-top:2px}
+.studio-advanced-group:last-child{border-bottom:0}
+.studio-advanced-group h3{margin:0 0 11px;color:#fff;font-size:15px;font-weight:750}
+.studio-advanced-group h4{margin:17px 0 8px;color:#eee;font-size:13px;font-weight:700}
+.studio-advanced-group p{margin:7px 0 12px;color:#aaa;font-size:12px;line-height:1.7}
+.studio-advanced-group a{color:#ffd600;font-size:12px;text-decoration:none}
+.studio-advanced-group a:hover{text-decoration:underline}
+.studio-choice{display:flex;align-items:flex-start;gap:11px;margin:9px 0;padding:12px;border:1px solid #3b3b3b;border-radius:9px;background:#191919;cursor:pointer}
+.studio-choice:has(input:checked){border-color:#a58b00;background:#24200e}
+.studio-choice input{flex:none;margin:2px 0 0;accent-color:#ffd600}
+.studio-choice span,.studio-toggle-row span{display:flex;flex-direction:column;gap:5px;min-width:0}
+.studio-choice strong,.studio-toggle-row strong{color:#eee;font-size:12px;font-weight:650}
+.studio-choice small,.studio-toggle-row small{color:#999;font-size:11px;line-height:1.55}
+.studio-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:12px 0;border-top:1px solid #292929;cursor:pointer}
+.studio-toggle-row input{appearance:none;position:relative;flex:none;width:38px;height:22px;border:1px solid #666;border-radius:20px;background:#393939;cursor:pointer;transition:background .15s,border-color .15s}
+.studio-toggle-row input:before{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#ddd;transition:transform .15s}
+.studio-toggle-row input:checked{border-color:#ffd600;background:#806d00}
+.studio-toggle-row input:checked:before{transform:translateX(16px);background:#fff}
+.studio-secondary-button{padding:9px 15px;border:1px solid #555;border-radius:7px;background:#242424;color:#ffd600;font-size:12px;font-weight:700;cursor:pointer}
+.studio-secondary-button:hover{border-color:#ffd600;background:#302a12}
+.studio-advanced-group .studio-settings-note{margin-top:12px}
+@media(max-width:620px){.studio-advanced-group{padding:15px 0 17px}.studio-choice{padding:10px}.studio-toggle-row{gap:10px}.studio-toggle-row strong{font-size:11px}}
