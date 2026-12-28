@@ -2063,3 +2063,41 @@ body.studio-mode .studio-team-member button:disabled{opacity:.5;cursor:wait}
  body.studio-mode .studio-community-add-form{align-items:stretch;flex-direction:column}
  body.studio-mode .studio-community-add-form button{width:100%}
 }
+
+
+/* MeoTube Channel Guidelines editor */
+body.studio-mode .studio-community-guidelines-intro{padding:5px 2px 4px}
+body.studio-mode .studio-community-guidelines-intro h3{margin:0 0 8px;color:#f5f5f5;font-size:18px;font-weight:800;letter-spacing:-.2px}
+body.studio-mode .studio-community-guidelines-intro p{max-width:760px;margin:0 0 8px;color:#aaa;font-size:12px;line-height:1.7}
+body.studio-mode .studio-community-guidelines-intro>a,
+body.studio-mode .studio-community-example-link{display:inline-block;color:#ffd600;font-size:12px;font-weight:700;text-decoration:none}
+body.studio-mode .studio-community-guidelines-intro>a:hover,
+body.studio-mode .studio-community-example-link:hover{text-decoration:underline}
+body.studio-mode .studio-community-guidelines-card{padding:18px 19px}
+body.studio-mode .studio-community-guidelines-welcome{position:relative;display:flex;align-items:center;gap:12px;min-height:62px;padding:10px 13px;border:1px solid #414141;border-radius:10px;background:#101010;color:#ffd600}
+body.studio-mode .studio-community-guidelines-welcome>span{flex:none;font-size:18px}
+body.studio-mode .studio-community-guidelines-welcome textarea{width:100%;min-height:42px;resize:vertical;border:0;outline:0;background:transparent;color:#f4f4f4;font:13px/1.6 inherit;unicode-bidi:plaintext}
+body.studio-mode .studio-community-guidelines-welcome:focus-within{border-color:#ffd600;box-shadow:0 0 0 1px #ffd600}
+body.studio-mode .studio-community-guideline-list{display:flex;flex-direction:column;gap:10px}
+body.studio-mode .studio-community-guideline-row{display:grid;grid-template-columns:30px minmax(0,1fr) 38px;align-items:center;gap:9px}
+body.studio-mode .studio-community-guideline-number{display:grid;place-items:center;width:28px;height:28px;border:1px solid #454545;border-radius:50%;background:#202020;color:#ddd;font-size:12px;font-weight:750}
+body.studio-mode .studio-community-guideline-row input{width:100%;min-width:0;min-height:44px;padding:0 13px;border:1px solid #414141;border-radius:9px;background:#101010;color:#f4f4f4;font:13px inherit;unicode-bidi:plaintext;outline:none}
+body.studio-mode .studio-community-guideline-row input:focus{border-color:#ffd600;box-shadow:0 0 0 1px #ffd600}
+body.studio-mode .studio-community-guideline-remove{display:grid;place-items:center;width:36px;height:36px;border:1px solid #383838;border-radius:9px;background:#1b1b1b;color:#aaa;font-size:20px;cursor:pointer}
+body.studio-mode .studio-community-guideline-remove:hover{border-color:#d65b5b;color:#ff7777}
+body.studio-mode .studio-community-add-guideline{display:inline-flex;align-items:center;justify-content:center;min-height:36px;margin:13px 0 10px;padding:0 13px;border:1px solid #665600;border-radius:8px;background:#24200d;color:#ffd600;font-size:12px;font-weight:750;cursor:pointer}
+body.studio-mode .studio-community-add-guideline:hover{border-color:#ffd600;background:#302907}
+body.studio-mode .studio-community-add-guideline:disabled{opacity:.4;cursor:not-allowed}
+body.studio-mode .studio-community-guideline-examples{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding:13px;border:1px solid #363636;border-radius:9px;background:#101010}
+body.studio-mode .studio-community-guideline-examples[hidden]{display:none!important}
+body.studio-mode .studio-community-guideline-examples p{margin:0 0 2px;color:#aaa;font-size:11px}
+body.studio-mode .studio-community-guideline-examples button{width:100%;padding:9px 10px;border:1px solid #333;border-radius:7px;background:#1b1b1b;color:#eee;text-align:start;font:12px/1.5 inherit;unicode-bidi:plaintext;cursor:pointer}
+body.studio-mode .studio-community-guideline-examples button:hover{border-color:#ffd600;color:#ffd600}
+body.studio-mode .studio-community-guidelines-panel[hidden]{display:none!important}
+@media(max-width:620px){
+ body.studio-mode .studio-community-guidelines-intro h3{font-size:16px}
+ body.studio-mode .studio-community-guidelines-card{padding:14px}
+ body.studio-mode .studio-community-guideline-row{grid-template-columns:27px minmax(0,1fr) 34px;gap:7px}
+ body.studio-mode .studio-community-guideline-row input{min-height:42px;padding:0 9px;font-size:12px}
+ body.studio-mode .studio-community-guideline-remove{width:33px;height:34px}
+}
