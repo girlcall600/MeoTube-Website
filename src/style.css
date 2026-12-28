@@ -1981,3 +1981,40 @@ body.studio-mode .studio-community-moderation .studio-settings-status{min-height
  body.studio-mode .studio-community-setting-row select{width:44%;min-width:116px;min-height:37px;padding-left:8px;font-size:11px}
  body.studio-mode .studio-community-card-heading h4{font-size:13px}
 }
+
+
+/* MeoTube Community moderation — tabbed Settings modal */
+body.studio-mode .studio-settings-dialog{background:#0f0f0f;border-color:#303030}
+body.studio-mode .studio-settings-dialog::backdrop{background:rgba(0,0,0,.76);backdrop-filter:blur(3px)}
+body.studio-mode .studio-community-moderation{max-width:900px}
+body.studio-mode .studio-community-tabs{display:flex;align-items:center;gap:24px;margin:-4px 0 20px;border-bottom:1px solid #303030;overflow-x:auto}
+body.studio-mode .studio-community-tabs button{position:relative;flex:none;min-height:44px;padding:0 2px;border:0;background:transparent;color:#aaa;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
+body.studio-mode .studio-community-tabs button:hover{color:#fff}
+body.studio-mode .studio-community-tabs button.active{color:#ffd600}
+body.studio-mode .studio-community-tabs button.active:after{position:absolute;right:0;bottom:-1px;left:0;height:3px;border-radius:3px 3px 0 0;background:#ffd600;content:""}
+body.studio-mode .studio-community-tab-panel[hidden]{display:none!important}
+body.studio-mode .studio-community-tab-panel{display:flex;flex-direction:column;gap:14px}
+body.studio-mode .studio-community-card{padding:16px 17px;border:1px solid #303030;border-radius:10px;background:#151515}
+body.studio-mode .studio-community-card-heading{padding-bottom:13px}
+body.studio-mode .studio-community-card-heading h4{display:flex;align-items:center;gap:8px;font-size:14px}
+body.studio-mode .studio-community-card-heading p{margin-top:4px}
+body.studio-mode .studio-community-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}
+body.studio-mode .studio-community-grid.single{grid-template-columns:minmax(0,1fr)}
+body.studio-mode .studio-community-field{min-width:0;margin:0 0 4px;gap:8px;color:#ddd;font-size:12px;font-weight:650}
+body.studio-mode .studio-community-field select{width:100%;min-width:0;min-height:42px;padding:0 12px;border:1px solid #4a4a4a;border-radius:8px;background:#202020;color:#f2f2f2;font-size:13px;outline:none}
+body.studio-mode .studio-community-field textarea{min-height:90px;background:#1a1a1a}
+body.studio-mode .studio-community-card-heading .studio-settings-info{width:18px;height:18px;flex-basis:18px;font-size:11px}
+body.studio-mode .studio-community-note{margin:10px 0 0}
+body.studio-mode .studio-community-check{border-top:0;padding:5px 0 2px}
+body.studio-mode .studio-community-check small{max-width:680px;font-size:11px}
+body.studio-mode .studio-community-tabs button:focus-visible,
+body.studio-mode .studio-community-field select:focus-visible,
+body.studio-mode .studio-community-field textarea:focus-visible{outline:2px solid #ffd600;outline-offset:2px}
+@media(max-width:620px){
+ body.studio-mode .studio-community-tabs{gap:18px;margin-bottom:15px}
+ body.studio-mode .studio-community-tabs button{font-size:11px}
+ body.studio-mode .studio-community-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+ body.studio-mode .studio-community-card{padding:14px 12px}
+ body.studio-mode .studio-community-card-heading h4{font-size:13px}
+ body.studio-mode .studio-community-field select{min-height:40px}
+}
