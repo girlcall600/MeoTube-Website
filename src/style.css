@@ -1660,3 +1660,9 @@ body.studio-mode .studio-earn-scan-section [data-earn-scan-note]{
 @media(max-width:520px){
   body.studio-mode .studio-earn-scan-button{width:100%}
 }
+
+
+/* Audio Library navigation badge */
+.studio-rail .studio-nav-audio{justify-content:space-between;gap:8px}
+.studio-rail .studio-nav-audio>span{min-width:0}
+.studio-rail .studio-nav-coming-soon{flex:0 0 auto;padding:3px 5px;border:1px solid #665500;border-radius:5px;background:#29230b;color:#ffd600;font-size:9px;font-weight:700;line-height:1.2;white-space:nowrap}
