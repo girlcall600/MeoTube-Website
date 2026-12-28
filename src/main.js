@@ -947,9 +947,10 @@ function openStudioSettings() {
             '<section class="studio-community-card studio-community-user-manager" data-redirect-users-section hidden><div class="studio-community-card-heading"><div><h4>Live Redirect users</h4><p>Channels listed here are approved redirect partners for this channel.</p></div></div><form class="studio-community-add-form" data-redirect-user-form><label>MeoTube channel handle<input name="handle" type="text" maxlength="80" placeholder="@channelhandle" required></label><button type="submit">Add channel</button></form><div data-redirect-users><p class="studio-community-note">Open Manage to load allowed channels.</p></div><p class="studio-community-note">This list is saved and managed per channel. Live stream redirect handoff must also be connected to the MeoTube live-streaming workflow before it can take effect during a broadcast.</p></section>' +
             '<p class="studio-community-note" data-user-management-status role="status" aria-live="polite"></p>' +
           '</section>' +
-          '<section class="studio-community-tab-panel" role="tabpanel" data-moderation-panel="guidelines" hidden>' +
-            '<section class="studio-community-card"><div class="studio-community-card-heading"><div><h4>Channel guidelines</h4><p>Guidelines help viewers understand the standards expected in your community.</p></div></div>' +
-              '<p class="studio-community-note">Channel guideline editing and display are not connected yet. No guideline text will be published until this feature is implemented.</p></section>' +
+          '<section class="studio-community-tab-panel studio-community-guidelines-panel" role="tabpanel" data-moderation-panel="guidelines" hidden>' +
+            '<section class="studio-community-guidelines-intro"><h3>Set the tone for conversations on your channel</h3><p>Viewers can review up to three guidelines before their first comment, Community post or live chat message. Clear, friendly rules help everyone understand how to participate.</p><a href="https://support.google.com/youtube/answer/11895180" target="_blank" rel="noopener noreferrer">Learn more</a></section>' +
+            '<section class="studio-community-card studio-community-guidelines-card"><div class="studio-community-card-heading"><div><h4>Welcome message <span class="studio-settings-info" title="A short message shown with your channel guidelines.">?</span></h4></div></div><label class="studio-community-guidelines-welcome"><span aria-hidden="true">✉</span><textarea name="community-welcome-message" rows="2" maxlength="500" dir="auto" placeholder="ہمارے چینل میں خوشی آمدید"></textarea></label></section>' +
+            '<section class="studio-community-card studio-community-guidelines-card"><div class="studio-community-card-heading"><div><h4>Your guidelines <span class="studio-settings-info" title="Add up to three clear and respectful community rules.">?</span></h4></div></div><div class="studio-community-guideline-list" data-guideline-list></div><button type="button" class="studio-community-add-guideline" data-guideline-add>＋ Add Guideline</button><a href="#" class="studio-community-example-link" data-guideline-example-toggle>Example guidelines</a><div class="studio-community-guideline-examples" data-guideline-examples hidden><p>Choose an example to add it to your list:</p><button type="button" data-guideline-example="ادب سے کمنٹ کریں۔">ادب سے کمنٹ کریں۔</button><button type="button" data-guideline-example="نفرت انگیز یا توہین آمیز زبان استعمال نہ کریں۔">نفرت انگیز یا توہین آمیز زبان استعمال نہ کریں۔</button><button type="button" data-guideline-example="اسپیم یا غیر متعلقہ لنکس شیئر نہ کریں۔">اسپیم یا غیر متعلقہ لنکس شیئر نہ کریں۔</button></div><p class="studio-community-note">You can add up to 3 guidelines. Text can be written in Urdu or English.</p></section>' +
           '</section>' +
           '<p class="studio-settings-status" data-moderation-status role="status" aria-live="polite"></p></div>';
         const box = panel.querySelector("[data-moderation-settings]");
@@ -1000,6 +1001,59 @@ function openStudioSettings() {
           userManagementStatus.textContent="Approved user added. New comments from this user will bypass automatic holds.";
           await loadApprovedUsers();
         });
+        const guidelineList = box.querySelector("[data-guideline-list]");
+        const guidelineAdd = box.querySelector("[data-guideline-add]");
+        const updateGuidelineRows = () => {
+          const rows = [...guidelineList.querySelectorAll("[data-guideline-row]")];
+          rows.forEach((row,index) => {
+            row.querySelector("[data-guideline-number]").textContent = String(index+1);
+            row.querySelector("[data-guideline-remove]").setAttribute("aria-label","Remove guideline "+(index+1));
+          });
+          guidelineAdd.disabled = rows.length >= 3;
+        };
+        const addGuidelineRow = (value="") => {
+          if(guidelineList.querySelectorAll("[data-guideline-row]").length >= 3) return;
+          const row = document.createElement("div");
+          row.className = "studio-community-guideline-row";
+          row.setAttribute("data-guideline-row","");
+          const number = document.createElement("span");
+          number.className = "studio-community-guideline-number";
+          number.setAttribute("data-guideline-number","");
+          const input = document.createElement("input");
+          input.type = "text";
+          input.name = "community-guideline";
+          input.maxLength = 240;
+          input.dir = "auto";
+          input.placeholder = "مثلاً: ادب سے کمنٹ کریں۔";
+          input.value = value;
+          input.setAttribute("aria-label","Channel guideline");
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "studio-community-guideline-remove";
+          remove.setAttribute("data-guideline-remove","");
+          remove.setAttribute("aria-label","Remove guideline");
+          remove.textContent = "▱";
+          remove.title = "Remove guideline";
+          remove.addEventListener("click",()=>{row.remove();updateGuidelineRows();});
+          row.append(number,input,remove);
+          guidelineList.appendChild(row);
+          updateGuidelineRows();
+        };
+        guidelineAdd.addEventListener("click",()=>addGuidelineRow());
+        box.querySelector("[data-guideline-example-toggle]").addEventListener("click",event=>{
+          event.preventDefault();
+          const examples=box.querySelector("[data-guideline-examples]");
+          examples.hidden=!examples.hidden;
+        });
+        box.querySelectorAll("[data-guideline-example]").forEach(example=>example.addEventListener("click",()=>{
+          const value=example.dataset.guidelineExample;
+          const inputs=[...guidelineList.querySelectorAll('input[name="community-guideline"]')];
+          const empty=inputs.find(input=>!input.value.trim());
+          if(empty){empty.value=value;}
+          else if(inputs.length<3){addGuidelineRow(value);}
+          else{status.textContent="You can add up to 3 guidelines.";return;}
+          updateGuidelineRows();
+        }));
         box.querySelector("[data-redirect-user-form]").addEventListener("submit",async event=>{
           event.preventDefault();
           const form=event.currentTarget, button=form.querySelector("button[type=submit]");
@@ -1073,6 +1127,11 @@ function openStudioSettings() {
           box.querySelector('[name="minimum-subscription-time"]').value = cfg.minimum_subscription_time || "1d";
           box.querySelector('[name="hold-links-hashtags"]').checked = !!cfg.hold_links_and_hashtags;
           box.querySelector('[name="moderation-words"]').value = Array.isArray(cfg.blocked_words) ? cfg.blocked_words.join(", ") : "";
+          box.querySelector('[name="community-welcome-message"]').value = cfg.welcome_message || "";
+          guidelineList.innerHTML = "";
+          const savedGuidelines = Array.isArray(cfg.channel_guidelines) ? cfg.channel_guidelines.slice(0,3) : [];
+          if(savedGuidelines.length) savedGuidelines.forEach(value=>addGuidelineRow(value));
+          else addGuidelineRow();
           status.textContent = "Settings loaded from MeoTube database.";
         }
         const hidden = await supabase.rpc("list_channel_hidden_users",{p_channel_id:channelId});
@@ -1109,7 +1168,9 @@ function openStudioSettings() {
         minimum_subscription_time:moderationBox.querySelector('[name="minimum-subscription-time"]').value,
         hold_links_and_hashtags:moderationBox.querySelector('[name="hold-links-hashtags"]').checked,
         spam_filter:true,
-        blocked_words:words
+        blocked_words:words,
+        welcome_message:moderationBox.querySelector('[name="community-welcome-message"]').value,
+        channel_guidelines:[...moderationBox.querySelectorAll('input[name="community-guideline"]')].map(input=>input.value.trim()).filter(Boolean).slice(0,3)
       }});
       const status=moderationBox.querySelector("[data-moderation-status]");
       if(save.error){status.textContent="Could not save: "+save.error.message;return;}
