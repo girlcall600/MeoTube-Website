@@ -3520,7 +3520,7 @@ applyAccountPreferences();
 
 if (supabase) {
   supabase.auth.getSession().then(({ data }) => updateAuthButton(data?.session || null));
-  supabase.auth.onAuthStateChange((_event, session) => { updateAuthButton(session); if (session) recordPendingTermsAcceptance(session); updateNotificationBadge(0); if (["you","watch-later","subscriptions","playlists"].includes(view)) setView(view); });
+  supabase.auth.onAuthStateChange((_event, session) => { updateAuthButton(session); if (session) setTimeout(() => recordPendingTermsAcceptance(session), 0); updateNotificationBadge(0); if (["you","watch-later","subscriptions","playlists"].includes(view)) setView(view); });
 }
 
 function roleNameForInvite(role) {
