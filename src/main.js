@@ -707,22 +707,19 @@ function openStudioSettings() {
           });
         } else {
           body.innerHTML=
-            '<div class="studio-settings-section-title studio-feature-intro"><div><h3>Feature eligibility</h3><p>You can manage your access to more features here. Some features may require additional verification to help keep the MeoTube community safe for everyone.</p><span class="studio-feature-learn">Learn more about MeoTube feature access</span></div></div>'+
-            '<div class="studio-feature-tier"><div class="studio-feature-tier-heading"><div><span class="studio-feature-number">1</span><h3>Standard features</h3></div><span class="studio-feature-coming">Coming Soon</span></div>'+
-              '<p>Build your channel and share content with the MeoTube community.</p>'+
-              '<div class="studio-feature-option"><span>Upload videos</span><span class="studio-feature-coming">Coming Soon</span></div>'+
+            '<div class="studio-settings-section-title studio-feature-intro"><div><h3>Feature eligibility</h3><p>You can manage your access to more features here. Intermediate and advanced features may require additional verification to help keep the MeoTube community safe for everyone.</p><a class="studio-feature-learn" href="https://support.google.com/youtube/answer/9891124?hl=en" target="_blank" rel="noopener">Learn more</a></div></div>'+
+            '<details class="studio-feature-tier"><summary class="studio-feature-tier-summary"><span class="studio-feature-tier-title"><span class="studio-feature-number">1</span><span><strong>Standard features</strong><small>Upload videos, create playlists and add collaborators and new videos to playlists</small></span></span><span class="studio-feature-tier-actions"><span class="studio-feature-coming">Coming Soon</span><span class="studio-feature-chevron">⌄</span></span></summary>'+
+              '<div class="studio-feature-tier-content"><div class="studio-feature-option"><span>Upload videos</span><span class="studio-feature-coming">Coming Soon</span></div>'+
               '<div class="studio-feature-option"><span>Create playlists</span><span class="studio-feature-coming">Coming Soon</span></div>'+
-              '<div class="studio-feature-option"><span>Add collaborators and new videos to playlists</span><span class="studio-feature-coming">Coming Soon</span></div></div>'+
-            '<div class="studio-feature-tier"><div class="studio-feature-tier-heading"><div><span class="studio-feature-number">2</span><h3>Intermediate features</h3></div><span class="studio-feature-coming">Coming Soon</span></div>'+
-              '<p>Access additional tools for publishing and live content.</p>'+
-              '<div class="studio-feature-option"><span>Upload videos longer than 15 minutes</span><span class="studio-feature-coming">Coming Soon</span></div>'+
+              '<div class="studio-feature-option"><span>Add collaborators and new videos to playlists</span><span class="studio-feature-coming">Coming Soon</span></div></div></details>'+
+            '<details class="studio-feature-tier"><summary class="studio-feature-tier-summary"><span class="studio-feature-tier-title"><span class="studio-feature-number">2</span><span><strong>Intermediate features</strong><small>Videos over 15 minutes, custom thumbnails, and live streaming</small></span></span><span class="studio-feature-tier-actions"><span class="studio-feature-coming">Coming Soon</span><span class="studio-feature-chevron">⌄</span></span></summary>'+
+              '<div class="studio-feature-tier-content"><div class="studio-feature-option"><span>Upload videos longer than 15 minutes</span><span class="studio-feature-coming">Coming Soon</span></div>'+
               '<div class="studio-feature-option"><span>Use custom thumbnails</span><span class="studio-feature-coming">Coming Soon</span></div>'+
-              '<div class="studio-feature-option"><span>Live streaming</span><span class="studio-feature-coming">Coming Soon</span></div></div>'+
-            '<div class="studio-feature-tier"><div class="studio-feature-tier-heading"><div><span class="studio-feature-number">3</span><h3>Advanced features</h3></div><span class="studio-feature-coming">Coming Soon</span></div>'+
-              '<p>Higher usage limits and additional creator opportunities.</p>'+
-              '<div class="studio-feature-option"><span>Increased daily video upload limits</span><span class="studio-feature-coming">Coming Soon</span></div>'+
+              '<div class="studio-feature-option"><span>Live streaming</span><span class="studio-feature-coming">Coming Soon</span></div><div class="studio-feature-verification">Verification options will be available when MeoTube feature eligibility is connected.</div></div></details>'+
+            '<details class="studio-feature-tier"><summary class="studio-feature-tier-summary"><span class="studio-feature-tier-title"><span class="studio-feature-number">3</span><span><strong>Advanced features</strong><small>Increased daily video uploads and live streams, and eligibility to apply for monetization</small></span></span><span class="studio-feature-tier-actions"><span class="studio-feature-coming">Coming Soon</span><span class="studio-feature-chevron">⌄</span></span></summary>'+
+              '<div class="studio-feature-tier-content"><div class="studio-feature-option"><span>Increased daily video upload limits</span><span class="studio-feature-coming">Coming Soon</span></div>'+
               '<div class="studio-feature-option"><span>Increased live streaming limits</span><span class="studio-feature-coming">Coming Soon</span></div>'+
-              '<div class="studio-feature-option"><span>Eligibility to apply for MeoTube monetization</span><span class="studio-feature-coming">Coming Soon</span></div></div>';
+              '<div class="studio-feature-option"><span>Eligibility to apply for MeoTube monetization</span><span class="studio-feature-coming">Coming Soon</span></div><div class="studio-feature-verification">Additional verification and eligibility checks will be introduced in a future MeoTube update.</div></div></details>';
         }
       }));
     } else {
