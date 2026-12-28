@@ -1713,3 +1713,31 @@ body.studio-mode .studio-earn-scan-section [data-earn-scan-note]{
 
 .studio-rail .studio-rail-bottom-actions .studio-rail-settings .studio-settings-icon{display:inline-grid}
 .studio-rail .studio-rail-bottom-actions .studio-rail-settings .studio-settings-label{display:none}
+
+
+/* Channel settings: MeoTube dark modal tabs and keyword chips */
+.studio-channel-tabs{display:flex;gap:22px;overflow-x:auto;border-bottom:1px solid #353535;margin:-4px 0 24px}
+.studio-channel-tabs button{flex:0 0 auto;padding:0 2px 13px;border:0;border-bottom:3px solid transparent;background:transparent;color:#aaa;font-size:13px;font-weight:750;cursor:pointer}
+.studio-channel-tabs button.active{border-bottom-color:#ffd600;color:#fff}
+.studio-channel-tabs button:hover{color:#ffd600}
+.studio-channel-help{margin:9px 0 20px;color:#999;font-size:12px;line-height:1.6}
+.studio-channel-help a{color:#ffd600;text-decoration:none}
+.studio-settings-content .studio-settings-field{max-width:520px}
+.studio-settings-content .studio-settings-field select{border-color:#555;background:#202020}
+.studio-keywords-heading{align-items:center;margin-top:25px}
+.studio-keywords-heading>button{width:30px;height:30px;border:0;border-radius:7px;background:#292929;color:#eee;font-size:22px;cursor:pointer}
+.studio-keywords-box{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;min-height:112px;max-height:220px;overflow-y:auto;padding:11px;border:1px solid #555;border-radius:9px;background:#1b1b1b}
+.studio-keywords-chips{display:flex;flex-wrap:wrap;gap:8px;max-width:100%}
+.studio-keyword-chip{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:6px 9px;border:1px solid #514600;border-radius:18px;background:#302a0d;color:#f4e7a0;font-size:12px;overflow-wrap:anywhere}
+.studio-keyword-chip button{flex:none;width:17px;height:17px;padding:0;border:0;border-radius:50%;background:#514600;color:#fff;font-size:14px;line-height:15px;cursor:pointer}
+.studio-keywords-box input{flex:1 1 210px;min-width:170px;min-height:30px;border:0;outline:0;background:transparent;color:#fff;font-size:13px}
+.studio-keywords-box input::placeholder{color:#777}
+.studio-feature-status{margin-top:20px;padding:16px;border:1px solid #393939;border-radius:10px;background:#1b1b1b}
+.studio-feature-status strong{color:#ffd600;font-size:14px}
+.studio-feature-status p{margin:8px 0 0;color:#aaa;font-size:12px;line-height:1.65}
+@media(max-width:620px){
+ .studio-channel-tabs{gap:17px;margin-bottom:19px}
+ .studio-channel-tabs button{font-size:11px;padding-bottom:10px}
+ .studio-keywords-box{max-height:190px}
+ .studio-keyword-chip{font-size:11px}
+}
