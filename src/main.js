@@ -908,26 +908,57 @@ function openStudioSettings() {
         panel.innerHTML = '<div class="studio-settings-section-title"><div><h3>Community moderation</h3><p>Select a channel to manage its community.</p></div></div>';
       } else {
         panel.innerHTML = '<div class="studio-community-moderation" data-moderation-settings>' +
-          '<div class="studio-community-intro"><span class="studio-community-brand">MEOTUBE CREATOR STUDIO</span><h3>Community moderation</h3><p>Choose how comments, live chat messages and viewer posts are managed on this channel.</p></div>' +
-          '<section class="studio-community-card"><div class="studio-community-card-heading"><div><h4>Comments on new content</h4><p>Set the default behavior for comments on your videos.</p></div></div>' +
-          '<div class="studio-community-setting-row"><div><strong>Comments</strong><small>Allow viewers to comment on new content.</small></div><select name="comments-enabled" aria-label="Comments"><option value="on">On</option><option value="off">Off</option></select></div>' +
-          '<div class="studio-community-setting-row"><div><strong>Moderation</strong><small>Choose how strictly comments are reviewed.</small></div><select name="comment-moderation" aria-label="Comment moderation"><option value="basic">Basic</option><option value="strict">Strict</option></select></div></section>' +
-          '<section class="studio-community-card"><div class="studio-community-card-heading"><div><h4>Messages in your live chat</h4><p>Moderation preferences for live chat messages.</p></div></div>' +
-          '<div class="studio-community-setting-row"><div><strong>Moderation</strong><small>Choose the moderation level for live chat.</small></div><select name="live-chat-moderation" aria-label="Live chat moderation"><option value="basic">Basic</option><option value="strict">Strict</option></select></div>' +
-          '<p class="studio-community-note">These preferences are saved for the live chat feature. Live chat enforcement will be connected when that module is enabled.</p></section>' +
-          '<section class="studio-community-card"><div class="studio-community-card-heading"><div><h4>Posts in your Community</h4><p>Control whether viewers can create posts on your channel.</p></div></div>' +
-          '<div class="studio-community-setting-row"><div><strong>Viewer posts</strong><small>Allow viewers to publish Community posts.</small></div><select name="viewer-posts-enabled" aria-label="Viewer posts"><option value="on">On</option><option value="off">Off</option></select></div>' +
-          '<div class="studio-community-setting-row"><div><strong>Moderation</strong><small>Choose the review level for viewer posts.</small></div><select name="viewer-posts-moderation" aria-label="Viewer post moderation"><option value="basic">Basic</option><option value="strict">Strict</option></select></div>' +
-          '<div class="studio-community-setting-row"><div><strong>Who can post</strong><small>Choose who is allowed to create posts.</small></div><select name="viewer-posts-who" aria-label="Who can post"><option value="everyone">Everyone</option><option value="subscribers">Subscribers</option></select></div>' +
-          '<div class="studio-community-setting-row"><div><strong>Minimum subscription time</strong><small>Required subscription duration before posting.</small></div><select name="minimum-subscription-time" aria-label="Minimum subscription time"><option value="none">No minimum</option><option value="1d">1 day</option><option value="1w">1 week</option><option value="1m">1 month</option><option value="3m">3 months</option></select></div>' +
-          '<p class="studio-community-note">Viewer post access settings are saved to this channel. Posting eligibility checks will be applied as the Community posting flow is connected.</p></section>' +
-          '<section class="studio-community-card"><div class="studio-community-card-heading"><div><h4>Blocked words</h4><p>Comments and posts containing these words or phrases can be held for review.</p></div></div>' +
-          '<label class="studio-community-field">Blocked words<textarea name="moderation-words" rows="4" maxlength="4000" placeholder="Separate words and phrases by commas."></textarea></label>' +
-          '<label class="studio-community-check"><input type="checkbox" name="hold-links-hashtags"><span><strong>Hold comments with hashtags and URLs for review</strong><small>Comments with hashtags and URLs will be held for review. Channel owners and moderators are exempt. Approved-user exemptions will be added when approved-user management is connected.</small></span></label></section>' +
-          '<section class="studio-community-card"><div class="studio-community-card-heading"><div><h4>Hidden users</h4><p>Comments from hidden users are not shown publicly.</p></div></div><div data-hidden-users><p class="studio-community-note">Loading hidden users…</p></div></section>' +
+          '<div class="studio-community-tabs" role="tablist" aria-label="Community moderation sections">' +
+            '<button type="button" class="active" role="tab" aria-selected="true" data-moderation-tab="content">Content controls</button>' +
+            '<button type="button" role="tab" aria-selected="false" data-moderation-tab="users">User management</button>' +
+            '<button type="button" role="tab" aria-selected="false" data-moderation-tab="guidelines">Channel guidelines</button>' +
+          '</div>' +
+          '<section class="studio-community-tab-panel active" role="tabpanel" data-moderation-panel="content">' +
+            '<section class="studio-community-card"><div class="studio-community-card-heading"><div><h4>Comments on new content <span class="studio-settings-info" title="Choose whether viewers can comment and how comments are reviewed.">?</span></h4></div></div>' +
+              '<div class="studio-community-grid">' +
+                '<label class="studio-community-field">Comments<select name="comments-enabled" aria-label="Comments"><option value="on">On</option><option value="off">Off</option></select></label>' +
+                '<label class="studio-community-field">Moderation<select name="comment-moderation" aria-label="Comment moderation"><option value="basic">Basic</option><option value="strict">Strict</option></select></label>' +
+              '</div></section>' +
+            '<section class="studio-community-card"><div class="studio-community-card-heading"><div><h4>Messages in your live chat</h4></div></div>' +
+              '<div class="studio-community-grid single"><label class="studio-community-field">Moderation<select name="live-chat-moderation" aria-label="Live chat moderation"><option value="basic">Basic</option><option value="strict">Strict</option></select></label></div>' +
+              '<p class="studio-community-note">Live chat moderation preferences are saved. Enforcement will be connected when MeoTube live chat moderation is integrated.</p></section>' +
+            '<section class="studio-community-card"><div class="studio-community-card-heading"><div><h4>Posts in your Community <span class="studio-settings-info" title="Set who can create Community posts and whether posts require review.">?</span></h4></div></div>' +
+              '<div class="studio-community-grid">' +
+                '<label class="studio-community-field">Viewer posts<select name="viewer-posts-enabled" aria-label="Viewer posts"><option value="on">On</option><option value="off">Off</option></select></label>' +
+                '<label class="studio-community-field">Moderation<select name="viewer-posts-moderation" aria-label="Viewer post moderation"><option value="basic">Basic</option><option value="strict">Strict</option></select></label>' +
+                '<label class="studio-community-field">Who can post<select name="viewer-posts-who" aria-label="Who can post"><option value="everyone">Everyone</option><option value="subscribers">Subscribers</option></select></label>' +
+                '<label class="studio-community-field">Minimum subscription time<select name="minimum-subscription-time" aria-label="Minimum subscription time"><option value="none">No minimum</option><option value="1d">1 day</option><option value="1w">1 week</option><option value="1m">1 month</option><option value="3m">3 months</option></select></label>' +
+              '</div><p class="studio-community-note">Viewer post settings are saved. Posting eligibility and post review will be enforced when the Community posting flow is connected.</p></section>' +
+            '<section class="studio-community-card"><div class="studio-community-card-heading"><div><h4>Blocked words</h4></div></div>' +
+              '<label class="studio-community-field">Blocked words<textarea name="moderation-words" rows="4" maxlength="4000" placeholder="Separate words and phrases by commas."></textarea></label></section>' +
+            '<section class="studio-community-card"><div class="studio-community-card-heading"><div><h4>Link text</h4></div></div>' +
+              '<label class="studio-community-check"><input type="checkbox" name="hold-links-hashtags"><span><strong>Hold comments with hashtags and URLs for review</strong><small>Comments with hashtags and URLs will be held. Channel owners and moderators are exempt. Approved-user exemptions are not yet available. URL and hashtag blocking in live chat is not yet connected.</small></span></label></section>' +
+          '</section>' +
+          '<section class="studio-community-tab-panel" role="tabpanel" data-moderation-panel="users" hidden>' +
+            '<section class="studio-community-card"><div class="studio-community-card-heading"><div><h4>Hidden users</h4><p>Manage users hidden from your channel’s comments.</p></div></div><div data-hidden-users><p class="studio-community-note">Loading hidden users…</p></div></section>' +
+            '<p class="studio-community-note">User management controls are limited to hidden users until additional moderation tools are connected.</p>' +
+          '</section>' +
+          '<section class="studio-community-tab-panel" role="tabpanel" data-moderation-panel="guidelines" hidden>' +
+            '<section class="studio-community-card"><div class="studio-community-card-heading"><div><h4>Channel guidelines</h4><p>Guidelines help viewers understand the standards expected in your community.</p></div></div>' +
+              '<p class="studio-community-note">Channel guideline editing and display are not connected yet. No guideline text will be published until this feature is implemented.</p></section>' +
+          '</section>' +
           '<p class="studio-settings-status" data-moderation-status role="status" aria-live="polite"></p></div>';
         const box = panel.querySelector("[data-moderation-settings]");
         const status = box.querySelector("[data-moderation-status]");
+        box.querySelectorAll("[data-moderation-tab]").forEach(tab => tab.addEventListener("click", () => {
+          const selected = tab.dataset.moderationTab;
+          box.querySelectorAll("[data-moderation-tab]").forEach(item => {
+            const active = item === tab;
+            item.classList.toggle("active", active);
+            item.setAttribute("aria-selected", String(active));
+          });
+          box.querySelectorAll("[data-moderation-panel]").forEach(section => {
+            const active = section.dataset.moderationPanel === selected;
+            section.classList.toggle("active", active);
+            section.hidden = !active;
+          });
+          status.textContent = "";
+        }));
         const loaded = await supabase.rpc("get_channel_moderation_settings",{p_channel_id:channelId});
         if (loaded.error) {
           status.textContent = "Could not load moderation settings: " + loaded.error.message;
