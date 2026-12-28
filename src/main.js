@@ -1506,6 +1506,7 @@ function renderConfiguredChannelHome(layout, ch, videos, playlists, posts){
 }
 
 function renderChannelPage(tab = "home") {
+  if (activeChannelData?.channel?.home_tab_enabled === false && tab === "home") tab = "videos";
   if (activeChannelData?.channel?.handle) saveRoute({ channel: activeChannelData.channel.handle, tab, studio: null, page: null });
   document.body.classList.remove("studio-mode");
   if (!activeChannelData) return;
@@ -1517,7 +1518,7 @@ function renderChannelPage(tab = "home") {
   const banner = ch.banner_url ? '<img class="channel-banner-image" src="' + safe(ch.banner_url) + '" alt="">' : "";
   const avatar = ch.avatar_url ? '<img src="' + safe(ch.avatar_url) + '" alt="">' :
     '<span class="channel-avatar-fallback">' + safe((ch.channel_name || "M").slice(0,1).toUpperCase()) + '</span>';
-  const tabs = [["home","Home"],["videos","Videos"],["shorts","Shorts"],["live","Live"],["playlists","Playlists"],["posts","Posts"]];
+  const tabs = [["home","Home"],["videos","Videos"],["shorts","Shorts"],["live","Live"],["playlists","Playlists"],["posts","Posts"]].filter(([key])=>key!=="home"||ch.home_tab_enabled!==false);
   let body = "";
   if (tab === "home") {
     const configuredLayout = Array.isArray(ch.home_layout) && ch.home_layout.length ? ch.home_layout : null;
@@ -2198,6 +2199,13 @@ function bindHomeLayoutEditor() {
     card.addEventListener("drop",e=>{e.preventDefault();const target=+card.dataset.homeSection;if(dragged===null||dragged===target)return;const item=s.homeLayout.splice(dragged,1)[0];s.homeLayout.splice(target,0,item);dragged=null;refresh();});
   });
   grid.querySelector("[data-home-add]")?.addEventListener("click",()=>{if(s.homeLayout.length>=12){alert("You can add up to 12 Home sections.");return;}const type=grid.querySelector("[data-home-add-type]").value;if(type==="playlist"&&!activeChannelData.playlists?.length){alert("Create a public playlist first.");return;}s.homeLayout.push({id:"section-"+Date.now(),type,enabled:true});refresh();});
+  grid.querySelector("[data-home-tab-toggle]")?.addEventListener("click",event=>{
+    s.homeTabEnabled=!s.homeTabEnabled;
+    const toggle=event.currentTarget;
+    toggle.setAttribute("aria-checked",String(s.homeTabEnabled));
+    toggle.classList.toggle("is-on",s.homeTabEnabled);
+    toggle.querySelector(".studio-home-toggle-state").textContent=s.homeTabEnabled?"ON":"OFF";
+  });
 }
 
 function renderChannelCustomization(tab = "profile") {
@@ -2219,6 +2227,7 @@ function renderChannelCustomization(tab = "profile") {
       avatarUrl: ch.avatar_url || "", bannerUrl: ch.banner_url || "",
       watermarkUrl: wm.image_url || "", displayTime: wm.display_time || "entire_video",
       homeLayout: Array.isArray(ch.home_layout) && ch.home_layout.length ? ch.home_layout.map(x=>({...x})) : createDefaultChannelHomeLayout(),
+      homeTabEnabled: ch.home_tab_enabled !== false,
       startTime: Number(wm.start_time_seconds || 0),
       avatarFile:null,bannerFile:null,watermarkFile:null
     };
@@ -2276,7 +2285,7 @@ function renderChannelCustomization(tab = "profile") {
     '<option value="entire_video" '+(s.displayTime==="entire_video"?"selected":"")+'>Entire video</option></select></label>'+
     '<label id="studio-watermark-start-wrap" '+(s.displayTime==="custom_start_time"?"":"hidden")+'>Custom start time (seconds)<input id="studio-watermark-start" type="number" min="0" max="86400" value="'+s.startTime+'"></label>'+
     '</section></div>' :
-    '<div class="studio-home-editor"><div class="studio-home-tabs-intro"><div><h2>Home tab</h2><p>Show your channel Home tab to highlight and showcase content for your audience.</p></div><a href="'+safe(channelCustomizationUrl())+'" target="_blank" rel="noopener">View channel ↗</a></div>'+
+    '<div class="studio-home-editor"><div class="studio-home-tabs-intro"><div><h2>Home tab</h2><p>Show your channel Home tab to highlight and showcase content for your audience.</p></div><button type="button" class="studio-home-toggle '+(s.homeTabEnabled?"is-on":"")+'" data-home-tab-toggle role="switch" aria-checked="'+String(s.homeTabEnabled)+'" aria-label="Show channel Home tab"><span class="studio-home-toggle-track"><span></span></span><span class="studio-home-toggle-state">'+(s.homeTabEnabled?"ON":"OFF")+'</span></button></div>'+
     '<div class="studio-home-layout-head"><div><h2>Layout</h2><p>Customize the layout of your channel homepage with up to 12 sections.</p></div><div class="studio-home-add-controls"><select data-home-add-type aria-label="Choose a section">'+CHANNEL_HOME_SECTION_TYPES.map(([type,label])=>'<option value="'+type+'">'+label+'</option>').join("")+'</select><button type="button" class="studio-home-add" data-home-add>＋ Add section</button></div></div>'+
     '<div class="studio-home-section-list" data-home-section-list>'+s.homeLayout.map((section,index)=>renderHomeLayoutEditorCard(section,index,s.homeLayout,ch,activeChannelData.videos||[],activeChannelData.playlists||[])).join("")+'</div>'+
     '<p class="studio-home-limit-note">You can add up to 12 sections. Disabled sections are saved but hidden from viewers until enabled.</p></div>')+
@@ -2337,8 +2346,8 @@ async function saveChannelCustomization() {
     if(!Array.isArray(s.homeLayout)||s.homeLayout.length>12){alert("Home tab supports up to 12 sections.");return;}
     const button=grid.querySelector("[data-studio-publish]");if(button){button.disabled=true;button.textContent="Publishing…";}
     try{
-      const {data,error}=await supabase.from("channels").update({home_layout:s.homeLayout}).eq("id",ch.id).eq("user_id",user.id)
-        .select("id,user_id,channel_name,handle,avatar_url,banner_url,description,subscriber_count,links,contact_email,watermark_settings,home_layout").single();
+      const {data,error}=await supabase.from("channels").update({home_layout:s.homeLayout,home_tab_enabled:s.homeTabEnabled}).eq("id",ch.id).eq("user_id",user.id)
+        .select("id,user_id,channel_name,handle,avatar_url,banner_url,description,subscriber_count,links,contact_email,watermark_settings,home_layout,home_tab_enabled").single();
       if(error)throw error;
       activeChannelData.channel=data;
       channelCustomizationState=null;
@@ -2377,7 +2386,7 @@ async function saveChannelCustomization() {
       links:s.links.filter(x=>x.title&&x.url),contact_email:s.contactEmail||null,
       watermark_settings:{image_url:s.watermarkUrl||null,display_time:s.displayTime,start_time_seconds:s.startTime}
     }).eq("id",ch.id).eq("user_id",user.id)
-      .select("id,user_id,channel_name,handle,avatar_url,banner_url,description,subscriber_count,links,contact_email,watermark_settings,home_layout").single();
+      .select("id,user_id,channel_name,handle,avatar_url,banner_url,description,subscriber_count,links,contact_email,watermark_settings,home_layout,home_tab_enabled").single();
     if(error)throw error;
     activeChannelData.channel=data;headerAccountProfile.name=data.channel_name;headerAccountProfile.handle=data.handle;headerAccountProfile.avatar=data.avatar_url;
     channelCustomizationState=null;renderChannelPage("home");alert("Channel customization published.");
@@ -2388,7 +2397,7 @@ async function openOwnChannel() {
   if (!headerAccountProfile.channelId) { alert("Your MeoTube channel is not available yet."); return; }
   const channelId = headerAccountProfile.channelId;
   const [channelResult, videosResult, playlistsResult, postsResult] = await Promise.all([
-    supabase.from("channels").select("id,user_id,channel_name,handle,avatar_url,banner_url,description,subscriber_count,links,contact_email,watermark_settings,home_layout")
+    supabase.from("channels").select("id,user_id,channel_name,handle,avatar_url,banner_url,description,subscriber_count,links,contact_email,watermark_settings,home_layout,home_tab_enabled")
       .eq("id", channelId).maybeSingle(),
     supabase.from("videos").select("id,title,description,thumbnail_url,created_at,views_count,is_short,is_live,duration_seconds,channel_id,visibility,status")
       .eq("channel_id", channelId)
@@ -2722,7 +2731,7 @@ async function loadChannelByHandle(handle, tab = "home", studioTab = "") {
   if (studioTab && supabase) { const sessionResult = await supabase.auth.getSession(); updateAuthButton(sessionResult.data?.session || null); }
   if (!supabase || !handle) { showEmpty("Channel is unavailable"); return; }
   const { data: channel, error } = await supabase.from("channels")
-    .select("id,user_id,channel_name,handle,avatar_url,banner_url,description,subscriber_count,links,contact_email,watermark_settings,home_layout")
+    .select("id,user_id,channel_name,handle,avatar_url,banner_url,description,subscriber_count,links,contact_email,watermark_settings,home_layout,home_tab_enabled")
     .ilike("handle", handle).maybeSingle();
   if (error || !channel) { showEmpty("Channel not found", error?.message || "This channel may no longer be available."); return; }
   const isChannelOwner = currentSession?.user?.id === channel.user_id;
