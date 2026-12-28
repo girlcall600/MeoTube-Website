@@ -1774,10 +1774,6 @@ async function attachChannelVideoWatermark(player, videoData) {
 async function finishActiveWatchSession() {
   watchTrackingGeneration++;
   if (watchHeartbeatTimer) { clearInterval(watchHeartbeatTimer); watchHeartbeatTimer = null; }
-  if (activeWatchVisibilityHandler) {
-    document.removeEventListener("visibilitychange", activeWatchVisibilityHandler);
-    activeWatchVisibilityHandler = null;
-  }
   if (activeWatchPageHideHandler) {
     window.removeEventListener("pagehide", activeWatchPageHideHandler);
     activeWatchPageHideHandler = null;
@@ -1823,6 +1819,8 @@ async function startWatchTimeTracking(player, videoId) {
     }
   }, 15000);
 
+  if (activeWatchVisibilityHandler) document.removeEventListener("visibilitychange", activeWatchVisibilityHandler);
+  if (activeWatchPageHideHandler) window.removeEventListener("pagehide", activeWatchPageHideHandler);
   activeWatchVisibilityHandler = () => {
     if (document.visibilityState !== "visible") void finishActiveWatchSession();
     else if (!player.paused && !player.ended) void startWatchTimeTracking(player, videoId);
