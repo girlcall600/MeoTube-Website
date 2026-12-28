@@ -1684,8 +1684,8 @@ body.studio-mode .studio-earn-scan-section [data-earn-scan-note]{
 .studio-settings-categories button:hover{background:#242424;color:#fff}
 .studio-settings-categories button.active{border-color:#5a4b00;background:#302900;color:#ffd600}
 .studio-settings-content{min-width:0;padding:25px 27px}
-.studio-settings-section-title{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
-.studio-settings-section-title h3{margin:0 0 7px;font-size:17px}
+.studio-settings-section-title{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:4px}
+.studio-settings-section-title h3{margin:0;font-size:17px}
 .studio-settings-section-title p{margin:0;color:#aaa;font-size:12px;line-height:1.55}
 .studio-settings-info{display:grid;place-items:center;flex:0 0 20px;width:20px;height:20px;border:1px solid #777;border-radius:50%;color:#ddd;font-size:12px;font-weight:700}
 .studio-settings-field{display:flex;flex-direction:column;gap:9px;max-width:440px;color:#ddd;font-size:13px;font-weight:650}
