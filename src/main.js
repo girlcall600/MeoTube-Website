@@ -1865,6 +1865,17 @@ function renderStudioEarn(content, channel, videos) {
   });
   applyButton?.addEventListener("click", async () => {
     if (!supabase || !channelId || !latestProgress?.can_apply || applyButton.disabled) return;
+    const agreementStatus = await supabase.rpc("get_my_platform_agreement_status",{p_channel_id:channelId});
+    if (agreementStatus.error) { applyNote.textContent="Agreement status could not be checked: "+agreementStatus.error.message; return; }
+    const requiredAgreements = ["terms_of_service","creator_agreement","monetization_agreement"];
+    const acceptedTypes = new Set((agreementStatus.data||[]).filter(item=>item.accepted).map(item=>item.agreement_type));
+    const missingAgreements = requiredAgreements.filter(type=>!acceptedTypes.has(type));
+    if (missingAgreements.length) {
+      openStudioSettings();
+      setTimeout(()=>document.querySelector('[data-settings-category="agreements"]')?.click(),0);
+      applyNote.textContent="Please review and accept the current MeoTube Terms, Creator Agreement and Monetization Agreement in Settings → Agreements.";
+      return;
+    }
     if (!window.confirm("Submit your MeoTube monetization application for administrator review?")) return;
     applyButton.disabled = true;
     applyButton.textContent = "Submitting…";
