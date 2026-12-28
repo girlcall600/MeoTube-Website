@@ -2040,3 +2040,26 @@ body.studio-mode .studio-community-user-status{color:#ffd600}
  body.studio-mode .studio-community-role-copy p{font-size:11px}
  body.studio-mode .studio-community-manage{min-width:76px;min-height:34px;padding:0 12px;font-size:11px}
 }
+
+
+/* MeoTube Community moderation — approved users and Live Redirect managers */
+body.studio-mode .studio-community-user-manager{margin-top:14px}
+body.studio-mode .studio-community-add-form{display:flex;align-items:end;gap:10px;margin:14px 0 16px}
+body.studio-mode .studio-community-add-form label{display:flex;flex:1;flex-direction:column;gap:7px;color:#ddd;font-size:12px;font-weight:650}
+body.studio-mode .studio-community-add-form input{width:100%;min-height:40px;padding:0 12px;border:1px solid #444;border-radius:8px;background:#101010;color:#f4f4f4;font:inherit;outline:none}
+body.studio-mode .studio-community-add-form input:focus{border-color:#ffd600;box-shadow:0 0 0 2px #ffd60022}
+body.studio-mode .studio-community-add-form button{flex:none;min-height:40px;padding:0 17px;border:1px solid #ffd600;border-radius:8px;background:#ffd600;color:#171717;font-size:12px;font-weight:750;cursor:pointer}
+body.studio-mode .studio-community-add-form button:disabled{opacity:.55;cursor:wait}
+body.studio-mode .studio-community-user-manager [data-approved-users],
+body.studio-mode .studio-community-user-manager [data-redirect-users],
+body.studio-mode [data-hidden-users]{display:flex;flex-direction:column;gap:0}
+body.studio-mode .studio-team-member{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 2px;border-top:1px solid #303030;color:#eee}
+body.studio-mode .studio-team-member>span{display:flex;min-width:0;flex-direction:column;gap:3px;overflow-wrap:anywhere;font-size:13px}
+body.studio-mode .studio-team-member>span small{color:#999;font-size:11px}
+body.studio-mode .studio-team-member button{flex:none;min-height:32px;padding:0 13px;border:1px solid #555;border-radius:16px;background:#242424;color:#eee;font-size:11px;font-weight:650;cursor:pointer}
+body.studio-mode .studio-team-member button:hover{border-color:#ffd600;color:#ffd600}
+body.studio-mode .studio-team-member button:disabled{opacity:.5;cursor:wait}
+@media(max-width:620px){
+ body.studio-mode .studio-community-add-form{align-items:stretch;flex-direction:column}
+ body.studio-mode .studio-community-add-form button{width:100%}
+}
