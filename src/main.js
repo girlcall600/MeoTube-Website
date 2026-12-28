@@ -2199,13 +2199,14 @@ function bindHomeLayoutEditor() {
     card.addEventListener("drop",e=>{e.preventDefault();const target=+card.dataset.homeSection;if(dragged===null||dragged===target)return;const item=s.homeLayout.splice(dragged,1)[0];s.homeLayout.splice(target,0,item);dragged=null;refresh();});
   });
   grid.querySelector("[data-home-add]")?.addEventListener("click",()=>{if(s.homeLayout.length>=12){alert("You can add up to 12 Home sections.");return;}const type=grid.querySelector("[data-home-add-type]").value;if(type==="playlist"&&!activeChannelData.playlists?.length){alert("Create a public playlist first.");return;}s.homeLayout.push({id:"section-"+Date.now(),type,enabled:true});refresh();});
-  grid.querySelector("[data-home-tab-toggle]")?.addEventListener("click",event=>{
+  const homeToggle=grid.querySelector("[data-home-tab-toggle]");
+  if(homeToggle)homeToggle.onclick=event=>{
     s.homeTabEnabled=!s.homeTabEnabled;
     const toggle=event.currentTarget;
     toggle.setAttribute("aria-checked",String(s.homeTabEnabled));
     toggle.classList.toggle("is-on",s.homeTabEnabled);
     toggle.querySelector(".studio-home-toggle-state").textContent=s.homeTabEnabled?"ON":"OFF";
-  });
+  };
 }
 
 function renderChannelCustomization(tab = "profile") {
