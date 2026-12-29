@@ -2003,7 +2003,7 @@ function renderStudioEarn(content, channel, videos) {
   content.innerHTML =
     '<div class="studio-earn-page">' +
       '<div class="studio-earn-title"><div><h1>Earn on MeoTube</h1><p>Track your progress toward the MeoTube creator monetization requirements.</p></div><span class="studio-earn-status" data-earn-status>Loading eligibility…</span></div>' +
-      '<nav class="studio-earn-tabs" aria-label="Earn sections"><button type="button" class="active" data-earn-tab="overview">Overview</button><button type="button" data-earn-tab="bank">Bank Account</button><button type="button" data-earn-tab="channel">Channel Info</button><button type="button" data-earn-tab="user">User Info</button><button type="button" data-earn-tab="shopping">Shopping</button></nav>' +
+      '<nav class="studio-earn-tabs" aria-label="Earn sections"><button type="button" class="active" data-earn-tab="overview">Overview</button><button type="button" data-earn-tab="shopping">Shopping</button></nav>' +
       '<section class="studio-earn-overview" data-earn-panel="overview">' +
         '<div class="studio-earn-hero"><div class="studio-earn-art" aria-hidden="true"><span class="earn-art-sun"></span><span class="earn-art-cone"></span><span class="earn-art-leaf">✦</span><span class="earn-art-star">✳</span></div><div class="studio-earn-hero-copy"><span class="studio-earn-eyebrow">CREATOR MONETIZATION</span><h2>Build your channel to qualify</h2><p>All eight requirements are calculated from MeoTube records. Progress bars update from verified channel, playback, invitation and policy data.</p><p class="studio-earn-fast-track" data-earn-fast-track hidden>Shorts fast-track unlocked: 100,000 eligible Shorts views in the last 30 days can qualify your channel without the subscriber and watch-time thresholds. All other requirements still apply.</p></div></div>' +
         '<section class="studio-earn-section"><div class="studio-earn-section-heading"><div><h2>Channel activity</h2><p>Live values from the monetization progress service.</p></div></div><div class="studio-earn-metrics">' +
@@ -2017,13 +2017,19 @@ function renderStudioEarn(content, channel, videos) {
         '<section class="studio-earn-section studio-earn-scan-section"><div class="studio-earn-section-heading"><div><h2>Free reused-content screening</h2><p data-earn-scan-note>Run an exact-file fingerprint scan of approved public videos on your channel. No external video files are downloaded.</p></div></div><button type="button" class="studio-earn-scan-button" data-earn-scan>Scan channel videos</button></section>' +
         '<section class="studio-earn-section studio-earn-apply-section"><div class="studio-earn-section-heading"><div><h2>Monetization application</h2><p data-earn-apply-note>Complete the requirements and pass the policy checks to apply.</p></div></div><button type="button" class="studio-earn-apply-button" data-earn-apply disabled>Checking eligibility…</button></section>' +
       '</section>' +
-      '<section class="studio-earn-info-panel" data-earn-panel="bank" hidden><div class="studio-earn-section"><div class="studio-earn-section-heading"><div><h2>Channel payout bank account</h2><p>Each channel has its own separate payout account. Details are encrypted in the database.</p></div><span class="studio-earn-review-label" data-bank-status>Loading bank details…</span></div><form class="studio-bank-form" data-bank-form><label>Account holder name<input name="account_holder_name" autocomplete="name" maxlength="120" required></label><label>Bank name<input name="bank_name" maxlength="120" required></label><div class="studio-bank-grid"><label>Country<input name="country" value="Pakistan" maxlength="80" required></label><label>Account currency<input name="currency" value="PKR" maxlength="12" required></label></div><label>Account number<input name="account_number" inputmode="numeric" maxlength="64" autocomplete="off"></label><label>IBAN<input name="iban" maxlength="64" autocomplete="off"></label><p class="studio-bank-hint">Enter an account number or IBAN. At least one is required.</p><div class="studio-bank-grid"><label>SWIFT / BIC (optional)<input name="swift_bic" maxlength="20"></label><label>Branch code (optional)<input name="branch_code" maxlength="32"></label></div><p class="studio-bank-hint">Use the bank details belonging to this channel’s payout recipient. Never share your banking PIN, password or OTP.</p><button class="studio-earn-apply-button" type="submit" data-bank-save>Save channel bank account</button><p class="studio-bank-message" data-bank-message role="status"></p></form></div></section><section class="studio-earn-info-panel" data-earn-panel="channel" hidden><div class="studio-earn-section"><div class="studio-earn-section-heading"><div><h2>Channel information</h2><p>This is the channel selected for this monetization application.</p></div></div><dl class="studio-earn-details"><div><dt>Channel name</dt><dd data-channel-info-name>—</dd></div><div><dt>Handle</dt><dd data-channel-info-handle>—</dd></div><div><dt>Channel ID</dt><dd data-channel-info-id>—</dd></div></dl></div></section><section class="studio-earn-info-panel" data-earn-panel="user" hidden><div class="studio-earn-section"><div class="studio-earn-section-heading"><div><h2>User information</h2><p>Account information associated with the owner of this channel.</p></div></div><dl class="studio-earn-details"><div><dt>Display name</dt><dd data-user-info-name>—</dd></div><div><dt>Username</dt><dd data-user-info-username>—</dd></div><div><dt>Email</dt><dd data-user-info-email>—</dd></div><div><dt>Mobile number</dt><dd><input type="tel" data-user-info-mobile maxlength="24" autocomplete="tel" placeholder="+92 3XX XXXXXXX" aria-label="Mobile number"></dd></div><div><dt></dt><dd><button type="button" class="studio-earn-apply-button" data-user-info-save>Save mobile number</button><p class="studio-bank-message" data-user-info-message role="status"></p></dd></div><div><dt>User ID</dt><dd data-user-info-id>—</dd></div></dl></div></section><section class="studio-earn-shopping" data-earn-panel="shopping" hidden><div class="studio-earn-shopping-empty"><span>◇</span><h2>Shopping is not available yet</h2><p>MeoTube Shopping setup and product integrations have not been connected. This section will become available when the feature is launched.</p></div></section>' +
-    '</div>';
+      '<section class="studio-earn-wizard" data-earn-wizard hidden>
+<div class="studio-earn-section"><div class="studio-earn-section-heading"><div><h2>Monetization application</h2><p>Complete each page in order. Your progress is kept as you move between steps.</p></div><span class="studio-earn-review-label" data-wizard-count>Step 1 of 3</span></div><div class="studio-earn-wizard-track"><span data-wizard-indicator="0" class="active">1. Bank Account</span><span data-wizard-indicator="1">2. Channel Info</span><span data-wizard-indicator="2">3. User Info</span></div></div>
+<section class="studio-earn-info-panel" data-wizard-step="0"><div class="studio-earn-section"><div class="studio-earn-section-heading"><div><h2>Bank Account</h2><p>Channel payout account. Details are encrypted in the database.</p></div><span class="studio-earn-review-label" data-bank-status>Loading bank details…</span></div><form class="studio-bank-form" data-bank-form><label>Account holder name<input name="account_holder_name" autocomplete="name" maxlength="120" required></label><label>Bank name<input name="bank_name" maxlength="120" required></label><div class="studio-bank-grid"><label>Country<input name="country" value="Pakistan" maxlength="80" required></label><label>Account currency<input name="currency" value="PKR" maxlength="12" required></label></div><label>Account number<input name="account_number" inputmode="numeric" maxlength="64" autocomplete="off"></label><label>IBAN<input name="iban" maxlength="64" autocomplete="off"></label><p class="studio-bank-hint">Enter an account number or IBAN. At least one is required.</p><div class="studio-bank-grid"><label>SWIFT / BIC (optional)<input name="swift_bic" maxlength="20"></label><label>Branch code (optional)<input name="branch_code" maxlength="32"></label></div><p class="studio-bank-hint">Never share your banking PIN, password or OTP.</p><p class="studio-bank-message" data-bank-message role="status"></p></form></div></section>
+<section class="studio-earn-info-panel" data-wizard-step="1" hidden><div class="studio-earn-section"><div class="studio-earn-section-heading"><div><h2>Channel Info</h2><p>Information for the channel selected for this application.</p></div></div><dl class="studio-earn-details"><div><dt>Channel Name</dt><dd data-channel-info-name>—</dd></div><div><dt>Channel Handle</dt><dd data-channel-info-handle>—</dd></div><div><dt>Channel ID</dt><dd data-channel-info-id>—</dd></div><div><dt>Channel URL</dt><dd><a data-channel-info-url target="_blank" rel="noopener">—</a></dd></div><div><dt>Channel Country</dt><dd data-channel-info-country>—</dd></div></dl></div></section>
+<section class="studio-earn-info-panel" data-wizard-step="2" hidden><div class="studio-earn-section"><div class="studio-earn-section-heading"><div><h2>User Info</h2><p>Account owner information and contact details.</p></div></div><dl class="studio-earn-details"><div><dt>Full Name</dt><dd data-user-info-name>—</dd></div><div><dt>Username</dt><dd data-user-info-username>—</dd></div><div><dt>Email Address</dt><dd data-user-info-email>—</dd></div><div><dt>Mobile Number</dt><dd><input type="tel" data-user-info-mobile maxlength="24" autocomplete="tel" placeholder="+92 3XX XXXXXXX" required></dd></div><div><dt>Country</dt><dd><input type="text" data-user-info-country maxlength="80" autocomplete="country-name" placeholder="Country" required></dd></div><div><dt>Full Address</dt><dd><textarea data-user-info-address maxlength="500" rows="3" autocomplete="street-address" placeholder="Full residential or mailing address" required></textarea></dd></div><div><dt>User ID</dt><dd data-user-info-id>—</dd></div></dl><p class="studio-bank-message" data-user-info-message role="status"></p></div></section>
+<section class="studio-earn-info-panel" data-wizard-review hidden><div class="studio-earn-section"><div class="studio-earn-section-heading"><div><h2>Review &amp; Submit</h2><p>Check your information before sending the application.</p></div></div><div class="studio-earn-review-summary" data-wizard-review-summary></div><label class="studio-earn-confirm"><input type="checkbox" data-wizard-confirm> I confirm that the information provided is accurate.</label><p class="studio-bank-message" data-wizard-submit-message role="status"></p><button type="button" class="studio-earn-apply-button" data-wizard-submit>Submit Application</button></div></section>
+<div class="studio-earn-wizard-actions"><button type="button" class="studio-earn-scan-button" data-wizard-back hidden>Back</button><button type="button" class="studio-earn-apply-button" data-wizard-next>Next</button><button type="button" class="studio-earn-scan-button" data-wizard-cancel>Cancel</button></div></section><section class="studio-earn-shopping" data-earn-panel="shopping" hidden><div class="studio-earn-shopping-empty"><span>◇</span><h2>Shopping is not available yet</h2><p>MeoTube Shopping setup and product integrations have not been connected. This section will become available when the feature is launched.</p></div></section>;
 
   content.querySelectorAll("[data-earn-tab]").forEach(button => button.addEventListener("click", () => {
     const tab = button.dataset.earnTab;
     content.querySelectorAll("[data-earn-tab]").forEach(item => item.classList.toggle("active", item === button));
     content.querySelectorAll("[data-earn-panel]").forEach(panel => { panel.hidden = panel.dataset.earnPanel !== tab; });
+    content.querySelector("[data-earn-wizard]").hidden = true;
   }));
 
   const bankForm = content.querySelector("[data-bank-form]");
@@ -2054,9 +2060,8 @@ function renderStudioEarn(content, channel, videos) {
       bankMessage.textContent = "Add a bank account for this channel before submitting a monetization application.";
     }
   };
-  bankForm?.addEventListener("submit", async event => {
-    event.preventDefault();
-    if (!supabase || !channelId || !currentSession?.user?.id) return;
+  const saveBankAccount = async () => {
+    if (!supabase || !channelId || !currentSession?.user?.id || !bankForm.reportValidity()) return false;
     const save = bankForm.querySelector("[data-bank-save]");
     save.disabled = true;
     save.textContent = "Saving securely…";
@@ -2068,19 +2073,26 @@ function renderStudioEarn(content, channel, videos) {
     if (error || !data?.success) {
       bankStatus.textContent = "Not saved";
       bankMessage.textContent = error?.message || "Bank details could not be saved.";
-      return;
+      return false;
     }
     bankStatus.textContent = "Account saved";
     bankMessage.textContent = "This channel’s bank account has been saved securely.";
-  });
+    return true;
+  };
+  bankForm?.addEventListener("submit", async event => { event.preventDefault(); await saveBankAccount(); });
   const channelInfo = {
     name: channel?.channel_name || "—",
     handle: channel?.handle ? "@" + channel.handle : "—",
     id: channelId || "—",
+    url: channel?.handle ? buildRouteUrl({ channel: channel.handle }) : "",
+    country: channel?.country || channel?.country_name || "—",
   };
   content.querySelector("[data-channel-info-name]").textContent = channelInfo.name;
   content.querySelector("[data-channel-info-handle]").textContent = channelInfo.handle;
   content.querySelector("[data-channel-info-id]").textContent = channelInfo.id;
+  const channelUrl = content.querySelector("[data-channel-info-url]");
+  if (channelUrl) { channelUrl.textContent = channelInfo.url || "—"; if (channelInfo.url) channelUrl.href = new URL(channelInfo.url, window.location.origin).href; else channelUrl.removeAttribute("href"); }
+  content.querySelector("[data-channel-info-country]").textContent = channelInfo.country;
   const loadUserInfo = async () => {
     const user = currentSession?.user;
     if (!user) return;
@@ -2091,22 +2103,24 @@ function renderStudioEarn(content, channel, videos) {
     content.querySelector("[data-user-info-id]").textContent = user.id;
     const mobileInput = content.querySelector("[data-user-info-mobile]");
     if (mobileInput) mobileInput.value = data?.mobile_number || "";
-    const saveButton = content.querySelector("[data-user-info-save]");
-    const message = content.querySelector("[data-user-info-message]");
-    saveButton?.addEventListener("click", async () => {
-      const number = mobileInput?.value.trim() || "";
-      if (!number) { message.textContent = "Please enter your mobile number."; mobileInput?.focus(); return; }
-      saveButton.disabled = true;
-      message.textContent = "Saving mobile number…";
-      const { error } = await supabase.from("profiles")
-        .update({ mobile_number: number, updated_at: new Date().toISOString() })
-        .eq("id", user.id);
-      saveButton.disabled = false;
-      message.textContent = error ? "Could not save mobile number: " + error.message : "Mobile number saved.";
-    });
+    const countryInput = content.querySelector("[data-user-info-country]");
+    const addressInput = content.querySelector("[data-user-info-address]");
+    if (countryInput) countryInput.value = data?.country || "";
+    if (addressInput) addressInput.value = data?.full_address || "";
   };
   loadBankAccount();
   loadUserInfo();
+  let wizardStep=0;
+  const wizard=content.querySelector("[data-earn-wizard]");
+  const wizardSteps=[...content.querySelectorAll("[data-wizard-step]")];
+  const wizardReview=content.querySelector("[data-wizard-review]");
+  const wizardNext=content.querySelector("[data-wizard-next]");
+  const wizardBack=content.querySelector("[data-wizard-back]");
+  const showWizardStep=step=>{wizardStep=step;wizardSteps.forEach((panel,index)=>panel.hidden=index!==step);wizardReview.hidden=step!==3;content.querySelector("[data-wizard-count]").textContent=step===3?"Final review":"Step "+(step+1)+" of 3";content.querySelectorAll("[data-wizard-indicator]").forEach((item,index)=>item.classList.toggle("active",index===step));wizardBack.hidden=step===0;wizardNext.hidden=step===3;wizardNext.textContent=step===2?"Review Application":"Next";};
+  const openWizard=()=>{wizard.hidden=false;content.querySelectorAll("[data-earn-panel]").forEach(panel=>panel.hidden=true);showWizardStep(0);wizard.scrollIntoView({behavior:"smooth",block:"start"});};
+  content.querySelector("[data-wizard-cancel]")?.addEventListener("click",()=>{wizard.hidden=true;content.querySelectorAll("[data-earn-panel]").forEach(panel=>panel.hidden=panel.dataset.earnPanel!=="overview");});
+  wizardBack?.addEventListener("click",()=>showWizardStep(Math.max(0,wizardStep-1)));
+  wizardNext?.addEventListener("click",async()=>{if(wizardStep===0){wizardNext.disabled=true;const label=wizardNext.textContent;wizardNext.textContent="Saving securely…";const saved=await saveBankAccount();wizardNext.disabled=false;wizardNext.textContent=label;if(saved)showWizardStep(1);return;}if(wizardStep===1){showWizardStep(2);return;}if(wizardStep===2){const mobile=content.querySelector("[data-user-info-mobile]"),country=content.querySelector("[data-user-info-country]"),address=content.querySelector("[data-user-info-address]");if(!mobile.reportValidity()||!country.reportValidity()||!address.reportValidity())return;const rows=[["Bank Account","Saved securely"],["Channel Name",channelInfo.name],["Channel Handle",channelInfo.handle],["Channel ID",channelInfo.id],["Channel URL",channelInfo.url||"—"],["Channel Country",channelInfo.country],["Full Name",content.querySelector("[data-user-info-name]").textContent],["Username",content.querySelector("[data-user-info-username]").textContent],["Email Address",content.querySelector("[data-user-info-email]").textContent],["Mobile Number",mobile.value.trim()],["Country",country.value.trim()],["Full Address",address.value.trim()],["User ID",currentSession?.user?.id||"—"]];content.querySelector("[data-wizard-review-summary]").innerHTML=rows.map(([k,v])=>"<div><strong>"+safe(k)+"</strong><span>"+safe(v)+"</span></div>").join("");showWizardStep(3);}});
 
   let latestProgress = null;
   const applyButton = content.querySelector("[data-earn-apply]");
@@ -2153,8 +2167,15 @@ function renderStudioEarn(content, channel, videos) {
       scanNote.textContent = error?.message || "Screening failed. Please retry.";
     }
   });
-  applyButton?.addEventListener("click", async () => {
-    if (!supabase || !channelId || !latestProgress?.can_apply || applyButton.disabled) return;
+  applyButton?.addEventListener("click", () => { if (!supabase || !channelId || !latestProgress?.can_apply || applyButton.disabled) return; openWizard(); });
+  content.querySelector("[data-wizard-submit]")?.addEventListener("click", async () => {
+    const submitButton=content.querySelector("[data-wizard-submit]");
+    const submitMessage=content.querySelector("[data-wizard-submit-message]");
+    const mobile=content.querySelector("[data-user-info-mobile]").value.trim();
+    const country=content.querySelector("[data-user-info-country]").value.trim();
+    const address=content.querySelector("[data-user-info-address]").value.trim();
+    if(!content.querySelector("[data-wizard-confirm]").checked){submitMessage.textContent="Please confirm that the information is accurate.";return;}
+    if(!mobile||!country||!address){submitMessage.textContent="Complete Mobile Number, Country and Full Address.";showWizardStep(2);return;}
     const agreementStatus = await supabase.rpc("get_my_platform_agreement_status",{p_channel_id:channelId});
     if (agreementStatus.error) { applyNote.textContent="Agreement status could not be checked: "+agreementStatus.error.message; return; }
     const requiredAgreements = ["terms_of_service","creator_agreement","monetization_agreement"];
@@ -2163,28 +2184,33 @@ function renderStudioEarn(content, channel, videos) {
     if (missingAgreements.length) {
       openStudioSettings(channelId);
       setTimeout(()=>document.querySelector('[data-settings-category="agreements"]')?.click(),0);
-      applyNote.textContent="Please review and accept the current MeoTube Terms, Creator Agreement and Monetization Agreement in Settings → Agreements.";
+      submitMessage.textContent="Please review and accept the current MeoTube Terms, Creator Agreement and Monetization Agreement in Settings → Agreements.";
       return;
     }
     if (!window.confirm("Submit your MeoTube monetization application for administrator review?")) return;
-    applyButton.disabled = true;
-    applyButton.textContent = "Submitting…";
-    applyNote.textContent = "Your encrypted application is being submitted for review.";
+    submitButton.disabled = true;
+    submitButton.textContent = "Submitting…";
+    submitMessage.textContent = "Your application is being submitted for review.";
     const { data: result, error } = await supabase.rpc("submit_channel_monetization_application", {
       p_channel_id: channelId,
       p_application: {
         application_source: "creator_studio_earn",
         creator_confirmation: true,
         submitted_at: new Date().toISOString(),
-        reused_content_screening_status: latestProgress.reused_content_status || "not_checked"
+        reused_content_screening_status: latestProgress.reused_content_status || "not_checked",
+        user_information: { mobile_number: mobile, country, full_address: address },
+        channel_information: { channel_name: channelInfo.name, handle: channelInfo.handle, channel_id: channelInfo.id, channel_url: channelInfo.url, country: channelInfo.country }
       }
     });
     if (error || !result?.success) {
-      applyButton.disabled = false;
-      applyButton.textContent = "Apply for monetization";
-      applyNote.textContent = error?.message || "The application could not be submitted. Please try again later.";
+      submitButton.disabled = false;
+      submitButton.textContent = "Submit Application";
+      submitMessage.textContent = error?.message || "The application could not be submitted. Please try again later.";
       return;
     }
+    submitButton.disabled = true;
+    submitButton.textContent = "Application submitted";
+    submitMessage.textContent = "Your application is pending administrator review.";
     applyButton.disabled = true;
     applyButton.textContent = "Application submitted";
     applyNote.textContent = "Your application is pending administrator review.";
