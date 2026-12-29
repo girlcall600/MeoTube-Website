@@ -3000,6 +3000,52 @@ async function startGoogleSignIn() {
   if (result.error) alert("Google sign-in could not start: " + result.error.message);
 }
 
+
+function trackPromotionEvent(promotionId, eventType) {
+  if (!supabase || !promotionId || !["impression", "click"].includes(eventType)) return Promise.resolve();
+  return supabase.rpc("creator_promotion_track_event", { p_promotion_id: promotionId, p_event: eventType });
+}
+function observePromotionImpressions(root = grid) {
+  if (!root || !("IntersectionObserver" in window)) return;
+  const seenKey = "meotube_promotion_impressions_v1";
+  let seen = new Set();
+  try { seen = new Set(JSON.parse(sessionStorage.getItem(seenKey) || "[]")); } catch (_) {}
+  const cards = [...root.querySelectorAll("[data-promotion-card]")];
+  if (!cards.length) return;
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting || entry.intersectionRatio < 0.5) return;
+      const id = entry.target.dataset.promotionCard;
+      if (!id || seen.has(id)) { observer.unobserve(entry.target); return; }
+      seen.add(id);
+      try { sessionStorage.setItem(seenKey, JSON.stringify([...seen])); } catch (_) {}
+      trackPromotionEvent(id, "impression").catch(error => console.warn("Promotion impression tracking:", error));
+      observer.unobserve(entry.target);
+    });
+  }, { threshold: [0.5] });
+  cards.forEach(card => observer.observe(card));
+}
+function wirePromotionClicks(root = grid) {
+  if (!root || root.dataset.promotionClicksWired === "yes") return;
+  root.dataset.promotionClicksWired = "yes";
+  root.addEventListener("click", async event => {
+    const link = event.target.closest(".creator-promo-feed-cta, .creator-promo-feed-thumbnail, .creator-promo-feed-card .video-title");
+    if (!link) return;
+    const card = link.closest("[data-promotion-card]");
+    const url = link.getAttribute("href");
+    if (!card || !url || url === "#") return;
+    event.preventDefault();
+    const external = link.target === "_blank";
+    const newWindow = external ? window.open("about:blank", "_blank") : null;
+    try { await trackPromotionEvent(card.dataset.promotionCard, "click"); }
+    catch (error) { console.warn("Promotion click tracking:", error); }
+    if (external) {
+      if (newWindow) newWindow.location.href = url;
+    } else {
+      window.location.assign(url);
+    }
+  });
+}
 function renderPromotionCard(promotion) {
   const channel = promotion.channel || {};
   const video = promotion.video || null;
@@ -3044,6 +3090,8 @@ function renderVideos(rows, promotions = []) {
     cards.splice(Math.min(3 + index * 9, cards.length), 0, renderPromotionCard(promotion));
   });
   grid.innerHTML = cards.join("");
+  wirePromotionClicks(grid);
+  observePromotionImpressions(grid);
 }
 
 
