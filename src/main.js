@@ -1490,12 +1490,12 @@ function channelHomeSectionTitle(section, playlists){
 
 
 function renderConfiguredChannelHome(layout, ch, videos, playlists, posts){
-  const publicVideos=videos.filter(v=>v.visibility==="public"&&v.status==="approved");
+  const publicVideos=videos.filter(v=>v.visibility==="public"&&v.status==="approved"&&v.moderation_status==="clear");
   const longs=publicVideos.filter(v=>!v.is_short&&!v.is_live);
   const shorts=publicVideos.filter(v=>v.is_short&&!v.is_live);
-  const liveNow=publicVideos.filter(v=>v.live_status==="live");
-  const pastLive=publicVideos.filter(v=>v.live_status==="ended");
-  const upcomingLive=publicVideos.filter(v=>v.live_status==="scheduled"||(v.live_status==null&&v.scheduled_at&&new Date(v.scheduled_at)>new Date()));
+  const liveNow=publicVideos.filter(v=>v.is_live===true&&(v.live_status==="live"||(!v.live_status&&!v.live_ended_at)));
+  const pastLive=publicVideos.filter(v=>v.is_live===true&&(v.live_status==="ended"||!!v.live_ended_at));
+  const upcomingLive=publicVideos.filter(v=>v.is_live===true&&(v.live_status==="scheduled"||(v.live_status==null&&v.scheduled_at&&new Date(v.scheduled_at)>new Date())));
   const popular=[...longs].sort((a,b)=>Number(b.views_count||0)-Number(a.views_count||0));
   const preferences=activeChannelData?.viewerCategoryPreferences||{};
   const forYou=[...longs].sort((a,b)=>(Number(preferences[b.category]||0)-Number(preferences[a.category]||0))||(Number(b.views_count||0)-Number(a.views_count||0)));
@@ -2972,7 +2972,7 @@ async function loadChannelByHandle(handle, tab = "home", studioTab = "") {
   const teamPermissions = teamAccess.permissions || {};
   const canAccessStudio = isChannelOwner || (teamAccess.is_team_member === true &&
     Object.values(teamPermissions).some(value => value === true));
-  const videosQuery = supabase.from("videos").select("id,title,description,thumbnail_url,created_at,views_count,is_short,is_live,duration_seconds,channel_id,visibility,status")
+  const videosQuery = supabase.from("videos").select("id,title,description,thumbnail_url,created_at,views_count,is_short,is_live,duration_seconds,channel_id,visibility,status,moderation_status,live_status,scheduled_at,live_started_at,live_ended_at")
     .eq("channel_id", channel.id);
   if (!isChannelOwner && !teamAccess.is_team_member) videosQuery.eq("visibility", "public").eq("status", "approved");
   const [videosResult, playlistsResult, postsResult] = await Promise.all([
