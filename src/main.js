@@ -2311,7 +2311,7 @@ function renderStudioEarn(content, channel, videos) {
 }
 function renderChannelContentPage() {
   if (!activeChannelData || !currentSession?.user?.id ||
-      activeChannelData.channel.user_id !== currentSession.user.id) {
+      !(activeChannelData.isChannelOwner === true || activeChannelData.channel?.user_id === currentSession.user.id)) {
     alert("Only the channel owner can manage channel content.");
     return;
   }
@@ -3568,7 +3568,9 @@ document.addEventListener("click", async (event) => {
       const handle = activeChannelData?.channel?.handle;
       if (handle) await loadChannelByHandle(handle,"home","dashboard");
     } else if (channelAction.dataset.channelAction === "manage") {
-      if (activeChannelData?.isChannelOwner) renderChannelContentPage();
+      const isOwner = activeChannelData?.isChannelOwner === true ||
+        currentSession?.user?.id === activeChannelData?.channel?.user_id;
+      if (isOwner) renderChannelContentPage();
       else showEmpty("You do not have permission to manage this channel's videos.");
     } else if (activeChannelData?.isChannelOwner) {
       channelCustomizationState = null;
