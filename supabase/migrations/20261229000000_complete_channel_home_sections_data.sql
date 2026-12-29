@@ -116,3 +116,29 @@ grant insert,update,delete on public.channel_featured_channels,public.channel_co
 revoke update on public.channel_collaborations,public.channel_community_clips from authenticated;
 grant update(status,responded_at) on public.channel_collaborations to authenticated;
 grant update(status,reviewed_at) on public.channel_community_clips to authenticated;
+
+-- Public subscription shelves are opt-in per channel Home layout.
+-- This exposes only subscriptions for a public channel that enabled the section.
+drop policy if exists "Public can view channel subscriptions when Home section enabled" on public.channel_subscriptions;
+create policy "Public can view channel subscriptions when Home section enabled"
+on public.channel_subscriptions
+for select
+to anon
+using (
+  exists (
+    select 1
+    from public.channels subscriber
+    join public.channels target on target.id = channel_subscriptions.channel_id
+    where subscriber.id = channel_subscriptions.subscriber_channel_id
+      and subscriber.home_tab_enabled is true
+      and private.is_channel_public(subscriber.id)
+      and private.is_channel_public(target.id)
+      and jsonb_typeof(subscriber.home_layout) = 'array'
+      and exists (
+        select 1
+        from jsonb_array_elements(subscriber.home_layout) as section
+        where section->>'type' = 'subscriptions'
+          and section->'enabled' is distinct from 'false'::jsonb
+      )
+  )
+);
