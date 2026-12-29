@@ -143,7 +143,7 @@ export async function renderCreatorPromotions(host, channel, videos, supabase) {
         await renderCreatorPromotions(host,channel,videos,supabase);
       });
       /* admin review actions are wired below */
-      admin.querySelectorAll("[data-review-id] button").forEach(button=>button.addEventListener("click",async()=>{      admin.querySelectorAll("[data-review-id] button").forEach(button=>button.addEventListener("click",async()=>{
+      admin.querySelectorAll("[data-review-id] button").forEach(button=>button.addEventListener("click",async()=>{
         const row=button.closest("[data-review-id]");
         const result=await supabase.rpc("admin_creator_promotion_review",{
           p_id:row.dataset.reviewId,p_status:button.dataset.reviewStatus,p_note:""
