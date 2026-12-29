@@ -1513,7 +1513,7 @@ function renderConfiguredChannelHome(layout, ch, videos, playlists, posts){
     if(section.type==="trailer"||section.type==="featured"||section.type==="spotlight"){
       if(section.type==="trailer"&&activeChannelData?.isSpotlightSubscriber)return "";
       if(section.type==="spotlight"&&!activeChannelData?.isSpotlightSubscriber)return "";
-      const selected=longs.find(v=>v.id===section.video_id)||((section.type==="featured"||section.type==="spotlight")?popular[0]:section.type==="trailer"?longs[longs.length-1]:null);
+      const selected=section.video_id?longs.find(v=>v.id===section.video_id)||null:null;
       if(!selected)return "";
       const label=section.type==="trailer"?"CHANNEL TRAILER":section.type==="spotlight"?"SPOTLIGHT FOR SUBSCRIBERS":"FEATURED VIDEO";
       return '<section class="channel-featured channel-home-featured"><a class="channel-featured-thumb" href="'+safe(watchUrl(selected.id))+'">'+(selected.thumbnail_url?'<img src="'+safe(selected.thumbnail_url)+'" alt="">':'<span>▶</span>')+(channelDuration(selected.duration_seconds)?'<b>'+safe(channelDuration(selected.duration_seconds))+'</b>':'')+'</a><div class="channel-featured-copy"><span class="channel-eyebrow">'+label+'</span><h2><a href="'+safe(watchUrl(selected.id))+'">'+safe(selected.title||label)+'</a></h2><p>'+Number(selected.views_count||0).toLocaleString()+' views · '+safe(channelTimeLabel(selected.created_at))+'</p></div></section>';
@@ -2266,7 +2266,7 @@ function renderHomeLayoutEditorCard(section,index,layout,ch,videos,playlists) {
   const count=section.type==="shorts"?videos.filter(v=>v.is_short).length:section.type==="live_now"?videos.filter(v=>v.live_status==="live").length:section.type==="past_live"||section.type==="live"?videos.filter(v=>v.live_status==="ended").length:section.type==="upcoming_live"?videos.filter(v=>v.live_status==="scheduled").length:section.type==="videos"||section.type==="for_you"||section.type==="popular"?videos.filter(v=>!v.is_short&&!v.is_live).length:section.type==="posts"?(activeChannelData?.posts||[]).length:section.type==="created_playlists"?playlists.length:section.type==="subscriptions"?(activeChannelData?.subscribedChannels||[]).length:section.type==="featured_channels"?(activeChannelData?.featuredChannels||[]).length:section.type==="collaborations"?(activeChannelData?.collaborations||[]).length:section.type==="top_community_clips"?(activeChannelData?.communityClips||[]).filter(x=>x.status==="approved").length:null;
   const candidates=videos.filter(v=>!v.is_short&&!v.is_live&&v.visibility==="public"&&v.status==="approved"), selected=videos.find(v=>v.id===section.video_id);
   let preview=count!==null?'<div class="studio-home-count-preview">'+count+' items available</div>':'<p class="studio-home-description">This section uses channel data and viewer permissions.</p>';
-  if(["trailer","featured","spotlight"].includes(section.type))preview="";
+  if(["trailer","featured","spotlight"].includes(section.type)){preview=selected?'<div class="studio-home-item-preview"><img src="'+safe(selected.thumbnail_url||"")+'" alt=""><span><strong>'+safe(selected.title||"Untitled video")+'</strong><small>Selected video</small></span></div>':'<p class="studio-home-description">No video selected.</p>';}
   if(section.type==="collaborations")preview+='<p class="studio-home-description">Invitations: '+(activeChannelData?.collaborationIncoming||[]).length+' received · '+(activeChannelData?.collaborationOutgoing||[]).length+' sent</p>';
   if(section.type==="top_community_clips")preview+='<p class="studio-home-description">'+(activeChannelData?.communityClips||[]).filter(x=>x.status==="pending").length+' clips waiting for review.</p>';
   let chooser="";
@@ -2284,8 +2284,51 @@ function renderHomeLayoutEditorCard(section,index,layout,ch,videos,playlists) {
     const pending=(activeChannelData?.communityClips||[]).filter(x=>x.status==="pending");
     if(pending.length)chooser+='<div class="studio-home-description">Pending review:'+pending.map(x=>'<div>'+safe(x.video?.title||"Community Short")+' <button type="button" data-community-review="'+safe(x.id)+'" data-community-status="approved">Approve</button> <button type="button" data-community-review="'+safe(x.id)+'" data-community-status="rejected">Reject</button></div>').join("")+'</div>';
   }
-  return '<article class="studio-home-section-card" draggable="true" data-home-section="'+index+'"><div class="studio-home-section-order"><span title="Drag to reorder">⠿</span><button type="button" data-home-up="'+index+'" '+(index===0?"disabled":"")+'>&uarr;</button><button type="button" data-home-down="'+index+'" '+(index===layout.length-1?"disabled":"")+'>&darr;</button></div><div class="studio-home-section-main"><div class="studio-home-section-heading"><h3>'+safe(title)+(count!==null?' ('+count+')':"")+'</h3><label><input type="checkbox" data-home-enabled="'+index+'" '+(section.enabled!==false?"checked":"")+'> Show</label></div>'+preview+chooser+'</div><div class="studio-home-section-actions"><button type="button" class="studio-home-more" data-home-more="'+index+'" aria-label="Section options" aria-expanded="false" title="More options">⋮</button><div class="studio-home-section-menu" data-home-menu="'+index+'" hidden><button type="button" data-home-remove="'+index+'">Remove</button></div></div></article>';
+  const videoMenu=["trailer","featured","spotlight"].includes(section.type)?'<button type="button" data-home-change-video="'+index+'">Change video</button><button type="button" data-home-clear-video="'+index+'">Remove video</button>':"";
+  return '<article class="studio-home-section-card" draggable="true" data-home-section="'+index+'"><div class="studio-home-section-order"><span title="Drag to reorder">⠿</span><button type="button" data-home-up="'+index+'" '+(index===0?"disabled":"")+'>&uarr;</button><button type="button" data-home-down="'+index+'" '+(index===layout.length-1?"disabled":"")+'>&darr;</button></div><div class="studio-home-section-main"><div class="studio-home-section-heading"><h3>'+safe(title)+(count!==null?' ('+count+')':"")+'</h3><label><input type="checkbox" data-home-enabled="'+index+'" '+(section.enabled!==false?"checked":"")+'> Show</label></div>'+preview+chooser+'</div><div class="studio-home-section-actions"><button type="button" class="studio-home-more" data-home-more="'+index+'" aria-label="Section options" aria-expanded="false" title="More options">⋮</button><div class="studio-home-section-menu" data-home-menu="'+index+'" hidden>'+videoMenu+'<button type="button" data-home-remove="'+index+'">Remove section</button></div></div></article>';
 }
+
+async function openHomeVideoPicker(sectionIndex) {
+  const state=channelCustomizationState, section=state?.homeLayout?.[sectionIndex];
+  if(!section||!["trailer","featured","spotlight"].includes(section.type))return;
+  let dialog=$("#home-video-picker");
+  if(!dialog){
+    dialog=document.createElement("dialog");dialog.id="home-video-picker";dialog.className="home-video-picker";
+    dialog.innerHTML='<div class="home-video-picker-head"><h2>Choose specific video</h2><button type="button" data-picker-close aria-label="Close">×</button></div><div class="home-video-picker-searches"><label>⌕ <input type="search" data-picker-own placeholder="Search your videos"></label><label>⌕ <input type="search" data-picker-other placeholder="Search videos from other channels"></label></div><div class="home-video-picker-results" data-picker-results></div>';
+    document.body.appendChild(dialog);
+    dialog.querySelector("[data-picker-close]").onclick=()=>dialog.close();
+    dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});
+  }
+  dialog.dataset.sectionIndex=String(sectionIndex);
+  const ownInput=dialog.querySelector("[data-picker-own]"), otherInput=dialog.querySelector("[data-picker-other]"), host=dialog.querySelector("[data-picker-results]");
+  ownInput.value="";otherInput.value="";
+  const own=(activeChannelData?.videos||[]).filter(v=>!v.is_short&&!v.is_live&&v.visibility==="public"&&v.status==="approved");
+  let other=[];
+  const render=()=>{
+    const ownTerm=ownInput.value.trim().toLowerCase(), otherTerm=otherInput.value.trim().toLowerCase();
+    const card=v=>'<button type="button" class="home-video-picker-card" data-picker-video="'+safe(v.id)+'"><span class="home-video-picker-thumb">'+(v.thumbnail_url?'<img src="'+safe(v.thumbnail_url)+'" alt="" loading="lazy">':'▶')+'</span><strong title="'+safe(v.title||"Untitled video")+'">'+safe(v.title||"Untitled video")+'</strong></button>';
+    const left=own.filter(v=>!ownTerm||(v.title||"").toLowerCase().includes(ownTerm));
+    const right=other.filter(v=>!otherTerm||(v.title||"").toLowerCase().includes(otherTerm)||(v.channels?.channel_name||"").toLowerCase().includes(otherTerm));
+    host.innerHTML='<section class="home-video-picker-group"><h3>Your videos</h3><div class="home-video-picker-grid">'+(left.length?left.map(card).join(""):'<p class="home-video-picker-empty">No matching videos.</p>')+'</div></section><section class="home-video-picker-group"><h3>Videos from other channels</h3><div class="home-video-picker-grid">'+(right.length?right.map(card).join(""):'<p class="home-video-picker-empty">No matching videos.</p>')+'</div></section>';
+  };
+  ownInput.oninput=render;otherInput.oninput=render;
+  host.onclick=e=>{
+    const button=e.target.closest("[data-picker-video]");if(!button)return;
+    const chosen=[...own,...other].find(v=>String(v.id)===button.dataset.pickerVideo);if(!chosen)return;
+    const i=Number(dialog.dataset.sectionIndex);if(state.homeLayout[i])state.homeLayout[i].video_id=chosen.id;
+    dialog.close();
+    const list=grid.querySelector("[data-home-section-list]");
+    if(list){list.innerHTML=state.homeLayout.map((x,n)=>renderHomeLayoutEditorCard(x,n,state.homeLayout,activeChannelData.channel,activeChannelData.videos||[],activeChannelData.playlists||[])).join("");bindHomeLayoutEditor();}
+  };
+  host.innerHTML='<p class="home-video-picker-empty">Loading videos…</p>';
+  const channelId=activeChannelData?.channel?.id;
+  if(channelId){
+    const result=await supabase.from("videos").select("id,title,thumbnail_url,channel_id,channels(channel_name)").eq("visibility","public").eq("status","approved").eq("is_short",false).eq("is_live",false).neq("channel_id",channelId).order("created_at",{ascending:false}).limit(100);
+    if(!result.error)other=result.data||[];
+  }
+  render();if(!dialog.open)dialog.showModal();
+}
+
 function bindHomeLayoutEditor() {
   const list=grid.querySelector("[data-home-section-list]"), s=channelCustomizationState;
   if(!list||!s)return;
@@ -2295,6 +2338,10 @@ function bindHomeLayoutEditor() {
   // Delegate removal from the section list so dynamically refreshed cards
   // always use the current section index.
   list.onclick=event=>{
+    const change=event.target.closest("[data-home-change-video]");
+    const clear=event.target.closest("[data-home-clear-video]");
+    if(change){event.preventDefault();event.stopPropagation();openHomeVideoPicker(Number(change.dataset.homeChangeVideo));return;}
+    if(clear){event.preventDefault();event.stopPropagation();const i=Number(clear.dataset.homeClearVideo);if(s.homeLayout[i]){s.homeLayout[i].video_id=null;refresh();}return;}
     const button=event.target.closest("[data-home-remove]");
     if(!button||!list.contains(button))return;
     event.preventDefault();
