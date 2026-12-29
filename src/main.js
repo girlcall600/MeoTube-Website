@@ -3000,19 +3000,50 @@ async function startGoogleSignIn() {
   if (result.error) alert("Google sign-in could not start: " + result.error.message);
 }
 
-function renderVideos(rows) {
-  if (!rows.length) {
+function renderPromotionCard(promotion) {
+  const channel = promotion.channel || {};
+  const video = promotion.video || null;
+  const channelUrl = channel.handle ? buildRouteUrl({ channel: channel.handle }) : "#";
+  const isBusiness = promotion.promotion_type === "business";
+  const isVideo = promotion.promotion_type === "video" && video?.id;
+  const targetUrl = isBusiness
+    ? (/^(https?:\/\/|mailto:|tel:)/i.test(promotion.business_url || "") ? promotion.business_url : "#")
+    : isVideo ? watchUrl(video.id) : channelUrl;
+  const imageUrl = isVideo ? video.thumbnail_url : channel.avatar_url;
+  const heading = isVideo ? (video.title || promotion.title || "Promoted video")
+    : isBusiness ? (promotion.business_name || promotion.title || "Promoted business")
+    : (channel.channel_name || promotion.title || "Promoted channel");
+  const creatorName = channel.channel_name || "MeoTube creator";
+  const actionLabel = promotion.cta_label || (isVideo ? "Watch Video" : isBusiness ? "Visit Website" : "Visit Channel");
+  const external = isBusiness ? ' target="_blank" rel="noopener noreferrer"' : "";
+  const image = imageUrl ? '<img src="' + safe(imageUrl) + '" alt="" loading="lazy">' : '<span class="placeholder">M</span>';
+  return '<article class="video-card creator-promo-feed-card" data-promotion-card="' + safe(promotion.id) + '">' +
+    '<a class="thumbnail creator-promo-feed-thumbnail" href="' + safe(targetUrl) + '"' + external + '>' + image +
+    '<span class="creator-promo-feed-label">Promoted</span></a>' +
+    '<div class="video-info"><span class="avatar">' + safe(creatorName.slice(0, 1).toUpperCase()) + '</span>' +
+    '<div class="video-details"><a class="video-title" href="' + safe(targetUrl) + '"' + external + '>' + safe(heading) + '</a>' +
+    '<p>' + safe(promotion.title || "Promotion") + '</p><small>' + safe(creatorName) + '</small>' +
+    '<a class="creator-promo-feed-cta" href="' + safe(targetUrl) + '"' + external + '>' + safe(actionLabel) + '</a>' +
+    '</div></div></article>';
+}
+
+function renderVideos(rows, promotions = []) {
+  if (!rows.length && !promotions.length) {
     showEmpty("No videos to show yet", "Videos allowed by MeoTube public access policies will appear here.");
     return;
   }
-  grid.innerHTML = rows.map((v) => {
+  const cards = rows.map((v) => {
     const channel = Array.isArray(v.channels) ? v.channels[0] : v.channels;
     const image = v.thumbnail_url
       ? '<img src="' + safe(v.thumbnail_url) + '" alt="" loading="lazy">'
       : '<span class="placeholder">M</span>';
     const href = watchUrl(v.id);
     return '<article class="video-card" data-video-card="' + safe(v.id) + '"><a class="thumbnail" href="' + href + '">' + image + '</a><div class="video-info"><span class="avatar">' + safe((channel?.channel_name || "M").slice(0, 1).toUpperCase()) + '</span><div class="video-details"><div class="video-title-row"><a class="video-title" href="' + href + '">' + safe(v.title || "Untitled video") + '</a><button class="video-more" type="button" data-video-menu="' + safe(v.id) + '" aria-label="Video options" aria-haspopup="menu" aria-expanded="false">⋮</button></div><p>' + safe(channel?.channel_name || "MeoTube creator") + '</p><small>' + Number(v.views_count || 0).toLocaleString() + ' views</small><div class="video-menu" data-menu-for="' + safe(v.id) + '" role="menu" hidden><button type="button" role="menuitem" data-action="watch-later" data-video-id="' + safe(v.id) + '">Save to Watch Later</button><button type="button" role="menuitem" data-action="playlist" data-video-id="' + safe(v.id) + '">Save to playlist</button><button type="button" role="menuitem" data-action="download" data-video-id="' + safe(v.id) + '">Download</button><button type="button" role="menuitem" data-action="share" data-video-id="' + safe(v.id) + '">Share</button><button type="button" role="menuitem" data-action="not-interested" data-video-id="' + safe(v.id) + '">Not interested</button><button type="button" role="menuitem" data-action="no-channel" data-video-id="' + safe(v.id) + '" data-channel-id="' + safe(v.channel_id || "") + '">Don&#39;t recommend channel</button><button type="button" role="menuitem" data-action="report" data-video-id="' + safe(v.id) + '">Report</button></div></div></div></article>';
-  }).join("");
+  });
+  promotions.slice(0, 3).forEach((promotion, index) => {
+    cards.splice(Math.min(3 + index * 9, cards.length), 0, renderPromotionCard(promotion));
+  });
+  grid.innerHTML = cards.join("");
 }
 
 
@@ -3066,8 +3097,19 @@ async function loadVideos() {
     return;
   }
   loadedVideos = filterHiddenVideos(result.data || []);
+  let activePromotions = [];
+  if (view === "home" && category === "All") {
+    const promotionsResult = await supabase.rpc("get_active_creator_promotions", { p_limit: 3 });
+    if (promotionsResult.error) {
+      console.warn("MeoTube creator promotions feed:", promotionsResult.error);
+    } else {
+      activePromotions = Array.isArray(promotionsResult.data)
+        ? promotionsResult.data
+        : (promotionsResult.data?.promotions || []);
+    }
+  }
   status.textContent = "Connected";
-  renderVideos(loadedVideos);
+  renderVideos(loadedVideos, activePromotions);
   if (view === "home") loadShortsShelf();
   else if (shortsShelf) shortsShelf.hidden = true;
 }
