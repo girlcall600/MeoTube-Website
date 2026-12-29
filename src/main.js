@@ -2311,12 +2311,12 @@ function renderChannelContentPage() {
   };
   const dateLabel = value => value ? new Date(value).toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"}) : "—";
   main.innerHTML =
-    '<div class="studio-heading studio-content-heading"><div><h1>Channel content</h1></div></div>' +
+    '<div class="studio-heading studio-content-heading"><div><h1>Channel content</h1><p>Manage your videos, Shorts, live streams, posts and playlists.</p></div></div>' +
     '<nav class="studio-content-tabs" aria-label="Channel content categories">' +
     tabs.map(([key,label],i)=>'<button type="button" data-content-tab="'+key+'" class="'+(i===0?'active':'')+'">'+label+'</button>').join("") +
     '</nav>' +
     '<div class="studio-content-toolbar"><button type="button" data-content-filter-toggle><span>☷</span> Filter</button><input type="search" data-content-filter placeholder="Filter videos" aria-label="Filter videos" hidden><span class="studio-content-count" data-content-count></span></div>' +
-    '<div class="studio-content-table-wrap"><table class="studio-content-table"><thead><tr><th class="studio-content-check"><input type="checkbox" data-content-select-all aria-label="Select all videos"></th><th>Video</th><th>Restrictions</th><th>Visibility</th><th>Date</th><th>Views</th></tr></thead><tbody data-content-rows></tbody></table></div>' +
+    '<div class="studio-content-table-wrap"><table class="studio-content-table"><thead><tr><th class="studio-content-check"><input type="checkbox" data-content-select-all aria-label="Select all videos"></th><th>Video</th><th>Restrictions</th><th>Visibility</th><th>Date ↓</th><th>Views</th></tr></thead><tbody data-content-rows></tbody></table></div>' +
     '<div class="studio-content-pagination"><label>Rows per page: <select data-content-page-size><option value="30" selected>30</option><option value="50">50</option><option value="100">100</option></select></label><span data-content-page-range>0–0 of 0</span><div class="studio-content-page-buttons"><button type="button" data-page-first aria-label="First page" title="First page">|‹</button><button type="button" data-page-prev aria-label="Previous page" title="Previous page">‹</button><button type="button" data-page-next aria-label="Next page" title="Next page">›</button><button type="button" data-page-last aria-label="Last page" title="Last page">›|</button></div></div>';
   const rowsHost = main.querySelector("[data-content-rows]");
   const search = main.querySelector("[data-content-filter]");
@@ -3431,7 +3431,7 @@ document.addEventListener("click", async (event) => {
       const handle = activeChannelData?.channel?.handle;
       if (handle) await loadChannelByHandle(handle,"home","dashboard");
     } else if (channelAction.dataset.channelAction === "manage") {
-      if (activeChannelData?.isChannelOwner) await loadOwnVideos();
+      if (activeChannelData?.isChannelOwner) renderChannelContentPage();
       else showEmpty("You do not have permission to manage this channel's videos.");
     } else if (activeChannelData?.isChannelOwner) {
       channelCustomizationState = null;
