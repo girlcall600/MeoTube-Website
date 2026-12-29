@@ -1664,9 +1664,11 @@ function renderChannelPage(tab = "home") {
   const shorts = videos.filter(v => v.is_short);
   const live = videos.filter(v => v.is_live);
   const featured = [...longVideos].sort((a,b) => Number(b.views_count||0)-Number(a.views_count||0))[0] || longVideos[0];
-  const banner = ch.banner_url ? '<img class="channel-banner-image" src="' + safe(ch.banner_url) + '" alt="">' : "";
-  const avatar = ch.avatar_url ? '<img src="' + safe(ch.avatar_url) + '" alt="">' :
-    '<span class="channel-avatar-fallback">' + safe((ch.channel_name || "M").slice(0,1).toUpperCase()) + '</span>';
+  const banner = (ch.banner_url ? '<img class="channel-banner-image" src="' + safe(ch.banner_url) + '" alt="">' : "") +
+    (activeChannelData?.isChannelOwner ? '<button type="button" class="channel-image-upload-arrow channel-banner-upload-arrow" data-channel-action="customize" aria-label="Upload banner" title="Upload banner">↑</button>' : "");
+  const avatar = (ch.avatar_url ? '<img src="' + safe(ch.avatar_url) + '" alt="">' :
+    '<span class="channel-avatar-fallback">' + safe((ch.channel_name || "M").slice(0,1).toUpperCase()) + '</span>') +
+    (activeChannelData?.isChannelOwner ? '<button type="button" class="channel-image-upload-arrow channel-avatar-upload-arrow" data-channel-action="customize" aria-label="Upload profile picture" title="Upload profile picture">↑</button>' : "");
   const tabs = [["home","Home"],["videos","Videos"],["shorts","Shorts"],["live","Live"],["playlists","Playlists"],["posts","Posts"]].filter(([key])=>key!=="home"||ch.home_tab_enabled!==false);
   let body = "";
   if (tab === "home") {
