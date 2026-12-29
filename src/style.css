@@ -2333,3 +2333,36 @@ body.studio-mode .home-video-picker-empty{grid-column:1/-1;margin:5px 0;color:#9
 /* Sidebar Settings entry and feature availability */
 .sidebar-settings-item{margin-top:10px;border-top:1px solid #303030;border-radius:0 0 12px 12px;padding-top:17px}
 .studio-feature-available{display:inline-flex;align-items:center;padding:4px 9px;border:1px solid #245b36;border-radius:20px;background:#153321;color:#9be2b1;font-size:11px;font-weight:750;white-space:nowrap}
+
+
+/* Channel creator promotions */
+.creator-promotion-host[hidden], .creator-promo-form [hidden] { display:none !important; }
+.creator-promotion-host { padding: 22px 0 40px; color: var(--text, #f5f5f5); }
+.creator-promo-heading, .creator-promo-list-heading, .creator-promo-card-top { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.creator-promo-heading h2, .creator-promo-list-heading h3, .creator-promo-card h3 { margin:0; }
+.creator-promo-heading p, .creator-promo-card p { color:#aaa; margin:7px 0 0; }
+.creator-promo-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px; margin:22px 0 30px; padding:20px; border:1px solid #303030; border-radius:14px; background:#171717; }
+.creator-promo-form label { display:flex; flex-direction:column; gap:7px; color:#ddd; font-size:13px; }
+.creator-promo-form label:nth-child(2), .creator-promo-form label:nth-child(3) { grid-column:1/-1; }
+.creator-promo-form input, .creator-promo-form select, .creator-promo-form textarea { width:100%; min-width:0; padding:11px 12px; color:#f5f5f5; background:#101010; border:1px solid #3a3a3a; border-radius:8px; font:inherit; }
+.creator-promo-form-actions { grid-column:1/-1; display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
+.creator-promo-form-actions span, .creator-promo-card small { color:#999; font-size:12px; }
+.creator-promo-form-actions button, .creator-promo-review-actions button { border:0; border-radius:8px; padding:10px 16px; background:#ffd600; color:#111; font-weight:700; cursor:pointer; }
+.creator-promo-form-actions button:disabled { opacity:.6; cursor:wait; }
+.creator-promo-list-heading { margin:26px 0 12px; }
+.creator-promo-list-heading span { color:#999; font-size:12px; }
+.creator-promo-list { display:grid; gap:12px; }
+.creator-promo-card { padding:16px; border:1px solid #303030; border-radius:12px; background:#171717; }
+.creator-promo-card h3 { margin-top:5px; font-size:16px; }
+.creator-promo-type { color:#ffd600; text-transform:capitalize; font-size:11px; letter-spacing:.05em; }
+.creator-promo-status { border-radius:20px; padding:5px 9px; background:#292929; color:#ddd; font-size:11px; white-space:nowrap; }
+.creator-promo-status.status-active { background:#173c2b; color:#7de2a9; }
+.creator-promo-status.status-rejected, .creator-promo-status.status-expired { background:#402020; color:#ffaaaa; }
+.creator-promo-meta { display:flex; flex-wrap:wrap; gap:14px; margin-top:14px; color:#aaa; font-size:12px; }
+.creator-promo-note { color:#ffd58a !important; font-size:12px; }
+.creator-promo-empty, .creator-promo-notice, .creator-promo-error, .creator-promo-loading { padding:18px; border:1px solid #303030; border-radius:10px; background:#171717; color:#aaa; }
+.creator-promo-notice { color:#ffd58a; }
+.creator-promo-admin { margin-top:32px; padding-top:18px; border-top:1px solid #333; }
+.creator-promo-review-actions { display:flex; gap:8px; padding:0 0 10px; }
+.creator-promo-review-actions button[data-review-status="rejected"] { background:#a93232; color:white; }
+@media(max-width:650px) { .creator-promo-form { grid-template-columns:1fr; padding:14px; } .creator-promo-form label, .creator-promo-form label:nth-child(2), .creator-promo-form label:nth-child(3), .creator-promo-form-actions { grid-column:1; } .creator-promo-card-top { align-items:flex-start; } }
