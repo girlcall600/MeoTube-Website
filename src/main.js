@@ -2275,9 +2275,10 @@ function renderHomeLayoutEditorCard(section,index,layout,ch,videos,playlists) {
   if(section.type==="multiple_playlists")chooser='<label>Choose playlists (select multiple)<select multiple size="4" data-home-playlists="'+index+'">'+playlists.map(p=>'<option value="'+safe(p.id)+'" '+((section.playlist_ids||[]).includes(p.id)?"selected":"")+'>'+safe(p.title||"Playlist")+'</option>').join("")+'</select></label>';
   if(section.type==="featured_channels")chooser='<label>Featured channels (select multiple)<select multiple size="4" data-home-featured="'+index+'">'+(activeChannelData?.availableChannels||[]).map(c=>'<option value="'+safe(c.id)+'" '+((section.featured_channel_ids||activeChannelData?.featuredChannelIds||[]).includes(c.id)?"selected":"")+'>'+safe(c.channel_name||c.handle)+'</option>').join("")+'</select></label>';
   if(section.type==="collaborations"){
-    chooser+='<label>Invite a channel<select data-home-collab-select="'+index+'"><option value="">Choose a channel</option>'+(activeChannelData?.availableChannels||[]).map(c=>'<option value="'+safe(c.id)+'">'+safe(c.channel_name||c.handle)+'</option>').join("")+'</select></label><button type="button" class="library-action" data-home-collab-invite="'+index+'">Send invitation</button>';
-    const incoming=(activeChannelData?.collaborationIncoming||[]).map(x=>'<div class="studio-home-description">'+safe(x.partner?.channel_name||"Channel invitation")+' <button type="button" data-collab-respond="'+safe(x.id)+'" data-collab-status="accepted">Accept</button> <button type="button" data-collab-respond="'+safe(x.id)+'" data-collab-status="rejected">Decline</button></div>').join("");
-    if(incoming)chooser+='<div class="studio-home-description">Incoming invitations:'+incoming+'</div>';
+    const completed=(activeChannelData?.collaborations||[]).filter(x=>x.channel);
+    chooser=completed.length
+      ? '<div class="studio-home-description">Completed collaborations: '+completed.map(x=>'<span>'+safe(x.channel.channel_name||x.channel.handle||"Channel")+'</span>').join(" · ")+'</div>'
+      : '<p class="studio-home-description">No completed collaborations yet. Accepted collaborations will appear here.</p>';
   }
   if(section.type==="top_community_clips"){
     const pending=(activeChannelData?.communityClips||[]).filter(x=>x.status==="pending");
@@ -2320,20 +2321,7 @@ function bindHomeLayoutEditor() {
   list.querySelectorAll("[data-home-playlist]").forEach(b=>b.addEventListener("change",()=>s.homeLayout[+b.dataset.homePlaylist].playlist_id=b.value));
   list.querySelectorAll("[data-home-playlists]").forEach(b=>b.addEventListener("change",()=>s.homeLayout[+b.dataset.homePlaylists].playlist_ids=Array.from(b.selectedOptions).map(x=>x.value)));
   list.querySelectorAll("[data-home-featured]").forEach(b=>b.addEventListener("change",()=>s.homeLayout[+b.dataset.homeFeatured].featured_channel_ids=Array.from(b.selectedOptions).map(x=>x.value)));
-  list.querySelectorAll("[data-home-collab-invite]").forEach(button=>button.onclick=async()=>{
-    const index=Number(button.dataset.homeCollabInvite),select=list.querySelector('[data-home-collab-select="'+index+'"]'),partnerId=select?.value;
-    if(!partnerId){alert("Choose a channel first.");return;}
-    const result=await supabase.from("channel_collaborations").insert({channel_id:activeChannelData.channel.id,partner_channel_id:partnerId,invited_by:currentSession.user.id});
-    if(result.error){alert("Invitation could not be sent: "+result.error.message);return;}
-    activeChannelData={...activeChannelData,...await loadChannelHomeSectionData(activeChannelData.channel)};
-    refresh();
-  });
-  list.querySelectorAll("[data-collab-respond]").forEach(button=>button.onclick=async()=>{
-    const result=await supabase.from("channel_collaborations").update({status:button.dataset.collabStatus,responded_at:new Date().toISOString()}).eq("id",button.dataset.collabRespond);
-    if(result.error){alert("Invitation could not be updated: "+result.error.message);return;}
-    activeChannelData={...activeChannelData,...await loadChannelHomeSectionData(activeChannelData.channel)};
-    refresh();
-  });
+
   list.querySelectorAll("[data-community-review]").forEach(button=>button.onclick=async()=>{
     const result=await supabase.from("channel_community_clips").update({status:button.dataset.communityStatus,reviewed_at:new Date().toISOString()}).eq("id",button.dataset.communityReview);
     if(result.error){alert("Clip review could not be saved: "+result.error.message);return;}
