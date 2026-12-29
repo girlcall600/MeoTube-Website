@@ -451,9 +451,13 @@ body.light-theme .account-report-list article p,body.light-theme .account-channe
 .channel-view-grid{display:block!important;direction:ltr!important;min-width:0}
 .channel-page{width:100%;max-width:1500px;margin:0 auto;color:#f1f1f1;direction:ltr}
 .channel-banner{width:100%;height:clamp(110px,20vw,245px);overflow:hidden;border-radius:18px;background:linear-gradient(115deg,#282828,#171717 65%,#303030)}
+.channel-banner{position:relative}
+.channel-image-upload-arrow{position:absolute;z-index:4;display:grid;place-items:center;width:38px;height:38px;border:2px solid #fff;border-radius:50%;background:#FFD600;color:#111;font:800 27px/1 Arial,sans-serif;cursor:pointer;box-shadow:0 2px 9px #0009}
+.channel-banner-upload-arrow{top:12px;right:12px}
 .channel-banner-image{display:block;width:100%;height:100%;object-fit:cover}
 .channel-profile-header{display:flex;align-items:flex-start;gap:26px;padding:26px 10px 24px}
-.channel-profile-avatar{width:154px;height:154px;flex:none;overflow:hidden;border-radius:50%;background:#272727}
+.channel-profile-avatar{width:154px;height:154px;flex:none;overflow:hidden;border-radius:50%;background:#272727};position:relative
+.channel-avatar-upload-arrow{right:0;bottom:0;width:34px;height:34px;font-size:24px}
 .channel-profile-avatar img,.channel-avatar-fallback{display:grid;width:100%;height:100%;object-fit:cover}
 .channel-avatar-fallback{place-items:center;color:#ffd600;font-size:58px;font-weight:800}
 .channel-profile-details{min-width:0;flex:1}
