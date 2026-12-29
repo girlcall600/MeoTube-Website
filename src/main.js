@@ -2291,17 +2291,19 @@ function bindHomeLayoutEditor() {
   const refresh=()=>{list.innerHTML=s.homeLayout.map((x,i)=>renderHomeLayoutEditorCard(x,i,s.homeLayout,activeChannelData.channel,activeChannelData.videos||[],activeChannelData.playlists||[])).join("");bindHomeLayoutEditor();};
   list.querySelectorAll("[data-home-up]").forEach(b=>b.addEventListener("click",()=>{const i=+b.dataset.homeUp;if(i>0){[s.homeLayout[i-1],s.homeLayout[i]]=[s.homeLayout[i],s.homeLayout[i-1]];refresh();}}));
   list.querySelectorAll("[data-home-down]").forEach(b=>b.addEventListener("click",()=>{const i=+b.dataset.homeDown;if(i<s.homeLayout.length-1){[s.homeLayout[i+1],s.homeLayout[i]]=[s.homeLayout[i],s.homeLayout[i+1]];refresh();}}));
-  // Bind each section menu button directly after every render.
-  list.querySelectorAll("[data-home-remove]").forEach(button=>{
-    button.onclick=event=>{
-      event.preventDefault();
-      event.stopPropagation();
-      const index=Number(button.dataset.homeRemove);
-      if(!Number.isInteger(index)||index<0||index>=s.homeLayout.length)return;
-      s.homeLayout.splice(index,1);
-      refresh();
-    };
-  });
+  // Delegate removal from the section list so dynamically refreshed cards
+  // always use the current section index.
+  list.onclick=event=>{
+    const button=event.target.closest("[data-home-remove]");
+    if(!button||!list.contains(button))return;
+    event.preventDefault();
+    event.stopPropagation();
+    const card=button.closest("[data-home-section]");
+    const index=Number(card?.dataset.homeSection);
+    if(!Number.isInteger(index)||index<0||index>=s.homeLayout.length)return;
+    s.homeLayout.splice(index,1);
+    refresh();
+  };
   list.querySelectorAll("[data-home-more]").forEach(button=>{
     button.onclick=event=>{
       event.preventDefault();
