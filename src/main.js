@@ -1615,13 +1615,13 @@ async function startChannelHomeAutoplay() {
     const sessionResult = await supabase.auth.getSession();
     const headers = { apikey: supabase.supabaseKey, Accept: "application/json" };
     if (sessionResult.data?.session?.access_token) headers.Authorization = "Bearer " + sessionResult.data.session.access_token;
-    const endpoint = supabase.supabaseUrl.replace(/\\/$/, "") + "/functions/v1/video-access?id=" + encodeURIComponent(videoId) + "&format=json";
+    const endpoint = supabase.supabaseUrl.replace(/\/$/, "") + "/functions/v1/video-access?id=" + encodeURIComponent(videoId) + "&format=json";
     const response = await fetch(endpoint, { method: "GET", headers, cache: "no-store" });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.signed_url) throw new Error(data.error || ("Secure channel video access failed (" + response.status + ")"));
     if (!video.isConnected) return;
     const mediaUrl = data.signed_url;
-    const isHls = data.playback_format === "hls" || /\\.m3u8($|\\?)/i.test(mediaUrl);
+    const isHls = data.playback_format === "hls" || /\.m3u8($|\?)/i.test(mediaUrl);
     if (isHls && video.canPlayType("application/vnd.apple.mpegurl")) {
       video.src = mediaUrl;
     } else if (isHls) {
