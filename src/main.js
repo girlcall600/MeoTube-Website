@@ -1665,10 +1665,10 @@ function renderChannelPage(tab = "home") {
   const live = videos.filter(v => v.is_live);
   const featured = [...longVideos].sort((a,b) => Number(b.views_count||0)-Number(a.views_count||0))[0] || longVideos[0];
   const banner = (ch.banner_url ? '<img class="channel-banner-image" src="' + safe(ch.banner_url) + '" alt="">' : "") +
-    (activeChannelData?.isChannelOwner ? '<button type="button" class="channel-image-upload-arrow channel-banner-upload-arrow" data-channel-action="customize" aria-label="Upload banner" title="Upload banner">↑</button>' : "");
+    (activeChannelData?.isChannelOwner ? '<button type="button" class="channel-image-upload-arrow channel-banner-upload-arrow" data-channel-image-trigger="banner" aria-label="Upload banner" title="Upload banner">↑</button><input type="file" accept="image/jpeg,image/png,image/webp" data-channel-image-input="banner" hidden>' : "");
   const avatar = (ch.avatar_url ? '<img src="' + safe(ch.avatar_url) + '" alt="">' :
     '<span class="channel-avatar-fallback">' + safe((ch.channel_name || "M").slice(0,1).toUpperCase()) + '</span>') +
-    (activeChannelData?.isChannelOwner ? '<button type="button" class="channel-image-upload-arrow channel-avatar-upload-arrow" data-channel-action="customize" aria-label="Upload profile picture" title="Upload profile picture">↑</button>' : "");
+    (activeChannelData?.isChannelOwner ? '<button type="button" class="channel-image-upload-arrow channel-avatar-upload-arrow" data-channel-image-trigger="avatar" aria-label="Upload profile picture" title="Upload profile picture">↑</button><input type="file" accept="image/jpeg,image/png,image/webp" data-channel-image-input="avatar" hidden>' : "");
   const tabs = [["home","Home"],["videos","Videos"],["shorts","Shorts"],["live","Live"],["playlists","Playlists"],["posts","Posts"]].filter(([key])=>key!=="home"||ch.home_tab_enabled!==false);
   let body = "";
   if (tab === "home") {
@@ -1737,6 +1737,56 @@ function renderChannelPage(tab = "home") {
     '<button type="button" class="channel-search-toggle" aria-label="Search this channel" data-channel-search-toggle>⌕</button>' +
     '</nav><div class="channel-search-box" hidden><input id="channel-search-input" type="search" placeholder="Search this channel"></div>' +
     '<div class="channel-tab-body">' + body + '</div></section>';
+  grid.querySelectorAll("[data-channel-image-trigger]").forEach(button => {
+    button.addEventListener("click", () => {
+      const kind = button.dataset.channelImageTrigger;
+      grid.querySelector('[data-channel-image-input="' + kind + '"]')?.click();
+    });
+  });
+  grid.querySelectorAll("[data-channel-image-input]").forEach(input => {
+    input.addEventListener("change", async () => {
+      const file = input.files?.[0];
+      const kind = input.dataset.channelImageInput;
+      const user = currentSession?.user;
+      const channel = activeChannelData?.channel;
+      if (!file) return;
+      if (!activeChannelData?.isChannelOwner || !user?.id || channel?.user_id !== user.id) {
+        alert("Only the channel owner can update channel images.");
+        input.value = "";
+        return;
+      }
+      if (!["image/jpeg","image/png","image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+        alert("Choose a JPG, PNG or WebP image up to 5 MB.");
+        input.value = "";
+        return;
+      }
+      const button = grid.querySelector('[data-channel-image-trigger="' + kind + '"]');
+      if (button) { button.disabled = true; button.textContent = "…"; }
+      try {
+        const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+        const path = user.id + "/channel-assets/" + kind + "-" + Date.now() + "-" + Math.random().toString(36).slice(2,8) + "." + ext;
+        const uploaded = await supabase.storage.from("meotube-channel-assets").upload(path, file, {
+          contentType: file.type, cacheControl: "3600", upsert: false
+        });
+        if (uploaded.error) throw uploaded.error;
+        const publicUrl = supabase.storage.from("meotube-channel-assets").getPublicUrl(path).data.publicUrl;
+        const column = kind === "avatar" ? "avatar_url" : "banner_url";
+        const update = await supabase.from("channels").update({[column]: publicUrl})
+          .eq("id", channel.id).eq("user_id", user.id)
+          .select("id,user_id,channel_name,handle,avatar_url,banner_url,description,subscriber_count,links,contact_email,watermark_settings,home_layout,home_tab_enabled").single();
+        if (update.error) throw update.error;
+        activeChannelData.channel = update.data;
+        if (headerAccountProfile) headerAccountProfile.avatar = update.data.avatar_url;
+        renderChannelPage(tab);
+        alert(kind === "avatar" ? "Profile picture uploaded successfully." : "Banner uploaded successfully.");
+      } catch (error) {
+        console.error("Channel image upload:", error);
+        alert("Could not upload image: " + (error.message || "Please try again."));
+        if (button) { button.disabled = false; button.textContent = "↑"; }
+        input.value = "";
+      }
+    });
+  });
   grid.classList.add("channel-view-grid");
   title.textContent = ch.channel_name || "Channel";
   if (tab === "home") startChannelHomeAutoplay();
