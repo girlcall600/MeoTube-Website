@@ -954,10 +954,10 @@ function openStudioSettings(channelIdOverride = null) {
           '</div>' +
           '<section class="studio-community-tab-panel active" role="tabpanel" data-moderation-panel="content">' +
             '<section class="studio-community-card" data-comment-review-card><div class="studio-community-card-heading"><div><h4>Comments review</h4><p>Review comments held for moderation on this channel.</p></div><button type="button" class="studio-community-manage" data-review-refresh>Refresh</button></div><div data-comment-review-list><p class="studio-community-note">Loading comments…</p></div></section>' +
-            '<section class="studio-community-card"><div class="studio-community-card-heading"><div><h4>Comments on new content <span class="studio-settings-info" title="Choose whether viewers can comment and how comments are reviewed.">?</span></h4></div></div>' +
+            '<section class="studio-community-card"><div class="studio-community-card-heading"><div><h4>Comments on new content <span class="studio-settings-info" title="Normal comments publish automatically. Comments containing blocked words or detected spam are held for review.">?</span></h4></div></div>' +
               '<div class="studio-community-grid">' +
                 '<label class="studio-community-field">Comments<select name="comments-enabled" aria-label="Comments"><option value="on">On</option><option value="off">Off</option></select></label>' +
-                '<label class="studio-community-field">Moderation<select name="comment-moderation" aria-label="Comment moderation"><option value="basic">Basic</option><option value="strict">Strict</option></select></label>' +
+                '<label class="studio-community-field">Moderation<select name="comment-moderation" aria-label="Comment moderation"><option value="basic">Automatic publish (hold blocked words)</option><option value="strict">Hold all comments for review</option></select></label>' +
               '</div></section>' +
             '<section class="studio-community-card"><div class="studio-community-card-heading"><div><h4>Messages in your live chat</h4></div></div>' +
               '<div class="studio-community-grid single"><label class="studio-community-field">Moderation<select name="live-chat-moderation" aria-label="Live chat moderation"><option value="basic">Basic</option><option value="strict">Strict</option></select></label></div>' +
@@ -969,7 +969,7 @@ function openStudioSettings(channelIdOverride = null) {
                 '<label class="studio-community-field">Who can post<select name="viewer-posts-who" aria-label="Who can post"><option value="everyone">Everyone</option><option value="subscribers">Subscribers</option></select></label>' +
                 '<label class="studio-community-field">Minimum subscription time<select name="minimum-subscription-time" aria-label="Minimum subscription time"><option value="none">No minimum</option><option value="1d">1 day</option><option value="1w">1 week</option><option value="1m">1 month</option><option value="3m">3 months</option></select></label>' +
               '</div><p class="studio-community-note">Viewer post settings are saved. Posting eligibility and post review will be enforced when the Community posting flow is connected.</p></section>' +
-            '<section class="studio-community-card"><div class="studio-community-card-heading"><div><h4>Blocked words</h4></div></div>' +
+            '<section class="studio-community-card"><div class="studio-community-card-heading"><div><h4>Blocked words</h4></div></div><p class="studio-community-note">Comments containing any word or phrase listed here will not publish automatically. They will appear in Comments review for Approve or Reject.</p>' +
               '<label class="studio-community-field">Blocked words<textarea name="moderation-words" rows="4" maxlength="4000" placeholder="Separate words and phrases by commas."></textarea></label></section>' +
             '<section class="studio-community-card"><div class="studio-community-card-heading"><div><h4>Link text</h4></div></div>' +
               '<label class="studio-community-check"><input type="checkbox" name="hold-links-hashtags"><span><strong>Hold comments with hashtags and URLs for review</strong><small>Comments with hashtags and URLs will be held. Channel owners and moderators are exempt. Approved users are exempt from automatic comment holds. URL and hashtag blocking in live chat is not yet connected.</small></span></label></section>' +
@@ -999,18 +999,18 @@ function openStudioSettings(channelIdOverride = null) {
         const reviewHost = box.querySelector("[data-comment-review-list]");
         const loadCommentReview = async () => {
           reviewHost.innerHTML = '<p class="studio-community-note">Loading comments…</p>';
-          const result = await supabase.from("comments").select("id,video_id,user_id,content,created_at,moderation_status,moderation_reason,videos!inner(title,channel_id)").eq("videos.channel_id",channelId).in("moderation_status",["pending","hidden"]).order("created_at",{ascending:false}).limit(100);
+          const result = await supabase.from("comments").select("id,video_id,user_id,content,created_at,moderation_status,moderation_reason,videos!inner(title,channel_id)").eq("videos.channel_id",channelId).eq("moderation_status","pending").order("created_at",{ascending:false}).limit(100);
           if(result.error){reviewHost.innerHTML='<p class="studio-community-note">Comments could not be loaded: '+safe(result.error.message)+'</p>';return;}
           const rows=result.data||[];
           if(!rows.length){reviewHost.innerHTML='<p class="studio-community-note">No comments are waiting for review.</p>';return;}
-          reviewHost.innerHTML=rows.map(item=>'<article class="studio-team-activity-row studio-comment-review-row"><div><strong>'+safe(item.videos?.title||"Video") +'</strong><p dir="auto">'+safe(item.content||"") +'</p><small>'+safe(item.moderation_status||"pending")+' · '+safe(new Date(item.created_at).toLocaleString())+' · User: '+safe(item.user_id)+'</small></div><div class="studio-comment-review-actions"><button type="button" data-review-approve="'+safe(item.id)+'">Approve</button><button type="button" data-review-hide="'+safe(item.id)+'">Hide</button></div></article>').join("");
+          reviewHost.innerHTML=rows.map(item=>'<article class="studio-team-activity-row studio-comment-review-row"><div><strong>'+safe(item.videos?.title||"Video") +'</strong><p dir="auto">'+safe(item.content||"") +'</p><small>'+safe(item.moderation_status||"pending")+' · '+safe(new Date(item.created_at).toLocaleString())+' · User: '+safe(item.user_id)+'</small></div><div class="studio-comment-review-actions"><button type="button" data-review-approve="'+safe(item.id)+'">Approve</button><button type="button" data-review-hide="'+safe(item.id)+'">Reject</button></div></article>').join("");
           reviewHost.querySelectorAll("[data-review-approve],[data-review-hide]").forEach(button=>button.addEventListener("click",async()=>{
             const action=button.hasAttribute("data-review-approve")?"approve":"hide";
             const commentId=button.dataset.reviewApprove||button.dataset.reviewHide;
             button.disabled=true;
             const changed=await supabase.rpc("moderate_channel_comment",{p_comment_id:commentId,p_action:action,p_reason:action==="hide"?"Hidden from channel moderation review":null});
             if(changed.error||changed.data?.success!==true){status.textContent=changed.error?.message||changed.data?.message||"Comment moderation failed.";button.disabled=false;return;}
-            status.textContent=action==="approve"?"Comment approved and published.":"Comment hidden from viewers.";
+            status.textContent=action==="approve"?"Comment approved and published.":"Comment rejected and hidden from viewers.";
             await loadCommentReview();
           }));
         };
