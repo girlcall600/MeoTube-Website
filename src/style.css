@@ -2296,3 +2296,28 @@ body.studio-mode .home-video-picker-empty{grid-column:1/-1;margin:5px 0;color:#9
   .channel-page .channel-tab-body .channel-video-title{font-size:11px;line-height:1.35}
   .channel-page .channel-tab-body .channel-video-meta{font-size:9px}
 }
+
+
+/* Channel Home Posts: vertical grid, matching video shelves */
+.channel-page .channel-tab-body .channel-post-row{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:16px;
+  overflow:visible;
+  padding:0;
+  scroll-snap-type:none;
+}
+.channel-page .channel-tab-body .channel-post-row article{
+  width:auto;
+  min-width:0;
+  max-width:none;
+  min-height:190px;
+  flex:none;
+  scroll-snap-align:none;
+}
+@media(max-width:700px){
+  .channel-page .channel-tab-body .channel-post-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+  .channel-page .channel-tab-body .channel-post-row article{padding:9px;min-height:160px;gap:9px}
+  .channel-page .channel-tab-body .channel-post-row article>p{font-size:11px}
+  .channel-page .channel-tab-body .channel-post-row footer{gap:10px;font-size:14px}
+}
