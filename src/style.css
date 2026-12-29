@@ -2329,3 +2329,7 @@ body.studio-mode .home-video-picker-empty{grid-column:1/-1;margin:5px 0;color:#9
   .channel-page .channel-tab-body .channel-post-row article>p{font-size:11px}
   .channel-page .channel-tab-body .channel-post-row footer{gap:10px;font-size:14px}
 }
+
+/* Sidebar Settings entry and feature availability */
+.sidebar-settings-item{margin-top:10px;border-top:1px solid #303030;border-radius:0 0 12px 12px;padding-top:17px}
+.studio-feature-available{display:inline-flex;align-items:center;padding:4px 9px;border:1px solid #245b36;border-radius:20px;background:#153321;color:#9be2b1;font-size:11px;font-weight:750;white-space:nowrap}
