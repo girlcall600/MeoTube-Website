@@ -1499,10 +1499,10 @@ function renderConfiguredChannelHome(layout, ch, videos, playlists, posts){
   const popular=[...longs].sort((a,b)=>Number(b.views_count||0)-Number(a.views_count||0));
   const preferences=activeChannelData?.viewerCategoryPreferences||{};
   const forYou=[...longs].sort((a,b)=>(Number(preferences[b.category]||0)-Number(preferences[a.category]||0))||(Number(b.views_count||0)-Number(a.views_count||0)));
-  const videoSection=(label,rows,tab)=>rows.length?'<section class="channel-shelf"><div class="channel-shelf-heading"><h2>'+safe(label)+' ('+rows.length+')</h2><button type="button" class="channel-text-button" data-channel-tab="'+safe(tab)+'">View all</button></div><div class="channel-horizontal-row">'+rows.slice(0,12).map(channelVideoCard).join("")+'</div></section>':'';
+  const videoSection=(label,rows,tab)=>rows.length?'<section class="channel-shelf channel-shelf-'+(tab==="shorts"?"shorts":"videos")+'"><div class="channel-shelf-heading"><h2>'+(tab==="shorts"?'▶ ':'')+safe(label)+' ('+rows.length+')</h2><button type="button" class="channel-text-button" data-channel-tab="'+safe(tab)+'">View all</button></div><div class="channel-horizontal-row '+(tab==="shorts"?"channel-shorts-row":"")+'">'+rows.slice(0,12).map(channelVideoCard).join("")+'</div></section>':'';
   const playlistCard=p=>{
     const items=p.channel_playlist_videos||[],first=items.map(x=>x.videos).find(Boolean);
-    return '<article class="channel-playlist-card"><span class="channel-playlist-cover">'+(first?.thumbnail_url?'<img src="'+safe(first.thumbnail_url)+'" alt="">':'<span>▶</span>')+'<b>'+items.length+' videos</b></span><strong>'+safe(p.title||"Playlist")+'</strong><small>'+safe(p.description||"")+'</small></article>';
+    return '<article class="channel-playlist-card"><span class="channel-playlist-cover">'+(first?.thumbnail_url?'<img src="'+safe(first.thumbnail_url)+'" alt="">':'<span>▶</span>')+'<b>'+items.length+' videos</b></span><strong>'+safe(p.title||"Playlist")+'</strong><small>'+safe(ch.channel_name||"MeoTube channel")+' · Playlist · '+(p.is_public===false?"Private":"Public")+'</small><button class="channel-playlist-view" type="button" data-channel-tab="playlists">View full playlist</button></article>';
   };
   const channelCard=c=>{
     if(!c?.handle)return "";
@@ -1551,7 +1551,7 @@ function renderConfiguredChannelHome(layout, ch, videos, playlists, posts){
       const rows=(activeChannelData?.communityClips||[]).filter(x=>x.status==="approved").map(x=>x.video).filter(Boolean).sort((a,b)=>Number(b.views_count||0)-Number(a.views_count||0));
       return '<section class="channel-shelf"><div class="channel-shelf-heading"><h2>Top community clips</h2>'+(currentSession?.user?.id?'<button class="channel-text-button" type="button" data-submit-community-clip>Submit a Short</button>':'')+'</div>'+(rows.length?'<div class="channel-horizontal-row">'+rows.slice(0,12).map(channelVideoCard).join("")+'</div>':'<p>No approved community clips yet.</p>')+'</section>';
     }
-    if(section.type==="posts")return posts.length?'<section class="channel-shelf"><div class="channel-shelf-heading"><h2>Posts ('+posts.length+')</h2><button type="button" class="channel-text-button" data-channel-tab="posts">View all</button></div><div class="channel-post-preview">'+posts.slice(0,3).map(p=>'<article><p>'+safe(p.content||"")+'</p><small>'+safe(channelTimeLabel(p.created_at))+'</small></article>').join("")+'</div></section>':'';
+    if(section.type==="posts")return posts.length?'<section class="channel-shelf"><div class="channel-shelf-heading"><h2>Posts ('+posts.length+')</h2><button type="button" class="channel-text-button" data-channel-tab="posts">View all</button></div><div class="channel-post-preview channel-post-row">'+posts.slice(0,8).map(p=>'<article><header class="channel-post-author">'+(ch.avatar_url?'<img src="'+safe(ch.avatar_url)+'" alt="">':'<span>'+safe((ch.channel_name||"M").slice(0,1).toUpperCase())+'</span>')+'<div><strong>'+safe(ch.channel_name||"MeoTube channel")+'</strong><small>'+safe(channelTimeLabel(p.created_at))+'</small></div></header><p>'+safe(p.content||"")+'</p><footer><span>👍</span><span>👎</span><span>↪</span></footer></article>').join("")+'</div></section>':'';
     return "";
   }).join("");
 }
