@@ -1666,7 +1666,7 @@ function renderChannelPage(tab = "home") {
     '<p class="channel-profile-meta">@' + safe(ch.handle || "channel") + ' · ' +
     Number(ch.subscriber_count || 0).toLocaleString() + ' subscribers · ' + videos.length + ' videos</p>' +
     '<p class="channel-description">' + safe(ch.description || "Welcome to this MeoTube channel.") + '</p>' +
-    channelActions +
+    channelActions + '</div></header>' +
     '<nav class="channel-tabs" aria-label="Channel sections">' +
     tabs.map(([key,label])=>'<button type="button" data-channel-tab="' + key + '" class="' + (tab===key?'active':'') + '">' + label + '</button>').join("") +
     '<button type="button" class="channel-search-toggle" aria-label="Search this channel" data-channel-search-toggle>⌕</button>' +
