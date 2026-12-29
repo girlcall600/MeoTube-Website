@@ -107,13 +107,43 @@ export async function renderCreatorPromotions(host, channel, videos, supabase) {
       const all = adminResult.data.promotions || [];
       const admin = document.createElement("section");
       admin.className="creator-promo-admin";
-      admin.innerHTML='<div class="creator-promo-list-heading"><h3>Admin promotion review</h3><span>'+all.length+' requests</span></div>'+
+      const adminSettings = adminResult.data.settings || {};
+      admin.innerHTML='<form class="creator-promo-admin-settings" data-admin-promo-settings>'+
+        '<h3>Promotion settings</h3>'+
+        '<label><input type="checkbox" name="system_enabled" '+(adminSettings.system_enabled?'checked':'')+'> Enable promotions</label>'+
+        '<label><input type="checkbox" name="video_enabled" '+(adminSettings.video_enabled?'checked':'')+'> Video</label>'+
+        '<label><input type="checkbox" name="channel_enabled" '+(adminSettings.channel_enabled?'checked':'')+'> Channel</label>'+
+        '<label><input type="checkbox" name="business_enabled" '+(adminSettings.business_enabled?'checked':'')+'> Business</label>'+
+        '<label><input type="checkbox" name="require_approval" '+(adminSettings.require_approval?'checked':'')+'> Require admin approval</label>'+
+        '<label>Maximum duration (days)<input type="number" name="max_duration_days" min="1" max="30" value="'+Number(adminSettings.max_duration_days||30)+'"></label>'+
+        '<button type="submit">Save settings</button></form>'+
+        '<div class="creator-promo-list-heading"><h3>Admin promotion review</h3><span>'+all.length+' requests</span></div>'+
         (all.length?'<div class="creator-promo-list">'+all.map(p=>card(p)+
           (p.status==="pending_review"||p.status==="paused"?'<div class="creator-promo-review-actions" data-review-id="'+escapeHtml(p.id)+'"><button type="button" data-review-status="active">Approve &amp; activate</button><button type="button" data-review-status="rejected">Reject</button></div>':
           p.status==="active"?'<div class="creator-promo-review-actions" data-review-id="'+escapeHtml(p.id)+'"><button type="button" data-review-status="paused">Pause</button></div>':"")
         ).join("")+'</div>':'<div class="creator-promo-empty">No promotion requests to review.</div>');
-      host.appendChild(admin);
-      admin.querySelectorAll("[data-review-id] button").forEach(button=>button.addEventListener("click",async()=>{
+      const settingsForm=admin.querySelector("[data-admin-promo-settings]");
+      settingsForm?.addEventListener("submit",async event=>{
+        event.preventDefault();
+        const b=settingsForm.querySelector('button[type="submit"]');
+        const v=Object.fromEntries(new FormData(settingsForm).entries());
+        b.disabled=true;b.textContent="Saving…";
+        const saved=await supabase.rpc("admin_creator_promotion_settings_save",{
+          p_system_enabled:settingsForm.elements.system_enabled.checked,
+          p_video_enabled:settingsForm.elements.video_enabled.checked,
+          p_channel_enabled:settingsForm.elements.channel_enabled.checked,
+          p_business_enabled:settingsForm.elements.business_enabled.checked,
+          p_require_approval:settingsForm.elements.require_approval.checked,
+          p_max_duration_days:Number(v.max_duration_days)
+        });
+        b.disabled=false;b.textContent="Save settings";
+        if(saved.error){alert(saved.error.message||"Settings could not be saved.");return;}
+        alert("Promotion settings saved.");
+        host.dataset.loading="no";
+        await renderCreatorPromotions(host,channel,videos,supabase);
+      });
+      /* admin review actions are wired below */
+      admin.querySelectorAll("[data-review-id] button").forEach(button=>button.addEventListener("click",async()=>{      admin.querySelectorAll("[data-review-id] button").forEach(button=>button.addEventListener("click",async()=>{
         const row=button.closest("[data-review-id]");
         const result=await supabase.rpc("admin_creator_promotion_review",{
           p_id:row.dataset.reviewId,p_status:button.dataset.reviewStatus,p_note:""
