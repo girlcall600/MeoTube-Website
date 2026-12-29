@@ -1,6 +1,7 @@
 import "./style.css";
 import { supabase, isSupabaseConfigured } from "./supabase.js";
 import { renderStudioAnalytics } from "./studio-analytics.js";
+import { renderCreatorPromotions } from "./creator-promotions.js";
 
 const $ = (s) => document.querySelector(s);
 const grid = $("#video-grid");
@@ -2315,7 +2316,7 @@ function renderChannelContentPage() {
     '<nav class="studio-content-tabs" aria-label="Channel content categories">' +
     tabs.map(([key,label],i)=>'<button type="button" data-content-tab="'+key+'" class="'+(i===0?'active':'')+'">'+label+'</button>').join("") +
     '</nav>' +
-    '<div class="studio-content-toolbar"><button type="button" data-content-filter-toggle><span>☷</span> Filter</button><input type="search" data-content-filter placeholder="Filter videos" aria-label="Filter videos" hidden><span class="studio-content-count" data-content-count></span></div>' +
+    '<div class="studio-content-toolbar"><button type="button" data-content-filter-toggle><span>☷</span> Filter</button><input type="search" data-content-filter placeholder="Filter videos" aria-label="Filter videos" hidden><span class="studio-content-count" data-content-count></span></div><section class="creator-promotion-host" data-creator-promotion-host hidden></section>' +
     '<div class="studio-content-table-wrap"><table class="studio-content-table"><thead><tr><th class="studio-content-check"><input type="checkbox" data-content-select-all aria-label="Select all videos"></th><th>Video</th><th>Restrictions</th><th>Visibility</th><th>Date ↓</th><th>Views</th></tr></thead><tbody data-content-rows></tbody></table></div>' +
     '<div class="studio-content-pagination"><label>Rows per page: <select data-content-page-size><option value="30" selected>30</option><option value="50">50</option><option value="100">100</option></select></label><span data-content-page-range>0–0 of 0</span><div class="studio-content-page-buttons"><button type="button" data-page-first aria-label="First page" title="First page">|‹</button><button type="button" data-page-prev aria-label="Previous page" title="Previous page">‹</button><button type="button" data-page-next aria-label="Next page" title="Next page">›</button><button type="button" data-page-last aria-label="Last page" title="Last page">›|</button></div></div>';
   const rowsHost = main.querySelector("[data-content-rows]");
@@ -2335,6 +2336,24 @@ function renderChannelContentPage() {
     return [];
   };
   const renderRows = () => {
+    const promotionHost = main.querySelector("[data-creator-promotion-host]");
+    const contentToolbar = main.querySelector(".studio-content-toolbar");
+    const contentTable = main.querySelector(".studio-content-table-wrap");
+    const contentPagination = main.querySelector(".studio-content-pagination");
+    if (activeTab === "promotions") {
+      if (contentToolbar) contentToolbar.hidden = true;
+      if (contentTable) contentTable.hidden = true;
+      if (contentPagination) contentPagination.hidden = true;
+      if (promotionHost) {
+        promotionHost.hidden = false;
+        renderCreatorPromotions(promotionHost, ch, videos, supabase);
+      }
+      return;
+    }
+    if (contentToolbar) contentToolbar.hidden = false;
+    if (contentTable) contentTable.hidden = false;
+    if (contentPagination) contentPagination.hidden = false;
+    if (promotionHost) promotionHost.hidden = true;
     const term = (search.value || "").trim().toLowerCase();
     const rows = rowsForTab().filter(item => activeTab === "posts" || activeTab === "playlists"
       ? (item.title || item.content || "").toLowerCase().includes(term)
