@@ -54,11 +54,25 @@ export async function renderCreatorPromotions(host, channel, videos, supabase) {
         '<label>Promotion type<select name="promotion_type" required>'+typeOptions+'</select></label>'+
         '<label>Promotion title<input name="title" required minlength="3" maxlength="120" placeholder="Enter a clear promotion title"></label>'+
         '<label>Description<textarea name="description" rows="3" maxlength="1000" placeholder="Describe what viewers will see"></textarea></label>'+
-        '<label data-promo-field="video">Choose your public video<select name="video_id"><option value="">Select a video</option>'+videoOptions+'</select></label>'+
+        '<label data-promo-field="video" class="creator-promo-video-field">Choose your public video'+
+          '<input type="hidden" name="video_id" value="">'+
+          '<button type="button" class="creator-promo-video-trigger" data-video-picker-trigger aria-expanded="false"><span data-video-picker-selected>Select a video</span><span aria-hidden="true">▾</span></button>'+
+          '<div class="creator-promo-video-picker" data-video-picker hidden>'+
+          (availableVideos.length?availableVideos.map(v=>'<button type="button" class="creator-promo-video-option" data-video-id="'+escapeHtml(v.id)+'" data-video-title="'+escapeHtml(v.title||"Untitled video")+'">'+
+            (v.thumbnail_url?'<img src="'+escapeHtml(v.thumbnail_url)+'" alt="" loading="lazy">':'<span class="creator-promo-video-placeholder">Video</span>')+
+            '<span class="creator-promo-video-option-title">'+escapeHtml(v.title||"Untitled video")+'</span>'+
+            (Number(v.duration_seconds)>0?'<small>'+Math.floor(Number(v.duration_seconds)/60)+':'+String(Math.floor(Number(v.duration_seconds)%60)).padStart(2,"0")+'</small>':'')+
+          '</button>').join(""):'<div class="creator-promo-video-empty">No public approved videos found.</div>')+
+          '</div></label>'+
         '<label data-promo-field="business" hidden>Business name<input name="business_name" maxlength="120" placeholder="Business name"></label>'+
         '<label data-promo-field="business" hidden>Website or contact link<input name="business_url" type="url" placeholder="https://example.com"></label>'+
         '<label>Call-to-action button<select name="cta_label" required></select></label>'+
-        '<label>Duration<select name="duration_days">'+durationOptions+'</select></label>'+
+        '<label>Duration<select name="duration_days" data-promo-duration>'+
+          '<option value="3">3 days</option><option value="7">1 week</option><option value="10">10 days</option>'+
+          '<option value="14">2 weeks</option><option value="20">20 days</option><option value="21">3 weeks</option>'+
+          '<option value="25">25 days</option><option value="28">4 weeks</option><option value="custom">Custom days…</option>'+
+          '</select><input type="number" name="duration_custom" data-promo-custom-days min="1" max="'+Number(settings.max_duration_days||30)+'" step="1" placeholder="Enter number of days" hidden>'+
+          '<small class="creator-promo-duration-help">Choose a preset or enter your own number of days.</small></label>'+
         '<div class="creator-promo-form-actions"><button class="studio-primary-button" type="submit">Submit for review</button><span>Requests are reviewed by MeoTube Admin.</span></div>'+
       '</form>')+
       '<div class="creator-promo-list-heading"><h3>Your promotion requests</h3><span>'+promotions.length+' total</span></div>'+
@@ -81,6 +95,29 @@ export async function renderCreatorPromotions(host, channel, videos, supabase) {
       };
       type.addEventListener("change",sync);
       sync();
+      const videoPicker = form.querySelector("[data-video-picker]");
+      const videoTrigger = form.querySelector("[data-video-picker-trigger]");
+      const videoHidden = form.elements.video_id;
+      videoTrigger?.addEventListener("click",()=>{
+        const opening=videoPicker.hidden;
+        videoPicker.hidden=!opening;
+        videoTrigger.setAttribute("aria-expanded",String(opening));
+      });
+      videoPicker?.querySelectorAll("[data-video-id]").forEach(option=>option.addEventListener("click",()=>{
+        videoHidden.value=option.dataset.videoId;
+        videoPicker.hidden=true;
+        videoTrigger.setAttribute("aria-expanded","false");
+        videoTrigger.querySelector("[data-video-picker-selected]").textContent=option.dataset.videoTitle;
+        videoPicker.querySelectorAll(".creator-promo-video-option").forEach(x=>x.classList.toggle("selected",x===option));
+      }));
+      const durationSelect=form.querySelector("[data-promo-duration]");
+      const customDays=form.querySelector("[data-promo-custom-days]");
+      durationSelect?.addEventListener("change",()=>{
+        const custom=durationSelect.value==="custom";
+        customDays.hidden=!custom;
+        customDays.required=custom;
+        if(custom) customDays.focus();
+      });
       form.addEventListener("submit",async event=>{
         event.preventDefault();
         const button=form.querySelector('button[type="submit"]');
@@ -91,7 +128,7 @@ export async function renderCreatorPromotions(host, channel, videos, supabase) {
           p_description:values.description||"",p_video_id:values.promotion_type==="video"?values.video_id:null,
           p_business_name:values.promotion_type==="business"?values.business_name:null,
           p_business_url:values.promotion_type==="business"?values.business_url:null,
-          p_cta_label:values.cta_label,p_duration_days:Number(values.duration_days)
+          p_cta_label:values.cta_label,p_duration_days:values.duration_days==="custom"?Number(values.duration_custom):Number(values.duration_days)
         });
         if(result.error){
           button.disabled=false;button.textContent="Submit for review";
