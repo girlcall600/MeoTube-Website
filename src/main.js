@@ -1511,12 +1511,18 @@ function renderConfiguredChannelHome(layout, ch, videos, playlists, posts){
   };
   return layout.filter(s=>s.enabled!==false).map(section=>{
     if(section.type==="trailer"||section.type==="featured"||section.type==="spotlight"){
-      if(section.type==="trailer"&&activeChannelData?.isSpotlightSubscriber)return "";
-      if(section.type==="spotlight"&&!activeChannelData?.isSpotlightSubscriber)return "";
+      const isSubscriber=activeChannelData?.isSpotlightSubscriber===true;
+      // Visitors see only the channel trailer; returning subscribers see only the featured video.
+      if(section.type==="trailer"&&isSubscriber)return "";
+      if((section.type==="featured"||section.type==="spotlight")&&!isSubscriber)return "";
+      // If both subscriber-only section types exist, render just the first configured one.
+      if(section.type==="spotlight"&&layout.some(item=>item.enabled!==false&&item.type==="featured"))return "";
       const selected=section.video_id?longs.find(v=>v.id===section.video_id)||null:null;
       if(!selected)return "";
       const label=section.type==="trailer"?"CHANNEL TRAILER":section.type==="spotlight"?"SPOTLIGHT FOR SUBSCRIBERS":"FEATURED VIDEO";
-      return '<section class="channel-featured channel-home-featured"><a class="channel-featured-thumb" href="'+safe(watchUrl(selected.id))+'">'+(selected.thumbnail_url?'<img src="'+safe(selected.thumbnail_url)+'" alt="">':'<span>▶</span>')+(channelDuration(selected.duration_seconds)?'<b>'+safe(channelDuration(selected.duration_seconds))+'</b>':'')+'</a><div class="channel-featured-copy"><span class="channel-eyebrow">'+label+'</span><h2><a href="'+safe(watchUrl(selected.id))+'">'+safe(selected.title||label)+'</a></h2><p>'+Number(selected.views_count||0).toLocaleString()+' views · '+safe(channelTimeLabel(selected.created_at))+'</p></div></section>';
+      const mediaUrl=selected.video_url?supabase.storage.from("MeoTube-videos").getPublicUrl(selected.video_url).data.publicUrl:"";
+      const player=mediaUrl?'<video class="channel-autoplay-video" autoplay muted playsinline loop preload="metadata" poster="'+safe(selected.thumbnail_url||"")+'" aria-label="'+safe(selected.title||label)+'"><source src="'+safe(mediaUrl)+'" type="video/mp4"></video>':'<a class="channel-featured-thumb" href="'+safe(watchUrl(selected.id))+'">'+(selected.thumbnail_url?'<img src="'+safe(selected.thumbnail_url)+'" alt="">':'<span>▶</span>')+'</a>';
+      return '<section class="channel-featured channel-home-featured">'+player+'<div class="channel-featured-copy"><span class="channel-eyebrow">'+label+'</span><h2><a href="'+safe(watchUrl(selected.id))+'">'+safe(selected.title||label)+'</a></h2><p>'+Number(selected.views_count||0).toLocaleString()+' views · '+safe(channelTimeLabel(selected.created_at))+'</p></div></section>';
     }
     if(section.type==="for_you")return videoSection("For You",forYou.slice(0,12),"videos");
     if(section.type==="videos")return videoSection("Videos",longs,"videos");
@@ -3011,7 +3017,7 @@ async function loadChannelByHandle(handle, tab = "home", studioTab = "") {
   const teamPermissions = teamAccess.permissions || {};
   const canAccessStudio = isChannelOwner || (teamAccess.is_team_member === true &&
     Object.values(teamPermissions).some(value => value === true));
-  const videosQuery = supabase.from("videos").select("id,title,description,thumbnail_url,created_at,views_count,is_short,is_live,duration_seconds,channel_id,visibility,status,moderation_status,live_status,scheduled_at,live_started_at,live_ended_at")
+  const videosQuery = supabase.from("videos").select("id,title,description,video_url,thumbnail_url,created_at,views_count,is_short,is_live,duration_seconds,channel_id,visibility,status,moderation_status,live_status,scheduled_at,live_started_at,live_ended_at")
     .eq("channel_id", channel.id);
   if (!isChannelOwner && !teamAccess.is_team_member) videosQuery.eq("visibility", "public").eq("status", "approved");
   const [videosResult, playlistsResult, postsResult] = await Promise.all([
