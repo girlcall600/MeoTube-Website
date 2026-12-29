@@ -2358,7 +2358,9 @@ function bindHomeLayoutEditor() {
       const type=option.dataset.homeAddOption;
       if((type==="playlist"||type==="multiple_playlists")&&!activeChannelData.playlists?.length){alert("Create a public playlist first.");closeAddMenu();return;}
       if(type!=="playlist"&&type!=="multiple_playlists"&&s.homeLayout.some(section=>section.type===type)){alert("This section is already in your layout.");closeAddMenu();return;}
-      const newSection={id:"section-"+Date.now(),type,enabled:true};\n      if(type==="playlist")newSection.playlist_id=activeChannelData.playlists[0].id;\n      s.homeLayout.push(newSection);
+      const newSection={id:"section-"+Date.now(),type,enabled:true};
+      if(type==="playlist")newSection.playlist_id=activeChannelData.playlists[0].id;
+      s.homeLayout.push(newSection);
       closeAddMenu();
       refresh();
     });
