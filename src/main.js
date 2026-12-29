@@ -953,6 +953,7 @@ function openStudioSettings(channelIdOverride = null) {
             '<button type="button" role="tab" aria-selected="false" data-moderation-tab="guidelines">Channel guidelines</button>' +
           '</div>' +
           '<section class="studio-community-tab-panel active" role="tabpanel" data-moderation-panel="content">' +
+            '<section class="studio-community-card" data-comment-review-card><div class="studio-community-card-heading"><div><h4>Comments review</h4><p>Review comments held for moderation on this channel.</p></div><button type="button" class="studio-community-manage" data-review-refresh>Refresh</button></div><div data-comment-review-list><p class="studio-community-note">Loading comments…</p></div></section>' +
             '<section class="studio-community-card"><div class="studio-community-card-heading"><div><h4>Comments on new content <span class="studio-settings-info" title="Choose whether viewers can comment and how comments are reviewed.">?</span></h4></div></div>' +
               '<div class="studio-community-grid">' +
                 '<label class="studio-community-field">Comments<select name="comments-enabled" aria-label="Comments"><option value="on">On</option><option value="off">Off</option></select></label>' +
@@ -995,6 +996,26 @@ function openStudioSettings(channelIdOverride = null) {
         const box = panel.querySelector("[data-moderation-settings]");
         const status = box.querySelector("[data-moderation-status]");
         const userManagementStatus = box.querySelector("[data-user-management-status]");
+        const reviewHost = box.querySelector("[data-comment-review-list]");
+        const loadCommentReview = async () => {
+          reviewHost.innerHTML = '<p class="studio-community-note">Loading comments…</p>';
+          const result = await supabase.from("comments").select("id,video_id,user_id,content,created_at,moderation_status,moderation_reason,videos!inner(title,channel_id)").eq("videos.channel_id",channelId).in("moderation_status",["pending","hidden"]).order("created_at",{ascending:false}).limit(100);
+          if(result.error){reviewHost.innerHTML='<p class="studio-community-note">Comments could not be loaded: '+safe(result.error.message)+'</p>';return;}
+          const rows=result.data||[];
+          if(!rows.length){reviewHost.innerHTML='<p class="studio-community-note">No comments are waiting for review.</p>';return;}
+          reviewHost.innerHTML=rows.map(item=>'<article class="studio-team-activity-row studio-comment-review-row"><div><strong>'+safe(item.videos?.title||"Video") +'</strong><p dir="auto">'+safe(item.content||"") +'</p><small>'+safe(item.moderation_status||"pending")+' · '+safe(new Date(item.created_at).toLocaleString())+' · User: '+safe(item.user_id)+'</small></div><div class="studio-comment-review-actions"><button type="button" data-review-approve="'+safe(item.id)+'">Approve</button><button type="button" data-review-hide="'+safe(item.id)+'">Hide</button></div></article>').join("");
+          reviewHost.querySelectorAll("[data-review-approve],[data-review-hide]").forEach(button=>button.addEventListener("click",async()=>{
+            const action=button.hasAttribute("data-review-approve")?"approve":"hide";
+            const commentId=button.dataset.reviewApprove||button.dataset.reviewHide;
+            button.disabled=true;
+            const changed=await supabase.rpc("moderate_channel_comment",{p_comment_id:commentId,p_action:action,p_reason:action==="hide"?"Hidden from channel moderation review":null});
+            if(changed.error||changed.data?.success!==true){status.textContent=changed.error?.message||changed.data?.message||"Comment moderation failed.";button.disabled=false;return;}
+            status.textContent=action==="approve"?"Comment approved and published.":"Comment hidden from viewers.";
+            await loadCommentReview();
+          }));
+        };
+        box.querySelector("[data-review-refresh]").addEventListener("click",loadCommentReview);
+        await loadCommentReview();
         const approvedSection = box.querySelector("[data-approved-users-section]");
         const redirectSection = box.querySelector("[data-redirect-users-section]");
         const loadApprovedUsers = async () => {
