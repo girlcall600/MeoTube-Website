@@ -2366,3 +2366,9 @@ body.studio-mode .home-video-picker-empty{grid-column:1/-1;margin:5px 0;color:#9
 .creator-promo-review-actions { display:flex; gap:8px; padding:0 0 10px; }
 .creator-promo-review-actions button[data-review-status="rejected"] { background:#a93232; color:white; }
 @media(max-width:650px) { .creator-promo-form { grid-template-columns:1fr; padding:14px; } .creator-promo-form label, .creator-promo-form label:nth-child(2), .creator-promo-form label:nth-child(3), .creator-promo-form-actions { grid-column:1; } .creator-promo-card-top { align-items:flex-start; } }
+
+.creator-promo-admin-settings { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin:16px 0 24px; padding:16px; border:1px solid #303030; border-radius:12px; background:#171717; }
+.creator-promo-admin-settings h3 { flex-basis:100%; margin:0; }
+.creator-promo-admin-settings label { display:flex; align-items:center; gap:7px; color:#ddd; font-size:12px; }
+.creator-promo-admin-settings input[type="number"] { width:76px; padding:7px; color:#eee; background:#101010; border:1px solid #444; border-radius:6px; }
+.creator-promo-admin-settings button { padding:9px 14px; border:0; border-radius:8px; background:#ffd600; color:#111; font-weight:700; cursor:pointer; }
