@@ -4235,3 +4235,28 @@ async function restoreRouteFromUrl() {
   if (videoId) { await loadWatch(videoId); return; }
   const handle = params.get("channel");
   if (handle) { await loadChannelByHandle(handle, params.get("tab") || "home", params.get("studio") || ""); return; }
+  channelCustomizationState = null;
+  activeChannelData = null;
+  const page = params.get("page") || "home";
+  if (page === "my-videos") { document.body.classList.remove("studio-mode"); grid.classList.remove("channel-view-grid"); await loadOwnVideos(); return; }
+  if (page === "liked-videos") { document.body.classList.remove("studio-mode"); await loadLikedVideos(); return; }
+  if (page === "playlist") { document.body.classList.remove("studio-mode"); setView("playlists", { skipRoute: true }); return; }
+  if (page === "search") {
+    category = "All";
+    setView("home", { skipRoute: true });
+    const term = (params.get("q") || "").trim().toLowerCase();
+    if (term) {
+      $("#search-input").value = params.get("q") || "";
+      await loadVideos();
+      title.textContent = "Search results";
+      if (shortsShelf) shortsShelf.hidden = true;
+      renderVideos(loadedVideos.filter(v => (v.title || "").toLowerCase().includes(term) || (v.description || "").toLowerCase().includes(term)));
+    }
+    return;
+  }
+  category = params.get("category") || "All";
+  document.querySelectorAll("[data-category]").forEach(chip => chip.classList.toggle("selected", chip.dataset.category === category));
+  setView(page, { skipRoute: true });
+}
+window.addEventListener("popstate", restoreRouteFromUrl);
+restoreRouteFromUrl();
