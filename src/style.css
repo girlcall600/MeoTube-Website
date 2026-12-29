@@ -2211,3 +2211,48 @@ body.studio-mode .home-video-picker-card strong{display:-webkit-box;overflow:hid
 body.studio-mode .home-video-picker-empty{grid-column:1/-1;margin:5px 0;color:#999;font-size:12px}
 @media(max-width:760px){body.studio-mode .home-video-picker-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}body.studio-mode .home-video-picker-searches label{padding:10px 9px;font-size:16px}body.studio-mode .home-video-picker-head{padding:13px}.home-video-picker-results{padding:12px}}
 @media(max-width:440px){body.studio-mode .home-video-picker-grid{grid-template-columns:repeat(2,minmax(0,1fr))}body.studio-mode .home-video-picker-searches{grid-template-columns:1fr}body.studio-mode .home-video-picker-searches label+label{border-left:0;border-top:1px solid #303030}}
+
+
+/* MeoTube channel home — YouTube-inspired dark shelves */
+.channel-page{background:#0f0f0f;color:#fff}
+.channel-page .channel-tab-body{display:flex;flex-direction:column;gap:28px;padding:0 10px 30px}
+.channel-page .channel-shelf{min-width:0;padding:0 0 20px;border-bottom:1px solid #292929}
+.channel-page .channel-shelf-heading{margin-bottom:15px}
+.channel-page .channel-shelf-heading h2{font-size:19px;font-weight:750;letter-spacing:-.2px}
+.channel-page .channel-text-button{min-height:34px;padding:0 13px;border:1px solid #3d3d3d;border-radius:18px;color:#eee;background:#191919}
+.channel-page .channel-text-button:hover{border-color:#ffd600;color:#ffd600}
+.channel-page .channel-horizontal-row{gap:12px;scrollbar-width:none;scroll-snap-type:x mandatory}
+.channel-page .channel-horizontal-row::-webkit-scrollbar{display:none}
+.channel-page .channel-horizontal-row .channel-video-card{width:clamp(205px,23vw,270px);flex-basis:clamp(205px,23vw,270px);scroll-snap-align:start}
+.channel-page .channel-video-thumb{border-radius:10px;background:#202020}
+.channel-page .channel-video-title{font-size:13px;line-height:1.45}
+.channel-page .channel-video-meta{font-size:11px;color:#999}
+.channel-page .channel-shorts-row .channel-video-card{width:clamp(132px,14vw,174px);flex-basis:clamp(132px,14vw,174px)}
+.channel-page .channel-shorts-row .channel-video-thumb{aspect-ratio:9/16;border-radius:10px}
+.channel-page .channel-shorts-row .channel-video-title{margin-top:9px}
+.channel-page .channel-playlist-grid{display:flex;gap:14px;overflow-x:auto;padding:0 0 9px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.channel-page .channel-playlist-grid::-webkit-scrollbar{display:none}
+.channel-page .channel-playlist-card{width:clamp(205px,22vw,260px);flex:0 0 clamp(205px,22vw,260px);scroll-snap-align:start;gap:7px;cursor:default}
+.channel-page .channel-playlist-cover{width:100%;border-radius:10px;background:#202020}
+.channel-page .channel-playlist-card strong{font-size:13px;line-height:1.4}
+.channel-page .channel-playlist-card small{font-size:11px;color:#999}
+.channel-page .channel-playlist-view{align-self:flex-start;padding:0;border:0;background:transparent;color:#ffd600;font-size:11px;font-weight:700;cursor:pointer}
+.channel-page .channel-post-row{display:flex;gap:12px;overflow-x:auto;padding:0 0 9px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.channel-page .channel-post-row::-webkit-scrollbar{display:none}
+.channel-page .channel-post-row article{width:clamp(285px,32vw,390px);min-height:190px;flex:0 0 clamp(285px,32vw,390px);display:flex;flex-direction:column;gap:14px;padding:15px;border:1px solid #303030;border-radius:13px;background:#171717;scroll-snap-align:start}
+.channel-page .channel-post-author{display:flex;align-items:center;gap:10px}
+.channel-page .channel-post-author>img,.channel-page .channel-post-author>span{width:34px;height:34px;flex:none;display:grid;place-items:center;overflow:hidden;border-radius:50%;object-fit:cover;background:#292929;color:#ffd600;font-weight:800}
+.channel-page .channel-post-author>div{display:flex;min-width:0;flex-direction:column;gap:3px}
+.channel-page .channel-post-author strong{color:#f5f5f5;font-size:12px}
+.channel-page .channel-post-author small{margin:0;color:#999;font-size:10px}
+.channel-page .channel-post-row article>p{flex:1;display:-webkit-box;overflow:hidden;margin:0;color:#ddd;font-size:13px;line-height:1.6;white-space:pre-wrap;-webkit-box-orient:vertical;-webkit-line-clamp:5}
+.channel-page .channel-post-row footer{display:flex;gap:22px;padding-top:10px;border-top:1px solid #303030;color:#aaa;font-size:17px}
+.channel-page .channel-featured{border-radius:14px}
+@media(max-width:700px){
+ .channel-page .channel-tab-body{gap:23px;padding:0 2px 24px}
+ .channel-page .channel-shelf-heading h2{font-size:16px}
+ .channel-page .channel-horizontal-row .channel-video-card{width:205px;flex-basis:205px}
+ .channel-page .channel-shorts-row .channel-video-card{width:142px;flex-basis:142px}
+ .channel-page .channel-playlist-card{width:205px;flex-basis:205px}
+ .channel-page .channel-post-row article{width:285px;flex-basis:285px}
+}
