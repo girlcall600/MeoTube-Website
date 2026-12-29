@@ -1664,11 +1664,12 @@ function renderChannelPage(tab = "home") {
   const shorts = videos.filter(v => v.is_short);
   const live = videos.filter(v => v.is_live);
   const featured = [...longVideos].sort((a,b) => Number(b.views_count||0)-Number(a.views_count||0))[0] || longVideos[0];
+  const channelOwner = activeChannelData?.isChannelOwner === true || currentSession?.user?.id === ch.user_id;
   const banner = (ch.banner_url ? '<img class="channel-banner-image" src="' + safe(ch.banner_url) + '" alt="">' : "") +
-    (activeChannelData?.isChannelOwner ? '<button type="button" class="channel-image-upload-arrow channel-banner-upload-arrow" data-channel-image-trigger="banner" aria-label="Upload banner" title="Upload banner">↑</button><input type="file" accept="image/jpeg,image/png,image/webp" data-channel-image-input="banner" hidden>' : "");
+    (channelOwner ? '<button type="button" class="channel-image-upload-arrow channel-banner-upload-arrow" data-channel-image-trigger="banner" aria-label="Upload banner" title="Upload banner">↑</button><input type="file" accept="image/jpeg,image/png,image/webp" data-channel-image-input="banner" hidden>' : "");
   const avatar = (ch.avatar_url ? '<img src="' + safe(ch.avatar_url) + '" alt="">' :
     '<span class="channel-avatar-fallback">' + safe((ch.channel_name || "M").slice(0,1).toUpperCase()) + '</span>') +
-    (activeChannelData?.isChannelOwner ? '<button type="button" class="channel-image-upload-arrow channel-avatar-upload-arrow" data-channel-image-trigger="avatar" aria-label="Upload profile picture" title="Upload profile picture">↑</button><input type="file" accept="image/jpeg,image/png,image/webp" data-channel-image-input="avatar" hidden>' : "");
+    (channelOwner ? '<button type="button" class="channel-image-upload-arrow channel-avatar-upload-arrow" data-channel-image-trigger="avatar" aria-label="Upload profile picture" title="Upload profile picture">↑</button><input type="file" accept="image/jpeg,image/png,image/webp" data-channel-image-input="avatar" hidden>' : "");
   const tabs = [["home","Home"],["videos","Videos"],["shorts","Shorts"],["live","Live"],["playlists","Playlists"],["posts","Posts"]].filter(([key])=>key!=="home"||ch.home_tab_enabled!==false);
   let body = "";
   if (tab === "home") {
@@ -1750,7 +1751,7 @@ function renderChannelPage(tab = "home") {
       const user = currentSession?.user;
       const channel = activeChannelData?.channel;
       if (!file) return;
-      if (!activeChannelData?.isChannelOwner || !user?.id || channel?.user_id !== user.id) {
+      if (!(activeChannelData?.isChannelOwner === true || user?.id === channel?.user_id) || !user?.id || channel?.user_id !== user.id) {
         alert("Only the channel owner can update channel images.");
         input.value = "";
         return;
