@@ -2505,7 +2505,8 @@ function renderChannelCustomization(tab = "profile") {
   const imageCard = (kind,label,url,help) =>
     '<div class="studio-image-setting"><div><h3>'+label+'</h3><p>'+help+'</p>'+
     '<div class="studio-image-preview studio-'+kind+'">'+(url?'<img src="'+safe(url)+'" alt="">':'<span>'+label+'</span>')+'</div></div>'+
-    '<div class="studio-image-actions"><button type="button" data-studio-file="'+kind+'">Change</button>'+
+    '<div class="studio-image-actions"><button type="button" class="studio-image-upload-button" data-studio-file="'+kind+'">'+
+    (kind==="banner"||kind==="avatar" ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M5 15v4h14v-4"/></svg><span>Upload</span>' : 'Change')+'</button>'+
     '<button type="button" class="studio-muted-button" data-studio-remove="'+kind+'">Remove</button>'+
     '<input type="file" accept="image/jpeg,image/png,image/webp" data-studio-input="'+kind+'" hidden></div></div>';
   const links = s.links.map((x,i)=>'<div class="studio-link-row" data-link-row="'+i+'">'+
