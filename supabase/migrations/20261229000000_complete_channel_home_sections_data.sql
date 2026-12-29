@@ -142,3 +142,32 @@ using (
       )
   )
 );
+
+-- Expose scheduled/current live videos only when the channel enabled the matching Home section.
+drop policy if exists "Public can view live streams on enabled Home sections" on public.videos;
+create policy "Public can view live streams on enabled Home sections"
+on public.videos
+for select
+to anon, authenticated
+using (
+  is_live is true
+  and live_status in ('live','scheduled')
+  and status = 'approved'
+  and moderation_status = 'clear'
+  and visibility = 'public'
+  and channel_id is not null
+  and exists (
+    select 1
+    from public.channels c
+    where c.id = videos.channel_id
+      and c.home_tab_enabled is true
+      and private.is_channel_public(c.id)
+      and jsonb_typeof(c.home_layout) = 'array'
+      and exists (
+        select 1
+        from jsonb_array_elements(c.home_layout) as section
+        where section->>'type' = case when videos.live_status = 'live' then 'live_now' else 'upcoming_live' end
+          and section->'enabled' is distinct from 'false'::jsonb
+      )
+  )
+);
