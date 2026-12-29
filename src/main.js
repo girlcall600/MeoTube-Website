@@ -1597,6 +1597,35 @@ document.addEventListener("click",event=>{
   if(event.target.closest("[data-submit-community-clip]"))openCommunityClipSubmissionDialog();
 });
 
+function startChannelHomeAutoplay() {
+  const video = grid.querySelector(".channel-home-featured .channel-autoplay-video");
+  if (!video) return;
+  video.autoplay = true;
+  video.muted = true;
+  video.defaultMuted = true;
+  video.playsInline = true;
+  video.setAttribute("autoplay", "");
+  video.setAttribute("muted", "");
+  video.setAttribute("playsinline", "");
+  video.setAttribute("webkit-playsinline", "");
+  video.preload = "auto";
+  const attemptPlay = () => {
+    if (!video.isConnected || document.visibilityState === "hidden") return;
+    const result = video.play();
+    if (result && typeof result.catch === "function") {
+      result.catch((error) => {
+        console.info("Channel autoplay is waiting for browser permission or media readiness:", error?.name || "playback unavailable");
+      });
+    }
+  };
+  video.addEventListener("loadedmetadata", attemptPlay, { once: true });
+  video.addEventListener("canplay", attemptPlay, { once: true });
+  video.addEventListener("pause", () => {
+    if (video.isConnected && video.currentTime === 0) attemptPlay();
+  }, { once: true });
+  if (video.readyState >= 2) attemptPlay();
+  else video.load();
+}
 function renderChannelPage(tab = "home") {
   if (activeChannelData?.channel?.home_tab_enabled === false && tab === "home") tab = "videos";
   if (activeChannelData?.channel?.handle) saveRoute({ channel: activeChannelData.channel.handle, tab, studio: null, page: null });
@@ -1680,6 +1709,7 @@ function renderChannelPage(tab = "home") {
     '<div class="channel-tab-body">' + body + '</div></section>';
   grid.classList.add("channel-view-grid");
   title.textContent = ch.channel_name || "Channel";
+  if (tab === "home") startChannelHomeAutoplay();
   grid.querySelector("[data-channel-search-toggle]")?.addEventListener("click", () => {
     const box = grid.querySelector(".channel-search-box");
     box.hidden = !box.hidden;
