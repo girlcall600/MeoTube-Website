@@ -2581,7 +2581,7 @@ async function openOwnChannel() {
   const [channelResult, videosResult, playlistsResult, postsResult] = await Promise.all([
     supabase.from("channels").select("id,user_id,channel_name,handle,avatar_url,banner_url,description,subscriber_count,links,contact_email,watermark_settings,home_layout,home_tab_enabled")
       .eq("id", channelId).maybeSingle(),
-    supabase.from("videos").select("id,title,description,category,thumbnail_url,created_at,views_count,is_short,is_live,duration_seconds,channel_id,visibility,status,live_status,scheduled_at,live_started_at,live_ended_at")
+    supabase.from("videos").select("id,title,description,category,thumbnail_url,created_at,views_count,is_short,is_live,duration_seconds,channel_id,visibility,status,moderation_status,live_status,scheduled_at,live_started_at,live_ended_at")
       .eq("channel_id", channelId)
       .order("created_at", { ascending: false }).limit(1000),
     supabase.from("channel_playlists")
