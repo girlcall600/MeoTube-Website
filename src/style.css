@@ -582,6 +582,7 @@ body.light-theme .account-report-list article p,body.light-theme .account-channe
 .studio-watermark{width:76px;height:76px;border-radius:8px}
 .studio-image-actions{display:flex;gap:8px}
 .studio-image-actions .studio-image-upload-button{display:inline-flex!important;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.studio-image-actions .studio-upload-arrow{display:inline-flex!important;align-items:center;justify-content:center;width:19px;height:19px;flex:0 0 19px;font-family:Arial,sans-serif;font-size:23px;font-weight:800;line-height:1;color:#FFD600;visibility:visible!important;opacity:1!important}
 .studio-image-actions .studio-image-upload-button svg{display:inline-block!important;visibility:visible!important;opacity:1!important;flex:0 0 18px;width:18px;height:18px;min-width:18px;stroke:currentColor;stroke-width:2}
 .studio-image-actions .studio-image-upload-button span{display:inline-block!important;visibility:visible!important;opacity:1!important}
 .studio-image-actions button,.studio-copy-row button{min-height:34px;padding:0 14px;border:1px solid #555;border-radius:18px;background:#303030;color:#fff;font-size:11px;font-weight:700;cursor:pointer}
