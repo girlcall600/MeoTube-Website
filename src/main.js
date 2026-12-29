@@ -1520,8 +1520,7 @@ function renderConfiguredChannelHome(layout, ch, videos, playlists, posts){
       const selected=section.video_id?longs.find(v=>v.id===section.video_id)||null:null;
       if(!selected)return "";
       const label=section.type==="trailer"?"CHANNEL TRAILER":section.type==="spotlight"?"SPOTLIGHT FOR SUBSCRIBERS":"FEATURED VIDEO";
-      const mediaUrl=selected.video_url?supabase.storage.from("MeoTube-videos").getPublicUrl(selected.video_url).data.publicUrl:"";
-      const player=mediaUrl?'<video class="channel-autoplay-video" autoplay muted playsinline loop preload="metadata" poster="'+safe(selected.thumbnail_url||"")+'" aria-label="'+safe(selected.title||label)+'"><source src="'+safe(mediaUrl)+'" type="video/mp4"></video>':'<a class="channel-featured-thumb" href="'+safe(watchUrl(selected.id))+'">'+(selected.thumbnail_url?'<img src="'+safe(selected.thumbnail_url)+'" alt="">':'<span>▶</span>')+'</a>';
+      const player='<video class="channel-autoplay-video" data-channel-video-id="'+safe(selected.id)+'" autoplay muted playsinline loop preload="none" poster="'+safe(selected.thumbnail_url||"")+'" aria-label="'+safe(selected.title||label)+'"></video>';
       return '<section class="channel-featured channel-home-featured">'+player+'<div class="channel-featured-copy"><span class="channel-eyebrow">'+label+'</span><h2><a href="'+safe(watchUrl(selected.id))+'">'+safe(selected.title||label)+'</a></h2><p>'+Number(selected.views_count||0).toLocaleString()+' views · '+safe(channelTimeLabel(selected.created_at))+'</p></div></section>';
     }
     if(section.type==="for_you")return videoSection("For You",forYou.slice(0,12),"videos");
@@ -1597,9 +1596,12 @@ document.addEventListener("click",event=>{
   if(event.target.closest("[data-submit-community-clip]"))openCommunityClipSubmissionDialog();
 });
 
-function startChannelHomeAutoplay() {
+async function startChannelHomeAutoplay() {
   const video = grid.querySelector(".channel-home-featured .channel-autoplay-video");
   if (!video) return;
+  const videoId = video.dataset.channelVideoId;
+  if (!videoId || video.dataset.sourceLoading === "true") return;
+  video.dataset.sourceLoading = "true";
   video.autoplay = true;
   video.muted = true;
   video.defaultMuted = true;
@@ -1609,22 +1611,48 @@ function startChannelHomeAutoplay() {
   video.setAttribute("playsinline", "");
   video.setAttribute("webkit-playsinline", "");
   video.preload = "auto";
-  const attemptPlay = () => {
-    if (!video.isConnected || document.visibilityState === "hidden") return;
-    const result = video.play();
-    if (result && typeof result.catch === "function") {
-      result.catch((error) => {
-        console.info("Channel autoplay is waiting for browser permission or media readiness:", error?.name || "playback unavailable");
+  try {
+    const sessionResult = await supabase.auth.getSession();
+    const headers = { apikey: supabase.supabaseKey, Accept: "application/json" };
+    if (sessionResult.data?.session?.access_token) headers.Authorization = "Bearer " + sessionResult.data.session.access_token;
+    const endpoint = supabase.supabaseUrl.replace(/\\/$/, "") + "/functions/v1/video-access?id=" + encodeURIComponent(videoId) + "&format=json";
+    const response = await fetch(endpoint, { method: "GET", headers, cache: "no-store" });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.signed_url) throw new Error(data.error || ("Secure channel video access failed (" + response.status + ")"));
+    if (!video.isConnected) return;
+    const mediaUrl = data.signed_url;
+    const isHls = data.playback_format === "hls" || /\\.m3u8($|\\?)/i.test(mediaUrl);
+    if (isHls && video.canPlayType("application/vnd.apple.mpegurl")) {
+      video.src = mediaUrl;
+    } else if (isHls) {
+      const Hls = await loadScript("https://cdn.jsdelivr.net/npm/hls.js@1.6.15/dist/hls.min.js");
+      if (!video.isConnected) return;
+      if (!Hls.isSupported()) throw new Error("This browser does not support HLS playback.");
+      const channelHls = new Hls({ enableWorker: true, lowLatencyMode: true });
+      channelHls.loadSource(mediaUrl);
+      channelHls.attachMedia(video);
+      channelHls.on(Hls.Events.ERROR, (_event, info) => {
+        if (info.fatal) console.warn("Channel home HLS playback failed:", info.type, info.details);
       });
+      video._meotubeChannelHls = channelHls;
+    } else {
+      video.src = mediaUrl;
     }
-  };
-  video.addEventListener("loadedmetadata", attemptPlay, { once: true });
-  video.addEventListener("canplay", attemptPlay, { once: true });
-  video.addEventListener("pause", () => {
-    if (video.isConnected && video.currentTime === 0) attemptPlay();
-  }, { once: true });
-  if (video.readyState >= 2) attemptPlay();
-  else video.load();
+    const attemptPlay = () => {
+      if (!video.isConnected || document.visibilityState === "hidden") return;
+      video.play().catch((error) => console.info("Channel autoplay was blocked or delayed:", error?.name || "playback unavailable"));
+    };
+    video.addEventListener("loadedmetadata", attemptPlay, { once: true });
+    video.addEventListener("canplay", attemptPlay, { once: true });
+    video.addEventListener("pause", () => {
+      if (video.isConnected && video.currentTime === 0) attemptPlay();
+    }, { once: true });
+    if (video.readyState >= 2) attemptPlay();
+    else video.load();
+  } catch (error) {
+    console.warn("Channel home autoplay could not start:", error);
+    video.dataset.sourceLoading = "false";
+  }
 }
 function renderChannelPage(tab = "home") {
   if (activeChannelData?.channel?.home_tab_enabled === false && tab === "home") tab = "videos";
