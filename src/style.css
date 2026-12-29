@@ -456,7 +456,7 @@ body.light-theme .account-report-list article p,body.light-theme .account-channe
 .channel-banner-upload-arrow{top:12px;right:12px}
 .channel-banner-image{display:block;width:100%;height:100%;object-fit:cover}
 .channel-profile-header{display:flex;align-items:flex-start;gap:26px;padding:26px 10px 24px}
-.channel-profile-avatar{width:154px;height:154px;flex:none;overflow:hidden;border-radius:50%;background:#272727};position:relative
+.channel-profile-avatar{width:154px;height:154px;flex:none;overflow:hidden;border-radius:50%;background:#272727;position:relative}
 .channel-avatar-upload-arrow{right:0;bottom:0;width:34px;height:34px;font-size:24px}
 .channel-profile-avatar img,.channel-avatar-fallback{display:grid;width:100%;height:100%;object-fit:cover}
 .channel-avatar-fallback{place-items:center;color:#ffd600;font-size:58px;font-weight:800}
