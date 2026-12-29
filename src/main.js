@@ -1513,7 +1513,7 @@ function renderConfiguredChannelHome(layout, ch, videos, playlists, posts){
     if(section.type==="trailer"||section.type==="featured"||section.type==="spotlight"){
       if(section.type==="trailer"&&activeChannelData?.isSpotlightSubscriber)return "";
       if(section.type==="spotlight"&&!activeChannelData?.isSpotlightSubscriber)return "";
-      const selected=longs.find(v=>v.id===section.video_id)||(section.type==="featured"?popular[0]:section.type==="trailer"?longs[longs.length-1]:null);
+      const selected=longs.find(v=>v.id===section.video_id)||((section.type==="featured"||section.type==="spotlight")?popular[0]:section.type==="trailer"?longs[longs.length-1]:null);
       if(!selected)return "";
       const label=section.type==="trailer"?"CHANNEL TRAILER":section.type==="spotlight"?"SPOTLIGHT FOR SUBSCRIBERS":"FEATURED VIDEO";
       return '<section class="channel-featured channel-home-featured"><a class="channel-featured-thumb" href="'+safe(watchUrl(selected.id))+'">'+(selected.thumbnail_url?'<img src="'+safe(selected.thumbnail_url)+'" alt="">':'<span>▶</span>')+(channelDuration(selected.duration_seconds)?'<b>'+safe(channelDuration(selected.duration_seconds))+'</b>':'')+'</a><div class="channel-featured-copy"><span class="channel-eyebrow">'+label+'</span><h2><a href="'+safe(watchUrl(selected.id))+'">'+safe(selected.title||label)+'</a></h2><p>'+Number(selected.views_count||0).toLocaleString()+' views · '+safe(channelTimeLabel(selected.created_at))+'</p></div></section>';
@@ -1541,11 +1541,11 @@ function renderConfiguredChannelHome(layout, ch, videos, playlists, posts){
     }
     if(section.type==="featured_channels"){
       const rows=activeChannelData?.featuredChannels||[];
-      return rows.length?'<section class="channel-shelf"><div class="channel-shelf-heading"><h2>Featured channels ('+rows.length+')</h2></div><div class="channel-horizontal-row">'+rows.map(channelCard).join("")+'</div></section>':'';
+      return rows.length?'<section class="channel-shelf"><div class="channel-shelf-heading"><h2>Featured channels ('+rows.length+')</h2></div><div class="channel-horizontal-row">'+rows.map(channelCard).join("")+'</div></section>':'<section class="channel-shelf"><h2>Featured channels</h2><p>No featured channels selected yet.</p></section>';
     }
     if(section.type==="collaborations"){
       const rows=activeChannelData?.collaborations||[];
-      return rows.length?'<section class="channel-shelf"><div class="channel-shelf-heading"><h2>Collaborations ('+rows.length+')</h2></div><div class="channel-horizontal-row">'+rows.map(x=>channelCard(x.channel)).join("")+'</div></section>':'';
+      return rows.length?'<section class="channel-shelf"><div class="channel-shelf-heading"><h2>Collaborations ('+rows.length+')</h2></div><div class="channel-horizontal-row">'+rows.map(x=>channelCard(x.channel)).join("")+'</div></section>':'<section class="channel-shelf"><h2>Collaborations</h2><p>No accepted collaborations yet.</p></section>';
     }
     if(section.type==="top_community_clips"){
       const rows=(activeChannelData?.communityClips||[]).filter(x=>x.status==="approved").map(x=>x.video).filter(Boolean).sort((a,b)=>Number(b.views_count||0)-Number(a.views_count||0));
@@ -2358,7 +2358,7 @@ function bindHomeLayoutEditor() {
       const type=option.dataset.homeAddOption;
       if((type==="playlist"||type==="multiple_playlists")&&!activeChannelData.playlists?.length){alert("Create a public playlist first.");closeAddMenu();return;}
       if(type!=="playlist"&&type!=="multiple_playlists"&&s.homeLayout.some(section=>section.type===type)){alert("This section is already in your layout.");closeAddMenu();return;}
-      s.homeLayout.push({id:"section-"+Date.now(),type,enabled:true});
+      const newSection={id:"section-"+Date.now(),type,enabled:true};\n      if(type==="playlist")newSection.playlist_id=activeChannelData.playlists[0].id;\n      s.homeLayout.push(newSection);
       closeAddMenu();
       refresh();
     });
