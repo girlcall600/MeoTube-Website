@@ -3022,7 +3022,13 @@ async function loadChannelByHandle(handle, tab = "home", studioTab = "") {
       .eq("channel_id", channel.id).order("created_at", { ascending: false }).limit(30)
   ]);
   if (videosResult.error) { showEmpty("Channel videos could not be loaded", videosResult.error.message); return; }
-  activeChannelData = { channel, videos: videosResult.data || [], playlists: playlistsResult.error ? [] : playlistsResult.data || [], posts: postsResult.error ? [] : postsResult.data || [], isChannelOwner, isTeamMember: teamAccess.is_team_member === true, teamPermissions, ...(await loadChannelHomeSectionData(channel)) };
+  let channelVideos=videosResult.data||[];
+  const selectedHomeVideoIds=[...new Set((Array.isArray(channel.home_layout)?channel.home_layout:[]).filter(item=>["trailer","featured","spotlight"].includes(item.type)&&item.video_id).map(item=>item.video_id))].filter(id=>!channelVideos.some(video=>video.id===id));
+  if(selectedHomeVideoIds.length){
+    const selectedResult=await supabase.from("videos").select("id,title,description,thumbnail_url,created_at,views_count,is_short,is_live,duration_seconds,channel_id,visibility,status,moderation_status,live_status,scheduled_at,live_started_at,live_ended_at").in("id",selectedHomeVideoIds).eq("visibility","public").eq("status","approved");
+    if(!selectedResult.error)channelVideos=channelVideos.concat(selectedResult.data||[]);
+  }
+  activeChannelData = { channel, videos: channelVideos, playlists: playlistsResult.error ? [] : playlistsResult.data || [], posts: postsResult.error ? [] : postsResult.data || [], isChannelOwner, isTeamMember: teamAccess.is_team_member === true, teamPermissions, ...(await loadChannelHomeSectionData(channel)) };
   view = "channel";
   closeDrawer();
   $(".welcome")?.setAttribute("hidden", "");
