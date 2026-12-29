@@ -2372,3 +2372,18 @@ body.studio-mode .home-video-picker-empty{grid-column:1/-1;margin:5px 0;color:#9
 .creator-promo-admin-settings label { display:flex; align-items:center; gap:7px; color:#ddd; font-size:12px; }
 .creator-promo-admin-settings input[type="number"] { width:76px; padding:7px; color:#eee; background:#101010; border:1px solid #444; border-radius:6px; }
 .creator-promo-admin-settings button { padding:9px 14px; border:0; border-radius:8px; background:#ffd600; color:#111; font-weight:700; cursor:pointer; }
+
+/* Creator promotions: thumbnail video picker and custom duration */
+.creator-promo-video-field{position:relative}
+.creator-promo-video-trigger{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:11px 12px;border:1px solid #3a3a3a;border-radius:8px;background:#101010;color:#f5f5f5;text-align:left;cursor:pointer}
+.creator-promo-video-picker{position:absolute;z-index:30;top:calc(100% - 2px);left:0;right:0;max-height:340px;overflow:auto;padding:7px;border:1px solid #444;border-radius:10px;background:#202020;box-shadow:0 12px 32px #0009}
+.creator-promo-video-picker[hidden]{display:none!important}
+.creator-promo-video-option{display:grid;grid-template-columns:112px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;padding:7px;border:0;border-radius:7px;background:transparent;color:#eee;text-align:left;cursor:pointer}
+.creator-promo-video-option:hover,.creator-promo-video-option.selected{background:#343434}
+.creator-promo-video-option img,.creator-promo-video-placeholder{width:112px;height:64px;object-fit:cover;border-radius:6px;background:#333}
+.creator-promo-video-placeholder{display:grid;place-items:center;color:#aaa;font-size:11px}
+.creator-promo-video-option-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600}
+.creator-promo-video-option small{color:#aaa;font-size:11px}
+.creator-promo-video-empty{padding:16px;color:#aaa;font-size:12px}
+.creator-promo-duration-help{color:#999;font-size:11px}
+@media(max-width:520px){.creator-promo-video-option{grid-template-columns:92px minmax(0,1fr) auto}.creator-promo-video-option img,.creator-promo-video-placeholder{width:92px;height:54px}}
