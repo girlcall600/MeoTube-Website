@@ -2313,11 +2313,9 @@ function renderStudioEarn(content, channel, videos) {
       submitMessage.textContent = error?.message || "The application could not be submitted. Please try again later.";
       return;
     }
-    const profileSave = await supabase.from("profiles").update({ mobile_number: mobile, updated_at: new Date().toISOString() }).eq("id", currentSession.user.id);
-    if (profileSave.error) submitMessage.textContent = "Application submitted, but mobile number could not be updated in your profile.";
     submitButton.disabled = true;
     submitButton.textContent = "Application submitted";
-    if (!profileSave.error) submitMessage.textContent = "Your application is pending administrator review.";
+    submitMessage.textContent = "Your application is pending administrator review. Your mobile number is securely included with this application.";
     applyButton.disabled = true;
     applyButton.textContent = "Application submitted";
     applyNote.textContent = "Your application is pending administrator review.";
