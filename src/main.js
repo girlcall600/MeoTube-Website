@@ -475,11 +475,33 @@ function openReportDialog(videoId) {
   dialog.querySelector("#submit-video-report").addEventListener("click", async () => {
     if (!currentSession) { dialog.close(); await openSignIn(); return; }
     const submit = dialog.querySelector("#submit-video-report"); submit.disabled = true;
-    const result = await supabase.from("reports").insert({
-      reporter_id: currentSession.user.id, video_id: videoId,
-      report_type: dialog.querySelector("#report-reason").value,
-      details: dialog.querySelector("#report-details").value.trim() || "Reported from MeoTube website."
-    });
+    const reportReason = dialog.querySelector("#report-reason").value;
+    const reportDetails = dialog.querySelector("#report-details").value.trim();
+    let result;
+    if (reportReason === "copyright") {
+      if (reportDetails.length < 20) {
+        submit.disabled = false;
+        dialog.querySelector("#report-message").textContent = "For copyright reports, provide at least 20 characters describing the copyrighted work and why you believe it is being used without permission.";
+        return;
+      }
+      result = await supabase.from("copyright_reports").insert({
+        reporter_id: currentSession.user.id,
+        content_type: "video",
+        video_id: videoId,
+        reason_code: "copyright_infringement",
+        description: reportDetails,
+        report_category: "copyright",
+        copyright_scope: "video",
+        status: "pending"
+      });
+    } else {
+      result = await supabase.from("reports").insert({
+        reporter_id: currentSession.user.id,
+        video_id: videoId,
+        report_type: reportReason,
+        details: reportDetails || "Reported from MeoTube website."
+      });
+    }
     submit.disabled = false;
     if (result.error) { dialog.querySelector("#report-message").textContent = result.error.message; return; }
     dialog.close(); alert("Thank you. Your report has been submitted for review.");
@@ -1851,7 +1873,7 @@ async function renderStudioDashboard(content, channel, videos) {
  const link=v=>v?'<a href="'+safe(watchUrl(v.id))+'">'+safe(v.title||"Untitled video")+'</a>':'No published videos yet';
  const card=(title,body)=>'<article class="studio-dash-card"><h2>'+title+'</h2>'+body+'</article>';
  const short=card("Latest Short performance",'<div class="studio-dash-feature">'+(latest?thumb(latest):thumb(null))+'<div><strong>'+link(latest)+'</strong><small>'+(latest?safe(channelTimeLabel(latest.created_at)):"Upload a Short to see performance")+'</small></div></div><div class="studio-dash-metrics"><div><strong>'+Number(latest?.views_count||0).toLocaleString()+'</strong><span>Views</span></div><div><strong>—</strong><span>Average percentage viewed</span></div><div><strong>—</strong><span>Likes</span></div></div><p class="studio-note">Retention and like metrics are not available in connected data.</p><button type="button" data-dash-go="content">Catch me up on this video</button>');
- const strikeRows=(category)=>channelStrikes.filter(x=>(x.enforcement_category||"community_guidelines")===category);
+ const strikeRows=(category)=>channelStrikes.filter(x=>x.action_type==="strike"&&(x.enforcement_category||"community_guidelines")===category);
  const strikeDetails=(rows,category)=>{
    if(!rows.length)return '<p class="studio-note">No active '+(category==="copyright"?"copyright":"Community Guidelines")+' strikes on this channel.</p>';
    return '<div class="studio-strike-list">'+rows.map(x=>'<article class="studio-strike-item"><div><strong>'+safe(x.action_type==="strike"?"Strike":x.action_type)+'</strong><small>'+safe(x.created_at?new Date(x.created_at).toLocaleString():"Date unavailable")+(x.expires_at?' · Expires '+safe(new Date(x.expires_at).toLocaleDateString()):"")+'</small><p>'+safe(x.reason||"No reason provided")+'</p></div><span class="studio-strike-status">'+safe(x.status||"active")+'</span></article>').join("")+'</div>';
