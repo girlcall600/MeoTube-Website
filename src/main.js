@@ -2090,7 +2090,6 @@ function renderStudioEarn(content, channel, videos) {
         '</div></section>' +
         '<section class="studio-earn-section"><div class="studio-earn-section-heading"><div><h2>MeoTube monetization requirements</h2><p>Complete all eight requirements. Each progress percentage is calculated by the backend.</p></div><span class="studio-earn-review-label" data-earn-completion>Checking requirements…</span></div><div class="studio-earn-policy-list" data-earn-requirements><div class="studio-earn-policy-card"><p>Loading verified progress…</p></div></div></section>' +
         '<section class="studio-earn-section studio-earn-notice"><div class="studio-earn-notice-icon">ⓘ</div><div><h2>How progress is counted</h2><p>Watch time is counted over the last 90 days from authenticated playback heartbeats. Shorts views use a rolling 30-day window; views older than 30 days leave the count, so progress can decrease or return to zero. If Shorts views reach 100,000 within that window, the subscriber and watch-time requirements are waived; all other requirements remain. Original videos require a retained original-content declaration. Community Guidelines enforcement is checked against active, unexpired actions. Reused-content flags from the review system can block applications and approvals.</p></div></section>' +
-        '<section class="studio-earn-section studio-earn-scan-section"><div class="studio-earn-section-heading"><div><h2>Free reused-content screening</h2><p data-earn-scan-note>Run an exact-file fingerprint scan of approved public videos on your channel. No external video files are downloaded.</p></div></div><button type="button" class="studio-earn-scan-button" data-earn-scan>Scan channel videos</button></section>' +
         '<section class="studio-earn-section studio-earn-apply-section"><div class="studio-earn-section-heading"><div><h2>Monetization application</h2><p data-earn-apply-note>Complete the requirements and pass the policy checks to apply.</p></div></div><button type="button" class="studio-earn-apply-button" data-earn-apply disabled>Checking eligibility…</button></section>' +
       '</section>' +
       `<section class="studio-earn-wizard" data-earn-wizard hidden>
@@ -2269,48 +2268,6 @@ function renderStudioEarn(content, channel, videos) {
   let latestProgress = null;
   const applyButton = content.querySelector("[data-earn-apply]");
   const applyNote = content.querySelector("[data-earn-apply-note]");
-  const scanButton = content.querySelector("[data-earn-scan]");
-  const scanNote = content.querySelector("[data-earn-scan-note]");
-  scanButton?.addEventListener("click", async () => {
-    if (!supabase || !channelId || scanButton.disabled) return;
-    scanButton.disabled = true;
-    scanButton.textContent = "Scanning…";
-    let rounds = 0;
-    let hasMore = true;
-    try {
-      while (hasMore && rounds < 20) {
-        rounds += 1;
-        scanNote.textContent = "Checking channel videos in small batches (" + rounds + ").";
-        const { data: result, error } = await supabase.functions.invoke("monetization-reuse-screening", {
-          body: { channel_id: channelId }
-        });
-        if (error || !result?.success) {
-          throw new Error(error?.message || result?.error || "Screening could not be completed.");
-        }
-        hasMore = Boolean(result.has_more);
-        if (Array.isArray(result.results)) {
-          const failed = result.results.filter(item => item.status === "unable_to_check").length;
-          if (failed) scanNote.textContent = failed + " video(s) need administrator review because they could not be fingerprinted.";
-        }
-      }
-      await loadProgress();
-      if (hasMore) {
-        scanButton.disabled = false;
-        scanButton.textContent = "Continue screening";
-        scanNote.textContent = "The first 100 videos were processed. Press Continue screening to process the remaining videos.";
-      } else {
-        scanButton.disabled = Boolean(latestProgress?.reused_content_scan_complete);
-        scanButton.textContent = latestProgress?.reused_content_scan_complete ? "Internal scan complete" : "Retry screening";
-        scanNote.textContent = latestProgress?.reused_content_blocked
-          ? "A possible match or an unreadable video needs administrator review before monetization can proceed."
-          : "Internal exact-file scan completed. External platform matching is limited to reference hashes supplied through permitted sources; this is not a full YouTube, Facebook or TikTok scan.";
-      }
-    } catch (error) {
-      scanButton.disabled = false;
-      scanButton.textContent = "Retry screening";
-      scanNote.textContent = error?.message || "Screening failed. Please retry.";
-    }
-  });
   applyButton?.addEventListener("click", () => { if (!supabase || !channelId || !latestProgress?.can_apply || applyButton.disabled) return; openWizard(); });
   content.querySelector("[data-wizard-submit]")?.addEventListener("click", async () => {
     const submitButton=content.querySelector("[data-wizard-submit]");
@@ -2384,17 +2341,6 @@ function renderStudioEarn(content, channel, videos) {
     }
 
     latestProgress = data;
-    if (scanButton && scanNote) {
-      scanButton.disabled = Boolean(data.reused_content_scan_complete);
-      scanButton.textContent = data.reused_content_scan_complete ? "Internal scan complete" : "Scan channel videos";
-      if (data.reused_content_scan_complete && !data.reused_content_blocked) {
-        scanNote.textContent = "Internal exact-file scan completed. External platform matching remains limited to authorized reference hashes; this does not scan every public video on YouTube, Facebook or TikTok.";
-      } else if (data.reused_content_blocked) {
-        scanNote.textContent = "A possible match or a video that could not be checked requires administrator review.";
-      } else {
-        scanNote.textContent = "Run the free exact-file scan before applying. Videos are processed in small batches.";
-      }
-    }
     const completed = data.requirement_details.filter(item => item.completed).length;
     status.textContent = data.eligibility_complete
       ? (data.shorts_fast_track ? "Eligible · Shorts fast-track" : "Eligible to apply")
@@ -2419,9 +2365,6 @@ function renderStudioEarn(content, channel, videos) {
       } else if (reuseBlocked) {
         applyButton.textContent = "Review required";
         applyNote.textContent = "A suspected or confirmed reused-content match must be reviewed before applying.";
-      } else if (!data.reused_content_scan_complete) {
-        applyButton.textContent = "Screen channel videos first";
-        applyNote.textContent = "Run the free internal exact-file screening before submitting an application.";
       } else if (!data.eligibility_complete) {
         applyButton.textContent = "Complete requirements first";
         applyNote.textContent = "Finish the remaining monetization requirements to enable the application.";
