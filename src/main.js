@@ -22,6 +22,7 @@ let watchTrackingGeneration = 0;
 let activeWatchVisibilityHandler = null;
 let activeWatchPageHideHandler = null;
 let currentSession = null;
+let isRestoringStudioRoute = false;
 const HISTORY_KEY = "meotube_web_watch_history";
 const HISTORY_LIMIT = 100;
 
@@ -355,7 +356,7 @@ async function loadPlaylists() {
     if (id === "liked-videos") { title.textContent = "Liked videos"; await loadLikedVideos(); return; }
     const selected = cards.find((card) => card.id === id);
     if (!selected) return;
-    saveRoute({ page: "playlist", playlist: id });
+    saveRoute({ page: "playlist", playlist: id }, "push");
     title.textContent = selected.title;
     const videos = selected.videos || [];
     if (!videos.length) { showEmpty("This playlist is empty", "Add videos to this playlist to see them here."); return; }
@@ -2796,6 +2797,7 @@ function renderChannelCustomization(tab = "profile") {
       alert("You do not have permission to open this Creator Studio section.");
       return;
     }
+    if (!isRestoringStudioRoute) saveRoute({ channel: activeChannelData?.channel?.handle, studio: key, tab: null, page: null }, "push");
     if(key==="profile"){renderChannelPage("home");return;}
     if(key==="content"){renderChannelContentPage();return;}
     
@@ -2803,8 +2805,8 @@ function renderChannelCustomization(tab = "profile") {
     const ch=activeChannelData?.channel||{}, videos=activeChannelData?.videos||[], posts=activeChannelData?.posts||[];
     const totalViews=videos.reduce((sum,v)=>sum+Number(v.views_count||0),0);
     const content=grid.querySelector(".studio-main"); if(!content)return;
-     if(key==="analytics"){renderStudioAnalytics(content, activeChannelData?.channel, activeChannelData?.videos || []); saveRoute({ channel: activeChannelData?.channel?.handle, studio: "analytics", tab: null, page: null }, "push"); return;}
-    if(key==="community"){content.innerHTML='<div class="studio-heading"><div><h1>Community</h1><p>Manage conversations and posts on your MeoTube channel.</p></div><div class="studio-heading-actions"><button type="button" data-studio-return>Channel customization</button><button type="button" data-studio-view>View channel</button></div></div>';content.querySelector("[data-studio-return]")?.addEventListener("click",()=>renderChannelCustomization("profile"));content.querySelector("[data-studio-view]")?.addEventListener("click",()=>renderChannelPage("home"));renderStudioCommunity(content,videos,posts);saveRoute({channel:activeChannelData?.channel?.handle,studio:"community",tab:null,page:null},"push");return;}
+     if(key==="analytics"){renderStudioAnalytics(content, activeChannelData?.channel, activeChannelData?.videos || []); return;}
+    if(key==="community"){content.innerHTML='<div class="studio-heading"><div><h1>Community</h1><p>Manage conversations and posts on your MeoTube channel.</p></div><div class="studio-heading-actions"><button type="button" data-studio-return>Channel customization</button><button type="button" data-studio-view>View channel</button></div></div>';content.querySelector("[data-studio-return]")?.addEventListener("click",()=>renderChannelCustomization("profile"));content.querySelector("[data-studio-view]")?.addEventListener("click",()=>renderChannelPage("home"));renderStudioCommunity(content,videos,posts);return;}
     grid.querySelectorAll("[data-studio-nav]").forEach(item=>{item.classList.toggle("active",item.dataset.studioNav===key);if(item.dataset.studioNav===key)item.setAttribute("aria-current","page");else item.removeAttribute("aria-current");});
     const sections={
       dashboard:{title:"Channel dashboard",description:"An overview of your channel.",body:""},
@@ -3401,8 +3403,11 @@ async function loadChannelByHandle(handle, tab = "home", studioTab = "") {
     } else {
       renderChannelCustomization("profile");
       const studioButton = grid.querySelector('[data-studio-nav="' + CSS.escape(studioTab) + '"]');
-      if (studioButton) studioButton.click();
-      else renderChannelCustomization("profile");
+      if (studioButton) {
+        isRestoringStudioRoute = true;
+        try { studioButton.click(); } finally { isRestoringStudioRoute = false; }
+        saveRoute({ channel: handle, studio: studioTab, tab: null, page: null });
+      } else renderChannelCustomization("profile");
     }
   } else renderChannelPage(tab);
 }
@@ -3936,7 +3941,7 @@ document.addEventListener("submit", async (event) => {
 
 document.querySelectorAll("[data-category]").forEach((b) => b.addEventListener("click", () => {
   category = b.dataset.category;
-  saveRoute({ page: view, category: category === "All" ? null : category });
+  saveRoute({ page: view, category: category === "All" ? null : category }, "push");
   if (shortsShelf) shortsShelf.hidden = category !== "All" || view !== "home";
   document.querySelectorAll("[data-category]").forEach((chip) => chip.classList.toggle("selected", chip === b));
   loadVideos();
@@ -3946,7 +3951,7 @@ $("#search-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const term = $("#search-input").value.trim().toLowerCase();
   if (!term) return;
-  saveRoute({ page: "search", q: term });
+  saveRoute({ page: "search", q: term }, "push");
   title.textContent = "Search results";
   if (shortsShelf) shortsShelf.hidden = true;
   renderVideos(loadedVideos.filter((v) =>
