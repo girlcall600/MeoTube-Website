@@ -2987,49 +2987,13 @@ function createAuthDialog() {
   updateAuthButton(currentSession);
 }
 
-async function recordPendingTermsAcceptance(session) {
-  if (!session?.user?.id || !supabase) return;
-  let pending = null;
-  try { pending = JSON.parse(localStorage.getItem("meotube_pending_terms_acceptance") || "null"); } catch (_) {}
-  if (!pending?.version) return;
-  const result = await supabase.rpc("accept_platform_agreements", {p_acceptances:[{
-    agreement_type:"terms_of_service", version:pending.version, channel_id:null
-  }]});
-  if (result.error) { console.warn("MeoTube Terms acceptance could not be recorded:", result.error.message); return; }
-  localStorage.removeItem("meotube_pending_terms_acceptance");
-}
-
-async function confirmTermsBeforeSignIn() {
-  const loaded = await supabase.rpc("get_active_platform_agreements");
-  if (loaded.error) { alert("MeoTube Terms could not be loaded. Please try again later."); return false; }
-  const terms = (loaded.data || []).find(item => item.agreement_type === "terms_of_service");
-  if (!terms) { alert("MeoTube Terms are not currently available."); return false; }
-  let dialog = document.querySelector("#meotube-terms-consent-dialog");
-  if (!dialog) {
-    dialog = document.createElement("dialog");
-    dialog.id = "meotube-terms-consent-dialog";
-    dialog.className = "action-dialog";
-    document.body.appendChild(dialog);
-  }
-  dialog.innerHTML = '<form method="dialog" class="action-dialog-form"><div class="upload-dialog-heading"><h3>MeoTube Terms of Service</h3><button type="submit" value="cancel" aria-label="Close">×</button></div><p class="studio-settings-note">Please review the current Terms before continuing to Google sign-in.</p><details class="studio-agreement-document" open><summary>Read Terms of Service · Version '+safe(terms.version)+'</summary><pre>'+safe(terms.body)+'</pre></details><label class="studio-agreement-accept"><input id="meotube-terms-consent-check" type="checkbox"><span>I have read and agree to the MeoTube Terms of Service.</span></label><div class="action-dialog-buttons"><button type="submit" value="cancel" class="library-action">Cancel</button><button type="submit" value="accept" id="meotube-terms-consent-continue" class="library-action primary">Agree and continue</button></div></form>';
-  return await new Promise(resolve => {
-    dialog.addEventListener("close", function onClose() {
-      dialog.removeEventListener("close", onClose);
-      const accepted = dialog.returnValue === "accept" && dialog.querySelector("#meotube-terms-consent-check")?.checked;
-      if (accepted) localStorage.setItem("meotube_pending_terms_acceptance", JSON.stringify({version:terms.version}));
-      resolve(Boolean(accepted));
-    }, {once:true});
-    dialog.showModal();
-  });
-}
-
 async function startGoogleSignIn() {
   if (!supabase || !isSupabaseConfigured) {
     alert("MeoTube sign-in is unavailable because the website connection is not configured.");
     return;
   }
-  const consented = await confirmTermsBeforeSignIn();
-  if (!consented) return;
+
+  // Always ask Google to show its account chooser, including after sign-out.
   const result = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
@@ -3039,7 +3003,6 @@ async function startGoogleSignIn() {
   });
   if (result.error) alert("Google sign-in could not start: " + result.error.message);
 }
-
 
 function trackPromotionEvent(promotionId, eventType) {
   if (!supabase || !promotionId || !["impression", "click"].includes(eventType)) return Promise.resolve();
@@ -4213,7 +4176,7 @@ applyAccountPreferences();
 
 if (supabase) {
   supabase.auth.getSession().then(({ data }) => updateAuthButton(data?.session || null));
-  supabase.auth.onAuthStateChange((_event, session) => { updateAuthButton(session); if (session) setTimeout(() => recordPendingTermsAcceptance(session), 0); updateNotificationBadge(0); if (["you","watch-later","subscriptions","playlists"].includes(view)) setView(view); });
+  supabase.auth.onAuthStateChange((_event, session) => { updateAuthButton(session); updateNotificationBadge(0); if (["you","watch-later","subscriptions","playlists"].includes(view)) setView(view); });
 }
 
 function roleNameForInvite(role) {
