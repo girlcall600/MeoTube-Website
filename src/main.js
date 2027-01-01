@@ -2373,6 +2373,9 @@ function renderStudioEarn(content, channel, videos) {
       if (alreadySubmitted) {
         applyButton.textContent = "Application already submitted";
         applyNote.textContent = "An application is already pending or approved.";
+      } else if (Boolean(data.is_demonetized)) {
+        applyButton.textContent = "Application unavailable";
+        applyNote.textContent = "The channel is currently demonetized. A new application can be submitted after an administrator restores monetization.";
       } else if (activeStrike) {
         applyButton.textContent = "Application unavailable";
         const expiry = data.strike_expires_at ? new Date(data.strike_expires_at).toLocaleString() : "";
