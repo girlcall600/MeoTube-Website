@@ -2420,3 +2420,15 @@ body.studio-mode .studio-earn-wizard .studio-earn-confirm input{margin-top:2px;a
  body.studio-mode .studio-earn-wizard-actions button{flex:1}
  body.studio-mode .studio-earn-wizard .studio-earn-review-summary{grid-template-columns:1fr}
 }
+
+
+/* Creator dashboard enforcement notices */
+.studio-strike-count{display:flex;align-items:center;gap:12px;margin:12px 0;padding:12px;border:1px solid var(--studio-border,rgba(128,128,128,.22));border-radius:12px}
+.studio-strike-count>strong{font-size:28px;line-height:1}
+.studio-strike-count>span,.studio-strike-item small{color:var(--studio-muted,#8b929b);font-size:12px}
+.studio-strike-list{display:grid;gap:10px;margin-top:10px}
+.studio-strike-item{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:12px;border:1px solid var(--studio-border,rgba(128,128,128,.18));border-radius:10px}
+.studio-strike-item>div{min-width:0}
+.studio-strike-item strong,.studio-strike-item small{display:block}
+.studio-strike-item p{margin:7px 0 0;overflow-wrap:anywhere}
+.studio-strike-status{flex:none;padding:4px 8px;border-radius:999px;background:rgba(220,70,70,.12);font-size:11px;text-transform:capitalize}
