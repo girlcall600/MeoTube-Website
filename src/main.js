@@ -2175,10 +2175,6 @@ function renderStudioEarn(content, channel, videos) {
     const user = currentSession?.user;
     if (!user) return;
     const { data } = await supabase.from("profiles").select("username,display_name,mobile_number,country,full_address").eq("id", user.id).maybeSingle();
-    content.querySelector("[data-user-info-name]").textContent = data?.display_name || user.user_metadata?.full_name || "—";
-    content.querySelector("[data-user-info-username]").textContent = data?.username || "—";
-    content.querySelector("[data-user-info-email]").textContent = user.email || "—";
-    content.querySelector("[data-user-info-id]").textContent = user.id;
     const fullNameInput = content.querySelector("[data-creator-full-name]");
     const usernameInput = content.querySelector("[data-creator-username]");
     const emailInput = content.querySelector("[data-creator-email]");
