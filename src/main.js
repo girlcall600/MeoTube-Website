@@ -2621,6 +2621,48 @@ function bindHomeLayoutEditor() {
   };
 }
 
+
+function openStudioGuide(mode = "help") {
+  let dialog = document.querySelector("#studio-guide-dialog");
+  if (!dialog) {
+    dialog = document.createElement("dialog");
+    dialog.id = "studio-guide-dialog";
+    dialog.className = "action-dialog studio-guide-dialog";
+    dialog.innerHTML = '<form method="dialog" class="action-dialog-form"><div class="upload-dialog-heading"><h2 data-guide-title></h2><button type="submit" aria-label="Close">×</button></div><p data-guide-description></p><label>Find a Studio feature<input type="search" data-guide-search placeholder="Try videos, comments, earnings or settings"></label><div class="studio-guide-results" data-guide-results></div><div class="action-dialog-buttons"><button type="submit" class="library-action">Close</button></div></form>';
+    document.body.appendChild(dialog);
+  }
+  dialog.querySelector("[data-guide-title]").textContent = mode === "ask" ? "Ask Studio · Feature guide" : "MeoTube Studio Help";
+  dialog.querySelector("[data-guide-description]").textContent = mode === "ask" ? "Search available Studio tools. This guide opens features; an AI chat assistant is not connected." : "Choose a section to open its connected MeoTube Studio tools.";
+  const search = dialog.querySelector("[data-guide-search]");
+  const results = dialog.querySelector("[data-guide-results]");
+  const items = [
+    ["dashboard","Dashboard","Channel overview and important notifications","overview notifications"],
+    ["content","Content","Manage uploaded videos and video details","videos uploads"],
+    ["analytics","Analytics","Available views, subscribers and channel insights","views subscribers"],
+    ["community","Community","Manage channel posts and conversations","posts"],
+    ["comments","Comments","Review and moderate comments","moderation"],
+    ["earn","Earn","Creator monetization and earnings","monetization revenue"],
+    ["audio","Audio library","Browse available audio tracks","audio music"],
+    ["customization","Customization","Channel profile, banner, links and Home tab","profile banner layout"],
+    ["settings","Settings","Creator and account settings","agreements account"]
+  ];
+  const render = term => {
+    const q = String(term || "").trim().toLowerCase();
+    const matches = items.filter(item => !q || item.join(" ").toLowerCase().includes(q));
+    results.innerHTML = matches.length ? matches.map(item => '<button type="button" class="studio-guide-result" data-guide-nav="' + item[0] + '"><strong>' + item[1] + '</strong><span>' + item[2] + '</span><b>Open ›</b></button>').join("") : '<p class="studio-note">No matching Studio feature. Try another keyword.</p>';
+    results.querySelectorAll("[data-guide-nav]").forEach(button => button.addEventListener("click", () => {
+      const nav = grid.querySelector('[data-studio-nav="' + button.dataset.guideNav + '"]');
+      dialog.close();
+      nav?.click();
+    }));
+  };
+  search.value = "";
+  search.oninput = () => render(search.value);
+  render("");
+  if (!dialog.open) dialog.showModal();
+  if (mode === "ask") search.focus();
+}
+
 function renderChannelCustomization(tab = "profile") {
   if (!activeChannelData || !currentSession?.user?.id ||
       activeChannelData.channel.user_id !== currentSession.user.id) {
@@ -2669,7 +2711,7 @@ function renderChannelCustomization(tab = "profile") {
     '<button type="button" class="studio-nav-link" data-studio-nav="analytics">Analytics</button>'+
     '<button type="button" class="studio-nav-link" data-studio-nav="community">Community</button>'+
     '<button type="button" class="studio-nav-link" data-studio-nav="earn">Earn</button>'+
-    '<button type="button" class="studio-nav-link studio-nav-audio" data-studio-nav="audio"><span>Audio library</span><small class="studio-nav-coming-soon">Coming soon</small></button>'+
+    '<button type="button" class="studio-nav-link studio-nav-audio" data-studio-nav="audio">Audio library</button>'+
     '<button type="button" class="studio-nav-link active" data-studio-nav="customization" aria-current="page">Customization</button>'+
     '<div class="studio-rail-bottom-actions">'+
     '<button type="button" class="studio-rail-settings" data-account-action="studio-settings" aria-label="Studio settings" title="Settings"><span class="studio-settings-icon">⚙</span><span class="studio-settings-label">Settings</span></button>'+
@@ -2707,9 +2749,9 @@ function renderChannelCustomization(tab = "profile") {
     '</div></section>';
   grid.querySelector("[data-studio-menu]")?.addEventListener("click",()=>grid.querySelector(".studio-customize")?.classList.toggle("studio-rail-collapsed"));
   grid.querySelector("[data-studio-brand]")?.addEventListener("click",e=>{e.preventDefault();grid.querySelector('[data-studio-nav="dashboard"]')?.click();});
-  grid.querySelector("[data-studio-create]")?.addEventListener("click",()=>grid.querySelector('[data-studio-nav="content"]')?.click());
-  grid.querySelector("[data-studio-help]")?.addEventListener("click",()=>alert("MeoTube Creator Studio: use the left navigation to manage your videos, analytics, comments and monetization."));
-  grid.querySelector("[data-studio-ask]")?.addEventListener("click",()=>alert("Ask Studio assistant is not connected yet."));
+  grid.querySelector("[data-studio-create]")?.addEventListener("click",()=>openUploadMenu());
+  grid.querySelector("[data-studio-help]")?.addEventListener("click",()=>openStudioGuide("help"));
+  grid.querySelector("[data-studio-ask]")?.addEventListener("click",()=>openStudioGuide("ask"));
   grid.querySelector("[data-studio-search]")?.addEventListener("click",()=>{const input=grid.querySelector("[data-studio-search-input]");input.hidden=!input.hidden;if(!input.hidden)input.focus();else input.value="";});
   grid.querySelector("[data-studio-search-input]")?.addEventListener("input",e=>{const term=e.target.value.trim().toLowerCase();grid.querySelectorAll(".studio-dash-card").forEach(card=>card.hidden=!!term&&!card.textContent.toLowerCase().includes(term));});
   grid.querySelectorAll("[data-studio-tab]").forEach(b=>b.addEventListener("click",()=>renderChannelCustomization(b.dataset.studioTab)));
