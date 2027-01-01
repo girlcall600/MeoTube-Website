@@ -2098,7 +2098,7 @@ function renderStudioEarn(content, channel, videos) {
 <section class="studio-earn-info-panel" data-wizard-step="0"><div class="studio-earn-section"><h2>1. Creator Information</h2><p>Provide the account owner's current contact and address information.</p><label>Full legal name<input type="text" data-creator-full-name maxlength="160" autocomplete="name" required></label><label>Username<input type="text" data-creator-username maxlength="80" autocomplete="username" required></label><label>Email address<input type="email" data-creator-email maxlength="254" autocomplete="email" required></label><label>Mobile number<input type="tel" data-user-info-mobile maxlength="24" autocomplete="tel" placeholder="+92 3XX XXXXXXX" required></label><label>Country / Region<input type="text" data-user-info-country maxlength="80" autocomplete="country-name" required></label><label>Full residential or mailing address<textarea data-user-info-address maxlength="500" rows="4" autocomplete="street-address" required></textarea></label><p class="studio-bank-message" data-user-info-message role="status"></p></div></section>
 <section class="studio-earn-info-panel" data-wizard-step="1" hidden><div class="studio-earn-section"><h2>2. Channel Information</h2><p>Confirm the channel receiving monetization.</p><dl class="studio-earn-details"><div><dt>Channel name</dt><dd data-channel-info-name>—</dd></div><div><dt>Channel handle</dt><dd data-channel-info-handle>—</dd></div><div><dt>Channel ID</dt><dd data-channel-info-id>—</dd></div><div><dt>Channel URL</dt><dd><a data-channel-info-url target="_blank" rel="noopener">—</a></dd></div></dl><label>Channel country / region<input type="text" data-channel-info-country maxlength="80" autocomplete="country-name" required></label></div></section>
 <section class="studio-earn-info-panel" data-wizard-step="2" hidden><div class="studio-earn-section"><h2>3. Monetization Preferences</h2><p>Select the monetization formats you would like the administrator to review. Selection does not guarantee approval or availability.</p><label class="studio-earn-confirm"><input type="checkbox" data-pref-format="video_ads" checked> Video advertising</label><label class="studio-earn-confirm"><input type="checkbox" data-pref-format="shorts_ads" checked> Shorts advertising</label><label class="studio-earn-confirm"><input type="checkbox" data-pref-format="channel_memberships"> Channel memberships (if available)</label><label class="studio-earn-confirm"><input type="checkbox" data-pref-format="sponsorships"> Sponsorship / brand opportunities</label><label>Additional monetization notes (optional)<textarea data-monetization-notes maxlength="1000" rows="4" placeholder="Add any relevant preferences or notes"></textarea></label></div></section>
-<section class="studio-earn-info-panel" data-wizard-step="3" hidden><div class="studio-earn-section"><div class="studio-earn-section-heading"><div><h2>4. Bank Account Details</h2><p>Channel payout account details are encrypted before storage.</p></div><span class="studio-earn-review-label" data-bank-status>Loading bank details…</span></div><form class="studio-bank-form" data-bank-form><label>Account holder name<input name="account_holder_name" autocomplete="name" maxlength="120" required></label><label>Bank name<input name="bank_name" maxlength="120" required></label><div class="studio-bank-grid"><label>Country<input name="country" maxlength="80" placeholder="Enter bank country" required></label><label>Account currency<input name="currency" maxlength="12" placeholder="Enter currency" required></label></div><label>Account number<input name="account_number" inputmode="numeric" maxlength="64" autocomplete="off"></label><label>IBAN<input name="iban" maxlength="64" autocomplete="off"></label><p class="studio-bank-hint">Enter an account number or IBAN. At least one is required.</p><div class="studio-bank-grid"><label>SWIFT / BIC (optional)<input name="swift_bic" maxlength="20"></label><label>Branch code (optional)<input name="branch_code" maxlength="32"></label></div><p class="studio-bank-hint">Never share a banking PIN, password or OTP.</p><p class="studio-bank-message" data-bank-message role="status"></p><button type="submit" data-bank-save hidden>Save</button></form></div></section>
+<section class="studio-earn-info-panel" data-wizard-step="3" hidden><div class="studio-earn-section"><div class="studio-earn-section-heading"><div><h2>4. Payout Account Details</h2><p>Select Bank Account or Payoneer. Payout details are encrypted before storage.</p></div><span class="studio-earn-review-label" data-bank-status>Loading bank details…</span></div><form class="studio-bank-form" data-bank-form><label>Payout method<select name="payout_method" data-payout-method required><option value="">Select payout method</option><option value="bank">Bank Account</option><option value="payoneer">Payoneer Account</option></select></label><label>Account holder name<input name="account_holder_name" autocomplete="name" maxlength="120" required></label><div data-bank-fields hidden><label>Bank name<input name="bank_name" maxlength="120"></label><div class="studio-bank-grid"><label>Country<input name="country" maxlength="80" placeholder="Enter bank country"></label><label>Account currency<input name="currency" maxlength="12" placeholder="Enter currency"></label></div><label>Account number<input name="account_number" inputmode="numeric" maxlength="64" autocomplete="off"></label><label>IBAN<input name="iban" maxlength="64" autocomplete="off"></label><p class="studio-bank-hint">Enter an account number or IBAN. At least one is required.</p><div class="studio-bank-grid"><label>SWIFT / BIC (optional)<input name="swift_bic" maxlength="20"></label><label>Branch code (optional)<input name="branch_code" maxlength="32"></label></div><p class="studio-bank-hint">Never share a banking PIN, password or OTP.</p></div><div data-payoneer-fields hidden><label>Payoneer registered email<input name="payoneer_email" type="email" maxlength="254" autocomplete="email"></label><p class="studio-bank-hint">Enter the email registered with Payoneer. Never share your password or verification code.</p></div><p class="studio-bank-message" data-bank-message role="status"></p><button type="submit" data-bank-save hidden>Save</button></form></div></section>
 <section class="studio-earn-info-panel" data-wizard-step="4" hidden><div class="studio-earn-section"><h2>5. Payment &amp; Tax Information</h2><p>Provide tax residency and payee information required for payment review. Do not enter passwords, PINs or one-time codes.</p><label>Legal payee name<input type="text" data-tax-payee maxlength="160" autocomplete="name" required></label><label>Tax residence country<input type="text" data-tax-country maxlength="80" autocomplete="country-name" required></label><label>Tax identification number (if applicable)<input type="text" data-tax-id maxlength="80" autocomplete="off"></label><label>Tax classification<select data-tax-class required><option value="">Select classification</option><option value="individual">Individual</option><option value="business">Registered business</option><option value="other">Other / not sure</option></select></label><label>Payment currency<select data-payment-currency required><option value="">Select currency</option><option value="PKR">PKR</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="GBP">GBP</option></select></label><label>Additional tax / payment notes (optional)<textarea data-tax-notes maxlength="1000" rows="3"></textarea></label></div></section>
 <section class="studio-earn-info-panel" data-wizard-step="5" hidden><div class="studio-earn-section"><h2>6. Creator Agreement</h2><p>Before submitting, review and accept the current MeoTube agreements in Settings → Agreements. The server verifies the published agreement versions at submission.</p><ul><li>Terms of Service</li><li>Creator Agreement</li><li>Monetization Agreement</li></ul><label class="studio-earn-confirm"><input type="checkbox" data-agreement-confirm> I confirm that I have reviewed and accepted the current required MeoTube agreements, and that the information in this application is accurate.</label><p class="studio-bank-message" data-wizard-submit-message role="status"></p><div class="studio-earn-review-summary" data-wizard-review-summary></div><button type="button" class="studio-earn-apply-button" data-wizard-submit>Submit Application for Review</button></div></section>
 <div class="studio-earn-wizard-actions"><button type="button" class="studio-earn-scan-button" data-wizard-back hidden>Back</button><button type="button" class="studio-earn-apply-button" data-wizard-next>Next</button><button type="button" class="studio-earn-scan-button" data-wizard-cancel>Cancel</button></div></section><section class="studio-earn-shopping" data-earn-panel="shopping" hidden><div class="studio-earn-shopping-empty"><span>◇</span><h2>Shopping is not available yet</h2><p>MeoTube Shopping setup and product integrations have not been connected. This section will become available when the feature is launched.</p></div></section>`;
@@ -2113,11 +2113,23 @@ function renderStudioEarn(content, channel, videos) {
   const bankForm = content.querySelector("[data-bank-form]");
   const bankStatus = content.querySelector("[data-bank-status]");
   const bankMessage = content.querySelector("[data-bank-message]");
+  const payoutMethod = content.querySelector("[data-payout-method]");
+  const bankFields = content.querySelector("[data-bank-fields]");
+  const payoneerFields = content.querySelector("[data-payoneer-fields]");
+  const updatePayoutFields = () => {
+    const method = payoutMethod?.value || "";
+    if (bankFields) bankFields.hidden = method !== "bank";
+    if (payoneerFields) payoneerFields.hidden = method !== "payoneer";
+    ["bank_name","country","currency"].forEach(key => { if (bankForm.elements[key]) bankForm.elements[key].required = method === "bank"; });
+    if (bankForm.elements.payoneer_email) bankForm.elements.payoneer_email.required = method === "payoneer";
+  };
+  payoutMethod?.addEventListener("change", updatePayoutFields);
   const setBankForm = (account) => {
     if (!bankForm) return;
-    ["account_holder_name","bank_name","country","currency","account_number","iban","swift_bic","branch_code"].forEach(key => {
-      if (bankForm.elements[key]) bankForm.elements[key].value = account?.[key] || (key === "country" ? "Pakistan" : key === "currency" ? "PKR" : "");
+    ["account_holder_name","bank_name","country","currency","account_number","iban","swift_bic","branch_code","payoneer_email","payout_method"].forEach(key => {
+      if (bankForm.elements[key]) bankForm.elements[key].value = account?.[key] || "";
     });
+    updatePayoutFields();
   };
   const loadBankAccount = async () => {
     if (!supabase || !channelId) { bankStatus.textContent = "Unavailable"; return; }
@@ -2130,12 +2142,12 @@ function renderStudioEarn(content, channel, videos) {
     }
     if (data?.configured && data.account) {
       setBankForm(null);
-      bankStatus.textContent = "Existing account found";
-      bankMessage.textContent = "For this new application, re-enter and confirm the complete payout account details.";
+      bankStatus.textContent = "Existing payout details found";
+      bankMessage.textContent = "For this application, select a payout method and re-enter its complete details.";
     } else {
       setBankForm(null);
       bankStatus.textContent = "Not added";
-      bankMessage.textContent = "Add a bank account for this channel before submitting a monetization application.";
+      bankMessage.textContent = "Select Bank Account or Payoneer Account and enter the details for this application.";
     }
   };
   const saveBankAccount = async () => {
@@ -2143,8 +2155,12 @@ function renderStudioEarn(content, channel, videos) {
     const save = bankForm.querySelector("[data-bank-save]");
     if (save) { save.disabled = true; save.textContent = "Saving securely…"; }
     bankMessage.textContent = "Encrypting and saving bank details…";
-    const account = Object.fromEntries(["account_holder_name","bank_name","country","currency","account_number","iban","swift_bic","branch_code"].map(key => [key, bankForm.elements[key].value.trim()]));
-    if (!account.account_number && !account.iban) { bankMessage.textContent = "Enter an account number or IBAN."; bankForm.elements.account_number.focus(); return false; }
+    const method = payoutMethod?.value || "";
+    const account = Object.fromEntries(["account_holder_name","bank_name","country","currency","account_number","iban","swift_bic","branch_code","payoneer_email"].map(key => [key, bankForm.elements[key]?.value?.trim() || ""]));
+    account.payout_method = method;
+    if (!account.account_holder_name || !["bank","payoneer"].includes(method)) { bankMessage.textContent = "Select a payout method and enter the account holder name."; return false; }
+    if (method === "bank" && (!account.bank_name || !account.country || !account.currency || (!account.account_number && !account.iban))) { bankMessage.textContent = "Complete bank name, country, currency and account number or IBAN."; return false; }
+    if (method === "payoneer" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account.payoneer_email)) { bankMessage.textContent = "Enter a valid Payoneer registered email."; bankForm.elements.payoneer_email.focus(); return false; }
     const { data, error } = await supabase.rpc("save_my_channel_payout_account", { p_channel_id: channelId, p_account: account });
     if (save) { save.disabled = false; save.textContent = "Save channel bank account"; }
     if (error || !data?.success) {
@@ -2153,7 +2169,7 @@ function renderStudioEarn(content, channel, videos) {
       return false;
     }
     bankStatus.textContent = "Account saved";
-    bankMessage.textContent = "This channel’s bank account has been saved securely.";
+    bankMessage.textContent = method === "payoneer" ? "Payoneer account details saved securely. Automatic payouts are not enabled yet." : "This channel’s bank account has been saved securely.";
     return true;
   };
   bankForm?.addEventListener("submit", async event => { event.preventDefault(); await saveBankAccount(); });
@@ -2209,7 +2225,7 @@ function renderStudioEarn(content, channel, videos) {
       content.querySelectorAll("[data-pref-format]").forEach(field=>{field.checked=false;});
       const agreement=content.querySelector("[data-agreement-confirm]");
       if(agreement)agreement.checked=false;
-      if(bankForm){bankForm.reset();setBankForm(null);bankForm.elements.country.value="";bankForm.elements.currency.value="";}
+      if(bankForm){bankForm.reset();setBankForm(null);}
       if(bankStatus)bankStatus.textContent="Re-enter required";
       if(bankMessage)bankMessage.textContent="For a new application after demonetization, enter and save the complete payout account details again.";
     }
@@ -2223,7 +2239,7 @@ function renderStudioEarn(content, channel, videos) {
   const buildApplicationReview=()=>{
     const val=selector=>content.querySelector(selector)?.value?.trim()||"—";
     const prefs=[...content.querySelectorAll("[data-pref-format]:checked")].map(x=>x.dataset.prefFormat).join(", ")||"None selected";
-    const rows=[["Creator",val("[data-creator-full-name]")],["Mobile",val("[data-user-info-mobile]")],["Country",val("[data-user-info-country]")],["Address",val("[data-user-info-address]")],["Channel",channelInfo.name],["Channel handle",channelInfo.handle],["Channel country",val("[data-channel-info-country]")],["Monetization preferences",prefs],["Bank account","Saved securely"],["Legal payee",val("[data-tax-payee]")],["Tax residence",val("[data-tax-country]")],["Tax classification",val("[data-tax-class]")],["Payment currency",val("[data-payment-currency]")]];
+    const rows=[["Creator",val("[data-creator-full-name]")],["Mobile",val("[data-user-info-mobile]")],["Country",val("[data-user-info-country]")],["Address",val("[data-user-info-address]")],["Channel",channelInfo.name],["Channel handle",channelInfo.handle],["Channel country",val("[data-channel-info-country]")],["Monetization preferences",prefs],["Payout method",val("[data-payout-method]")==="payoneer"?"Payoneer Account":"Bank Account"],["Payout details","Saved securely"],["Legal payee",val("[data-tax-payee]")],["Tax residence",val("[data-tax-country]")],["Tax classification",val("[data-tax-class]")],["Payment currency",val("[data-payment-currency]")]];
     content.querySelector("[data-wizard-review-summary]").innerHTML=rows.map(([k,v])=>"<div><strong>"+safe(k)+"</strong><span>"+safe(v)+"</span></div>").join("");
   };
   wizardNext?.addEventListener("click",async()=>{
