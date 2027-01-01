@@ -2787,7 +2787,7 @@ function renderChannelCustomization(tab = "profile") {
   if(tab==="home")bindHomeLayoutEditor();
   grid.querySelectorAll("[data-studio-nav]").forEach(button=>button.addEventListener("click",()=>{
     const key=button.dataset.studioNav;
-    const isOwner = activeChannelData?.isChannelOwner === true;
+    const isOwner = activeChannelData?.isChannelOwner === true || currentSession?.user?.id === activeChannelData?.channel?.user_id;
     const teamPermissions = activeChannelData?.teamPermissions || {};
     const requiredPermission = ({content:"videos.view",analytics:"analytics.view",community:"comments.moderate",comments:"comments.moderate"}[key]);
     if (!isOwner && (["profile","customization","earn"].includes(key) ||
