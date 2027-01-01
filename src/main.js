@@ -2350,10 +2350,17 @@ function renderStudioEarn(content, channel, videos) {
       const activeStrike = Boolean(data.has_active_guideline_strike);
       const reuseBlocked = Boolean(data.reused_content_blocked);
       const alreadySubmitted = Boolean(data.application_already_submitted);
+      const applicationStatus = String(data.application_status || "none").toLowerCase();
       applyButton.disabled = !Boolean(data.can_apply);
-      if (alreadySubmitted) {
+      if (alreadySubmitted && applicationStatus === "approved") {
+        applyButton.textContent = "Monetization approved";
+        applyNote.textContent = "Your monetization application has been approved for this channel.";
+      } else if (alreadySubmitted && applicationStatus === "pending_review") {
+        applyButton.textContent = "Application pending review";
+        applyNote.textContent = "Your application has been submitted and is waiting for administrator review.";
+      } else if (alreadySubmitted) {
         applyButton.textContent = "Application already submitted";
-        applyNote.textContent = "An application is already pending or approved.";
+        applyNote.textContent = "An application is already on record. Contact support if its status looks incorrect.";
       } else if (activeStrike) {
         applyButton.textContent = "Application unavailable";
         const expiry = data.strike_expires_at ? new Date(data.strike_expires_at).toLocaleString() : "";
