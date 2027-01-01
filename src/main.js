@@ -2129,9 +2129,9 @@ function renderStudioEarn(content, channel, videos) {
       return;
     }
     if (data?.configured && data.account) {
-      setBankForm(data.account);
-      bankStatus.textContent = "Account saved";
-      bankMessage.textContent = "A bank account is saved for this channel. You can update it below.";
+      setBankForm(null);
+      bankStatus.textContent = "Existing account found";
+      bankMessage.textContent = "For this new application, re-enter and confirm the complete payout account details.";
     } else {
       setBankForm(null);
       bankStatus.textContent = "Not added";
@@ -2174,7 +2174,7 @@ function renderStudioEarn(content, channel, videos) {
   const loadUserInfo = async () => {
     const user = currentSession?.user;
     if (!user) return;
-    const { data } = await supabase.from("profiles").select("username,display_name,mobile_number,country,full_address").eq("id", user.id).maybeSingle();
+    const { data } = await supabase.from("profiles").select("username,display_name,mobile_number").eq("id", user.id).maybeSingle();
     const fullNameInput = content.querySelector("[data-creator-full-name]");
     const usernameInput = content.querySelector("[data-creator-username]");
     const emailInput = content.querySelector("[data-creator-email]");
