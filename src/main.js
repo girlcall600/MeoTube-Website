@@ -1837,14 +1837,26 @@ function channelCustomizationUrl() {
 async function renderStudioDashboard(content, channel, videos) {
  const shorts=videos.filter(v=>v.is_short), latest=shorts[0]||videos[0]||null;
  const totalViews=videos.reduce((n,v)=>n+Number(v.views_count||0),0), ids=videos.map(v=>v.id);
- let comments=[], latestPost=null;
+ let comments=[], latestPost=null, channelStrikes=[];
  if(ids.length){const r=await supabase.from("comments").select("id,video_id,user_id,content,created_at,videos(title)").in("video_id",ids).order("created_at",{ascending:false}).limit(5);if(!r.error)comments=r.data||[];}
- if(channel?.id){const p=await supabase.from("community_posts").select("id,content,post_type,created_at,media_paths").eq("channel_id",channel.id).order("created_at",{ascending:false}).limit(1).maybeSingle();if(!p.error)latestPost=p.data||null;}
+ if(channel?.id){
+   const p=await supabase.from("community_posts").select("id,content,post_type,created_at,media_paths").eq("channel_id",channel.id).order("created_at",{ascending:false}).limit(1).maybeSingle();if(!p.error)latestPost=p.data||null;
+   const s=await supabase.from("user_enforcement_actions").select("id,action_type,reason,created_at,status,expires_at,enforcement_category").eq("channel_id",channel.id).eq("user_id",currentSession?.user?.id||"").eq("status","active").order("created_at",{ascending:false}).limit(100);
+   if(!s.error)channelStrikes=s.data||[];
+ }
  const thumb=v=>v?.thumbnail_url?'<img src="'+safe(v.thumbnail_url)+'" alt="" loading="lazy">':'<span class="studio-dash-thumb-placeholder">▶</span>';
  const link=v=>v?'<a href="'+safe(watchUrl(v.id))+'">'+safe(v.title||"Untitled video")+'</a>':'No published videos yet';
  const card=(title,body)=>'<article class="studio-dash-card"><h2>'+title+'</h2>'+body+'</article>';
  const short=card("Latest Short performance",'<div class="studio-dash-feature">'+(latest?thumb(latest):thumb(null))+'<div><strong>'+link(latest)+'</strong><small>'+(latest?safe(channelTimeLabel(latest.created_at)):"Upload a Short to see performance")+'</small></div></div><div class="studio-dash-metrics"><div><strong>'+Number(latest?.views_count||0).toLocaleString()+'</strong><span>Views</span></div><div><strong>—</strong><span>Average percentage viewed</span></div><div><strong>—</strong><span>Likes</span></div></div><p class="studio-note">Retention and like metrics are not available in connected data.</p><button type="button" data-dash-go="content">Catch me up on this video</button>');
- const notice=card("Important notifications",'<p class="studio-note">No creator account alerts are connected yet.</p><button type="button" data-dash-go="settings">Review settings</button>');
+ const strikeRows=(category)=>channelStrikes.filter(x=>(x.enforcement_category||"community_guidelines")===category);
+ const strikeCard=(title,category)=>{
+   const rows=strikeRows(category);
+   const body=rows.length?'<div class="studio-strike-list">'+rows.map(x=>'<article class="studio-strike-item"><div><strong>'+safe(x.action_type==="strike"?"Strike":x.action_type)+'</strong><small>'+safe(x.created_at?new Date(x.created_at).toLocaleString():"")+(x.expires_at?' · Expires '+safe(new Date(x.expires_at).toLocaleDateString()):"")+'</small><p>'+safe(x.reason||"No reason provided")+'</p></div><span class="studio-strike-status">'+safe(x.status||"active")+'</span></article>').join("")+'</div>':'<p class="studio-note">No active '+(category==="copyright"?"copyright":"Community Guidelines")+' strikes on this channel.</p>';
+   return card(title,'<div class="studio-strike-count"><strong>'+rows.length+'</strong><span>Active '+(category==="copyright"?"copyright":"Community Guidelines")+' enforcement action(s)</span></div>'+body);
+ };
+ const copyrightStrikes=strikeCard("Copyright strikes","copyright");
+ const communityStrikes=strikeCard("Community Guidelines strikes","community_guidelines");
+ const notice=card("Important notifications",'<p class="studio-note">Your channel enforcement notices are listed in the Copyright and Community Guidelines strike cards.</p><button type="button" data-dash-go="settings">Review settings</button>');
  const news=card("News",'<div class="studio-dash-news-art"><span>MEOTUBE</span><strong>Creator updates</strong></div><p class="studio-note">Official creator news will appear here when published.</p><button type="button" data-dash-go="research">Check it out</button>');
  const commentRows=comments.length?comments.map(c=>{const v=videos.find(x=>x.id===c.video_id);return '<div class="studio-dash-comment"><div><strong>'+safe(c.user_id===currentSession?.user?.id?"You":"Viewer")+'</strong><small>'+safe(channelTimeLabel(c.created_at))+'</small><p>'+safe(c.content||"")+'</p></div>'+(v?.thumbnail_url?'<img src="'+safe(v.thumbnail_url)+'" alt="">':'')+'</div>';}).join(""):'<p class="studio-note">No recent comments found.</p>';
  const comment=card("Comments",commentRows+'<button type="button" data-dash-go="comments">View more</button>');
@@ -1859,7 +1871,7 @@ async function renderStudioDashboard(content, channel, videos) {
  const postImage=/^https?:\/\//i.test(rawMedia||"")?'<img class="studio-post-image" src="'+safe(rawMedia)+'" alt="Post image">':'<div class="studio-post-image studio-post-image-empty">Post</div>';
  const postDate=latestPost?.created_at?new Date(latestPost.created_at).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"No posts yet";
  const latestPostCard=card("Latest post",(latestPost?'<div class="studio-post-author">'+avatar+'<strong>'+safe(channel.channel_name||"Your channel")+'</strong><span>·</span><small>'+safe(postDate)+'</small></div><div class="studio-post-content"><p>'+safe(latestPost.content||"")+'</p>'+postImage+'</div><div class="studio-post-metrics"><div><span>Likes</span><strong>—</strong></div><div><span>Comments</span><strong>—</strong></div></div><p class="studio-note">Post likes and comment totals are not currently available.</p>':'<p class="studio-note">You have not published a community post yet.</p>')+'<button type="button" data-dash-go="community">Go to Posts tab</button>');
- content.querySelector(".studio-heading")?.insertAdjacentHTML("afterend",'<div class="studio-dashboard-grid">'+short+notice+news+comment+videosCard+analytics+subscribers+topContent+latestPostCard+'</div><footer class="studio-dashboard-footer"><a href="#terms-of-use">Terms of use</a><a href="#privacy-policy">Privacy policy</a><a href="#policies-safety">Policies &amp; Safety</a></footer>');
+ content.querySelector(".studio-heading")?.insertAdjacentHTML("afterend",'<div class="studio-dashboard-grid">'+short+notice+copyrightStrikes+communityStrikes+news+comment+videosCard+analytics+subscribers+topContent+latestPostCard+'</div><footer class="studio-dashboard-footer"><a href="#terms-of-use">Terms of use</a><a href="#privacy-policy">Privacy policy</a><a href="#policies-safety">Policies &amp; Safety</a></footer>');
  content.querySelectorAll("[data-dash-go]").forEach(b=>b.addEventListener("click",()=>content.closest(".channel-view-grid")?.querySelector('[data-studio-nav="'+b.dataset.dashGo+'"]')?.click()));
 }
 async function renderStudioCommunity(content, videos, posts) {
