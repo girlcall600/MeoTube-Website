@@ -1890,7 +1890,7 @@ async function renderStudioDashboard(content, channel, videos) {
    }else if(appealState.appeal_available){
      appealBody='<form data-channel-appeal-form><label for="channel-appeal-statement">Explain why this suspension should be reviewed</label><textarea id="channel-appeal-statement" name="appeal_statement" minlength="20" maxlength="5000" required rows="5" placeholder="Write at least 20 characters"></textarea><button type="submit">Submit appeal</button></form>';
    }else{
-     appealBody='<p class="studio-appeal-status is-rejected">The 7-day appeal period has ended. Channel deletion is pending.</p>';
+     appealBody='<p class="studio-appeal-status is-rejected">'+(appealState.deletion_queued?"The 7-day appeal period has ended. Channel deletion is pending.":"The appeal period has ended. The channel remains suspended.")+'</p>';
    }
    appealHtml='<section class="studio-channel-appeal"><span class="studio-appeal-kicker">CHANNEL SUSPENDED</span><h2>Channel appeal</h2><p>'+safe(appealState.moderation_reason||"Your channel is suspended after three active strikes within 75 days.")+'</p><p class="studio-note">Appeal deadline: '+safe(deadline)+'</p>'+appealBody+'</section>';
  }
