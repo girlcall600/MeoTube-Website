@@ -1837,12 +1837,14 @@ function channelCustomizationUrl() {
 async function renderStudioDashboard(content, channel, videos) {
  const shorts=videos.filter(v=>v.is_short), latest=shorts[0]||videos[0]||null;
  const totalViews=videos.reduce((n,v)=>n+Number(v.views_count||0),0), ids=videos.map(v=>v.id);
- let comments=[], latestPost=null, channelStrikes=[];
+ let comments=[], latestPost=null, channelStrikes=[], appealState=null;
  if(ids.length){const r=await supabase.from("comments").select("id,video_id,user_id,content,created_at,videos(title)").in("video_id",ids).order("created_at",{ascending:false}).limit(5);if(!r.error)comments=r.data||[];}
  if(channel?.id){
    const p=await supabase.from("community_posts").select("id,content,post_type,created_at,media_paths").eq("channel_id",channel.id).order("created_at",{ascending:false}).limit(1).maybeSingle();if(!p.error)latestPost=p.data||null;
    const s=await supabase.from("user_enforcement_actions").select("id,action_type,reason,created_at,status,expires_at,enforcement_category").eq("channel_id",channel.id).eq("user_id",currentSession?.user?.id||"").eq("status","active").order("created_at",{ascending:false}).limit(100);
    if(!s.error)channelStrikes=s.data||[];
+   const appealResult=await supabase.rpc("get_my_channel_appeal_status",{p_channel_id:channel.id});
+   if(!appealResult.error)appealState=appealResult.data||null;
  }
  const thumb=v=>v?.thumbnail_url?'<img src="'+safe(v.thumbnail_url)+'" alt="" loading="lazy">':'<span class="studio-dash-thumb-placeholder">▶</span>';
  const link=v=>v?'<a href="'+safe(watchUrl(v.id))+'">'+safe(v.title||"Untitled video")+'</a>':'No published videos yet';
@@ -1876,7 +1878,34 @@ async function renderStudioDashboard(content, channel, videos) {
  const postImage=/^https?:\/\//i.test(rawMedia||"")?'<img class="studio-post-image" src="'+safe(rawMedia)+'" alt="Post image">':'<div class="studio-post-image studio-post-image-empty">Post</div>';
  const postDate=latestPost?.created_at?new Date(latestPost.created_at).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"No posts yet";
  const latestPostCard=card("Latest post",(latestPost?'<div class="studio-post-author">'+avatar+'<strong>'+safe(channel.channel_name||"Your channel")+'</strong><span>·</span><small>'+safe(postDate)+'</small></div><div class="studio-post-content"><p>'+safe(latestPost.content||"")+'</p>'+postImage+'</div><div class="studio-post-metrics"><div><span>Likes</span><strong>—</strong></div><div><span>Comments</span><strong>—</strong></div></div><p class="studio-note">Post likes and comment totals are not currently available.</p>':'<p class="studio-note">You have not published a community post yet.</p>')+'<button type="button" data-dash-go="community">Go to Posts tab</button>');
- content.querySelector(".studio-heading")?.insertAdjacentHTML("afterend",'<div class="studio-dashboard-grid">'+short+notice+news+comment+videosCard+analytics+subscribers+topContent+latestPostCard+'</div><footer class="studio-dashboard-footer"><a href="#terms-of-use">Terms of use</a><a href="#privacy-policy">Privacy policy</a><a href="#policies-safety">Policies &amp; Safety</a></footer>');
+ let appealHtml="";
+ if(appealState && (appealState.moderation_status==="suspended" || appealState.moderation_status==="deleted")){
+   const appeal=appealState.appeal||null;
+   const deadline=appealState.appeal_deadline?new Date(appealState.appeal_deadline).toLocaleString():"";
+   let appealBody="";
+   if(appeal?.status==="pending"){
+     appealBody='<p class="studio-appeal-status">Your appeal is pending review. Your channel and content remain hidden.</p>';
+   }else if(appeal?.status==="rejected"){
+     appealBody='<p class="studio-appeal-status is-rejected">Your appeal was rejected. Permanent channel and content deletion is queued.</p><p>'+safe(appeal.decision_reason||"")+'</p>';
+   }else if(appealState.appeal_available){
+     appealBody='<form data-channel-appeal-form><label for="channel-appeal-statement">Explain why this suspension should be reviewed</label><textarea id="channel-appeal-statement" name="appeal_statement" minlength="20" maxlength="5000" required rows="5" placeholder="Write at least 20 characters"></textarea><button type="submit">Submit appeal</button></form>';
+   }else{
+     appealBody='<p class="studio-appeal-status is-rejected">The 7-day appeal period has ended. Channel deletion is pending.</p>';
+   }
+   appealHtml='<section class="studio-channel-appeal"><span class="studio-appeal-kicker">CHANNEL SUSPENDED</span><h2>Channel appeal</h2><p>'+safe(appealState.moderation_reason||"Your channel is suspended after three active strikes within 75 days.")+'</p><p class="studio-note">Appeal deadline: '+safe(deadline)+'</p>'+appealBody+'</section>';
+ }
+ content.querySelector(".studio-heading")?.insertAdjacentHTML("afterend",appealHtml+'<div class="studio-dashboard-grid">'+short+notice+news+comment+videosCard+analytics+subscribers+topContent+latestPostCard+'</div><footer class="studio-dashboard-footer"><a href="#terms-of-use">Terms of use</a><a href="#privacy-policy">Privacy policy</a><a href="#policies-safety">Policies &amp; Safety</a></footer>');
+ const appealForm=content.querySelector("[data-channel-appeal-form]");
+ if(appealForm)appealForm.addEventListener("submit",async event=>{
+   event.preventDefault();
+   const statement=String(appealForm.querySelector("[name=appeal_statement]")?.value||"").trim();
+   const button=appealForm.querySelector("button[type=submit]");
+   if(statement.length<20){alert("Please enter at least 20 characters.");return;}
+   button.disabled=true;button.textContent="Submitting...";
+   const result=await supabase.rpc("submit_channel_appeal",{p_channel_id:channel.id,p_appeal_statement:statement});
+   if(result.error){alert(result.error.message||"Appeal could not be submitted.");button.disabled=false;button.textContent="Submit appeal";return;}
+   appealForm.outerHTML='<p class="studio-appeal-status">Appeal submitted. It is pending review; your channel and content remain hidden.</p>';
+ });
  content.querySelectorAll("[data-strike-toggle]").forEach(button=>button.addEventListener("click",()=>{
    const panel=content.querySelector('[data-strike-details="'+button.dataset.strikeToggle+'"]');
    const opening=!!panel?.hidden;
