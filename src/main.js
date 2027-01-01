@@ -1886,7 +1886,7 @@ async function renderStudioDashboard(content, channel, videos) {
    if(appeal?.status==="pending"){
      appealBody='<p class="studio-appeal-status">Your appeal is pending review. Your channel and content remain hidden.</p>';
    }else if(appeal?.status==="rejected"){
-     appealBody='<p class="studio-appeal-status is-rejected">Your appeal was rejected. Permanent channel and content deletion is queued.</p><p>'+safe(appeal.decision_reason||"")+'</p>';
+     appealBody='<p class="studio-appeal-status is-rejected">Your appeal was rejected. '+(appealState.moderation_status==="deleted"?"Permanent channel and content deletion is queued.":"The channel remains suspended.")+'</p><p>'+safe(appeal.decision_reason||"")+'</p>';
    }else if(appealState.appeal_available){
      appealBody='<form data-channel-appeal-form><label for="channel-appeal-statement">Explain why this suspension should be reviewed</label><textarea id="channel-appeal-statement" name="appeal_statement" minlength="20" maxlength="5000" required rows="5" placeholder="Write at least 20 characters"></textarea><button type="submit">Submit appeal</button></form>';
    }else{
