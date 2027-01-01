@@ -2486,3 +2486,15 @@ body.studio-mode .studio-earn-wizard .studio-earn-confirm input{margin-top:2px;a
 .studio-appeal-status{padding:12px 14px;border-radius:10px;background:rgba(25,214,180,.10);font-weight:650}
 .studio-appeal-status.is-rejected{background:rgba(190,45,45,.14);color:#ffb0b0}
 @media(max-width:640px){.studio-channel-appeal{padding:15px}.studio-channel-appeal button{width:100%}}
+
+
+/* Six-page creator monetization application */
+body.studio-mode .studio-earn-wizard-track{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.studio-mode .studio-earn-wizard [data-wizard-step] .studio-earn-section>label:not(.studio-earn-confirm){display:flex;flex-direction:column;gap:7px;margin:14px 0;color:#ddd;font-size:13px}
+body.studio-mode .studio-earn-wizard [data-wizard-step] input:not([type="checkbox"]),body.studio-mode .studio-earn-wizard [data-wizard-step] select,body.studio-mode .studio-earn-wizard [data-wizard-step] textarea{width:100%;min-height:42px;padding:10px 12px;border:1px solid #383838;border-radius:9px;background:#101010;color:#fff;font:inherit;font-size:14px}
+body.studio-mode .studio-earn-wizard [data-wizard-step] textarea{resize:vertical}
+body.studio-mode .studio-earn-wizard [data-wizard-step] input[readonly]{color:#aaa;background:#191919}
+body.studio-mode .studio-earn-wizard [data-wizard-step] .studio-earn-confirm{display:flex;align-items:flex-start;gap:9px;margin:13px 0;color:#ddd;font-size:13px;line-height:1.5}
+body.studio-mode .studio-earn-wizard [data-wizard-step] .studio-earn-confirm input{margin-top:2px;accent-color:#ffd600}
+@media(max-width:760px){body.studio-mode .studio-earn-wizard-track{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){body.studio-mode .studio-earn-wizard-track{grid-template-columns:1fr 1fr;gap:6px}body.studio-mode .studio-earn-wizard-track span{font-size:10px;padding:9px 5px}}
