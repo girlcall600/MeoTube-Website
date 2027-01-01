@@ -2938,7 +2938,14 @@ async function handleAccountMenuAction(action) {
     updateAuthButton(null);
     setView("home");
   } else if (action === "studio") {
-    await loadOwnVideos();
+    // Open the signed-in creator's channel workspace, then land on the Studio dashboard.
+    await openOwnChannel();
+    const ownChannel = activeChannelData?.channel;
+    if (ownChannel && currentSession?.user?.id === ownChannel.user_id) {
+      renderChannelCustomization("profile");
+      const dashboardButton = grid.querySelector('[data-studio-nav="dashboard"]');
+      if (dashboardButton) dashboardButton.click();
+    }
   } else if (action === "family") {
     showAccountDialog("Family Centre",
       '<p>Family Centre is not yet connected to guardian accounts on MeoTube.</p>' +
