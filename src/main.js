@@ -2196,7 +2196,28 @@ function renderStudioEarn(content, channel, videos) {
   const wizardNext=content.querySelector("[data-wizard-next]");
   const wizardBack=content.querySelector("[data-wizard-back]");
   const showWizardStep=step=>{wizardStep=step;wizardSteps.forEach((panel,index)=>panel.hidden=index!==step);content.querySelector("[data-wizard-count]").textContent="Page "+(step+1)+" of 6";content.querySelectorAll("[data-wizard-indicator]").forEach((item,index)=>item.classList.toggle("active",index===step));wizardBack.hidden=step===0;wizardNext.hidden=step===5;wizardNext.textContent=step===4?"Review Application":"Next";};
-  const openWizard=()=>{wizard.hidden=false;content.querySelectorAll("[data-earn-panel]").forEach(panel=>panel.hidden=true);showWizardStep(0);wizard.scrollIntoView({behavior:"smooth",block:"start"});};
+  const openWizard=()=>{
+    if(Boolean(latestProgress?.is_demonetized)){
+      for(const selector of [
+        "[data-creator-full-name]","[data-user-info-mobile]","[data-user-info-country]","[data-user-info-address]",
+        "[data-channel-info-country]","[data-tax-payee]","[data-tax-country]","[data-tax-id]",
+        "[data-tax-class]","[data-payment-currency]","[data-tax-notes]","[data-monetization-notes]"
+      ]){
+        const field=content.querySelector(selector);
+        if(field)field.value="";
+      }
+      content.querySelectorAll("[data-pref-format]").forEach(field=>{field.checked=false;});
+      const agreement=content.querySelector("[data-agreement-confirm]");
+      if(agreement)agreement.checked=false;
+      if(bankForm){bankForm.reset();setBankForm(null);}
+      if(bankStatus)bankStatus.textContent="Re-enter required";
+      if(bankMessage)bankMessage.textContent="For a new application after demonetization, enter and save the complete payout account details again.";
+    }
+    wizard.hidden=false;
+    content.querySelectorAll("[data-earn-panel]").forEach(panel=>panel.hidden=true);
+    showWizardStep(0);
+    wizard.scrollIntoView({behavior:"smooth",block:"start"});
+  };
   content.querySelector("[data-wizard-cancel]")?.addEventListener("click",()=>{wizard.hidden=true;content.querySelectorAll("[data-earn-panel]").forEach(panel=>panel.hidden=panel.dataset.earnPanel!=="overview");});
   wizardBack?.addEventListener("click",()=>showWizardStep(Math.max(0,wizardStep-1)));
   const buildApplicationReview=()=>{
@@ -2373,9 +2394,6 @@ function renderStudioEarn(content, channel, videos) {
       if (alreadySubmitted) {
         applyButton.textContent = "Application already submitted";
         applyNote.textContent = "An application is already pending or approved.";
-      } else if (Boolean(data.is_demonetized)) {
-        applyButton.textContent = "Application unavailable";
-        applyNote.textContent = "The channel is currently demonetized. A new application can be submitted after an administrator restores monetization.";
       } else if (activeStrike) {
         applyButton.textContent = "Application unavailable";
         const expiry = data.strike_expires_at ? new Date(data.strike_expires_at).toLocaleString() : "";
@@ -2392,10 +2410,12 @@ function renderStudioEarn(content, channel, videos) {
         applyButton.textContent = "Complete requirements first";
         applyNote.textContent = "Finish the remaining monetization requirements to enable the application.";
       } else if (data.can_apply) {
-        applyButton.textContent = "Apply for monetization";
-        applyNote.textContent = data.reused_content_status === "not_checked" || data.reused_content_status === "unable_to_check"
-          ? "External matching is not fully available yet. Your application will still undergo administrator review."
-          : "Your channel meets the current requirements and can submit an application for review.";
+        applyButton.textContent = data.is_demonetized ? "Reapply for monetization" : "Apply for monetization";
+        applyNote.textContent = data.is_demonetized
+          ? "Your channel is still demonetized. Complete all six application pages again and submit a new application. Monetization can only be restored after administrator approval."
+          : (data.reused_content_status === "not_checked" || data.reused_content_status === "unable_to_check"
+            ? "External matching is not fully available yet. Your application will still undergo administrator review."
+            : "Your channel meets the current requirements and can submit an application for review.");
       }
     }
     content.querySelector('[data-earn-metric="subscribers"]').textContent = Number(data.subscribers || 0).toLocaleString();
