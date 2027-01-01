@@ -2648,6 +2648,7 @@ function renderChannelCustomization(tab = "profile") {
     '<button type="button" data-link-remove="'+i+'" aria-label="Remove link">×</button></div>').join("");
   grid.classList.add("channel-view-grid");
   grid.innerHTML = '<section class="studio-customize">'+
+    '<header class="studio-topbar"><button type="button" class="studio-topbar-icon" data-studio-menu aria-label="Toggle navigation" title="Menu">☰</button><a class="studio-brand" href="#" data-studio-brand>◉ <strong>MeoTube</strong> <span>Studio</span></a><div class="studio-topbar-search"><input type="search" data-studio-search-input placeholder="Search your channel" aria-label="Search Studio dashboard" hidden><button type="button" class="studio-topbar-icon" data-studio-search aria-label="Search" title="Search">⌕</button></div><button type="button" class="studio-topbar-help" data-studio-help>Help ?</button><button type="button" class="studio-topbar-ask" data-studio-ask>Ask Studio</button><button type="button" class="studio-topbar-create" data-studio-create>＋ Create</button></header>'+
 
     '<aside class="studio-rail" aria-label="Studio navigation">'+
     '<button type="button" class="studio-rail-profile" title="Channel profile" data-studio-nav="profile"><span class="studio-rail-avatar">'+(ch.avatar_url?'<img src="'+safe(ch.avatar_url)+'" alt="">':'<span>'+safe((ch.channel_name||"M").slice(0,1).toUpperCase())+'</span>')+'</span><span class="studio-rail-profile-name">'+safe(ch.channel_name||"My channel")+'</span></button>'+
@@ -2663,7 +2664,7 @@ function renderChannelCustomization(tab = "profile") {
     '<button type="button" class="studio-nav-link studio-rail-feedback" data-account-action="feedback" aria-label="Send feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H9l-5 3v-14Z"/><path d="M12 8v4"/><path d="M12 14.8h.01"/></svg><span>Send feedback</span></button>'+
     '</div>'+
     '</aside>'+
-    '<div class="studio-main"><div class="studio-heading"><div><h1>Channel customization</h1><p>Customize how your channel looks to viewers.</p></div>'+
+    '<div class="studio-main"><div class="studio-heading"><div><h1>Channel dashboard</h1><p>Welcome to your MeoTube creator workspace.</p></div>'+
     '<div class="studio-heading-actions"><button type="button" data-studio-view>View channel</button><button type="button" data-studio-cancel>Cancel</button><button type="button" class="studio-publish" data-studio-publish>Publish</button></div></div>'+
     '<nav class="studio-tabs"><button type="button" data-studio-tab="profile" class="'+(tab==="profile"?"active":"")+'">Profile</button><button type="button" data-studio-tab="home" class="'+(tab==="home"?"active":"")+'">Home tab</button></nav>'+
     (tab==="profile" ?
@@ -2692,6 +2693,13 @@ function renderChannelCustomization(tab = "profile") {
     '<div class="studio-home-section-list" data-home-section-list>'+s.homeLayout.map((section,index)=>renderHomeLayoutEditorCard(section,index,s.homeLayout,ch,activeChannelData.videos||[],activeChannelData.playlists||[])).join("")+'</div>'+
     '<p class="studio-home-limit-note">You can add up to 17 sections. Disabled sections are saved but hidden from viewers until enabled.</p></div>')+
     '</div></section>';
+  grid.querySelector("[data-studio-menu]")?.addEventListener("click",()=>grid.querySelector(".studio-customize")?.classList.toggle("studio-rail-collapsed"));
+  grid.querySelector("[data-studio-brand]")?.addEventListener("click",e=>{e.preventDefault();grid.querySelector('[data-studio-nav="dashboard"]')?.click();});
+  grid.querySelector("[data-studio-create]")?.addEventListener("click",()=>grid.querySelector('[data-studio-nav="content"]')?.click());
+  grid.querySelector("[data-studio-help]")?.addEventListener("click",()=>alert("MeoTube Creator Studio: use the left navigation to manage your videos, analytics, comments and monetization."));
+  grid.querySelector("[data-studio-ask]")?.addEventListener("click",()=>alert("Ask Studio assistant is not connected yet."));
+  grid.querySelector("[data-studio-search]")?.addEventListener("click",()=>{const input=grid.querySelector("[data-studio-search-input]");input.hidden=!input.hidden;if(!input.hidden)input.focus();else input.value="";});
+  grid.querySelector("[data-studio-search-input]")?.addEventListener("input",e=>{const term=e.target.value.trim().toLowerCase();grid.querySelectorAll(".studio-dash-card").forEach(card=>card.hidden=!!term&&!card.textContent.toLowerCase().includes(term));});
   grid.querySelectorAll("[data-studio-tab]").forEach(b=>b.addEventListener("click",()=>renderChannelCustomization(b.dataset.studioTab)));
   if(tab==="home")bindHomeLayoutEditor();
   grid.querySelectorAll("[data-studio-nav]").forEach(button=>button.addEventListener("click",()=>{
