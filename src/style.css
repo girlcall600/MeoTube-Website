@@ -2537,3 +2537,9 @@ body.studio-mode .studio-earn-wizard [data-wizard-step] .studio-earn-confirm inp
  .music-track-main audio{height:31px}
  .music-upload-dialog{width:calc(100% - 14px);max-height:92dvh}
 }
+
+/* Keep the Earn page focused by hiding Studio search/help/ask/create actions. */
+.studio-customize.studio-earn-clean-header .studio-topbar-search,
+.studio-customize.studio-earn-clean-header .studio-topbar-help,
+.studio-customize.studio-earn-clean-header .studio-topbar-ask,
+.studio-customize.studio-earn-clean-header .studio-topbar-create{display:none!important}
