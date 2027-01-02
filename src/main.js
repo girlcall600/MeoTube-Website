@@ -2197,19 +2197,35 @@ async function openMusicPlayer(trackId, pushRoute = true) {
   const cover = track.coverPlaybackUrl
     ? '<img class="music-player-cover" src="' + safe(track.coverPlaybackUrl) + '" alt="' + safe(track.title || "Audio cover") + '">'
     : '<div class="music-player-cover music-player-cover-fallback">♫</div>';
+  const brandLetters = "MEOTUBE".split("").map((letter, index) =>
+    '<span style="--letter-index:' + index + '">' + letter + '</span>').join("");
+  const tagText = Array.isArray(track.tags) ? track.tags.join(", ") : String(track.tags || "");
   grid.innerHTML = '<section class="music-player-page">' +
     '<button class="music-player-back" type="button" data-audio-back>← Back to browsing</button>' +
-    '<div class="music-player-main">' + cover +
-    '<div class="music-player-details"><p class="music-player-eyebrow">MEOTUBE AUDIO</p><h2>' + safe(track.title || "Untitled track") + '</h2>' +
-    '<p class="music-player-artist">' + safe(track.artist || "Unknown artist") + '</p>' +
-    '<p class="music-player-meta">' + safe(track.album || "Single") + (track.category ? ' · ' + safe(track.category) : '') + '</p>' +
+    '<div class="music-player-stage">' +
+    '<div class="music-player-brand" aria-label="MEOTUBE">' + brandLetters + '</div>' +
+    '<div class="music-player-center">' + cover +
+    '<div class="music-player-wave" aria-hidden="true">' + Array.from({length: 30}, (_, index) => '<i style="--bar-index:' + index + '"></i>').join("") + '</div>' +
     (track.audioPlaybackUrl ? '<audio class="music-player-audio" controls autoplay preload="metadata" src="' + safe(track.audioPlaybackUrl) + '"></audio>' :
       '<p class="music-track-unavailable">Audio is not currently available.</p>') +
+    '<div class="music-player-title-row"><h2>' + safe(track.title || "Untitled track") + '</h2>' +
+    '<details class="music-player-info"><summary aria-label="Show audio details" title="Audio details">···</summary>' +
+    '<div class="music-player-info-panel"><h3>Audio details</h3><p><strong>Artist</strong><span>' + safe(track.artist || "Unknown artist") + '</span></p>' +
+    '<p><strong>Album</strong><span>' + safe(track.album || "Not specified") + '</span></p>' +
+    '<p><strong>Category</strong><span>' + safe(track.category || "Not specified") + '</span></p>' +
+    '<p><strong>Description</strong><span>' + safe(track.description || "No description provided.") + '</span></p>' +
+    (tagText ? '<p><strong>Tags</strong><span>' + safe(tagText) + '</span></p>' : '') +
+    '<p><strong>Copyright</strong><span>' + safe(musicCopyrightLabel(track.copyright_status)) + '</span></p></div></details></div>' +
+    '<p class="music-player-artist">' + safe(track.artist || "Unknown artist") + '</p>' +
     '</div></div>' +
     '<section class="music-recommendations"><div class="music-feed-heading"><h2>Recommended Audios</h2><span>' + recommendations.length + ' tracks</span></div>' +
     renderMusicTrackCards(recommendations, "No recommended audios are available yet.") + '</section></section>';
   status.textContent = "Audio ready";
   const player = grid.querySelector(".music-player-audio");
+  const stage = grid.querySelector(".music-player-stage");
+  player?.addEventListener("play", () => stage?.classList.add("is-playing"));
+  player?.addEventListener("pause", () => stage?.classList.remove("is-playing"));
+  player?.addEventListener("ended", () => stage?.classList.remove("is-playing"));
   player?.addEventListener("error", () => { status.textContent = "Playback unavailable"; });
 }
 async function fetchPublicMusicTracks() {
