@@ -2185,25 +2185,108 @@ async function fetchPublicMusicTracks() {
   return { data: rows, error: null };
 }
 
-async function appendMusicSearchResults(term) {
+function searchTextMatches(value, term) {
+  return String(value || "").toLocaleLowerCase().includes(term);
+}
+
+function rankSearchResult(item, term) {
+  const title = String(item.title || "").toLocaleLowerCase();
+  if (title === term) return 0;
+  if (title.startsWith(term)) return 1;
+  if (title.includes(term)) return 2;
+  const tags = Array.isArray(item.tags) ? item.tags.join(" ") : item.tags;
+  if (searchTextMatches(tags, term) || searchTextMatches(item.hashtags, term)) return 3;
+  if (searchTextMatches(item.description, term)) return 4;
+  if (searchTextMatches(item.artist, term) || searchTextMatches(item.album, term) || searchTextMatches(item.category, term)) return 5;
+  return 99;
+}
+
+async function fetchAllPublicSearchVideos() {
+  const rows = [];
+  const pageSize = 500;
+  for (let from = 0; ; from += pageSize) {
+    const result = await supabase.from("videos")
+      .select("id,title,description,tags,hashtags,category,thumbnail_url,created_at,views_count,is_short,is_live,channel_id,channels(channel_name,handle,avatar_url)")
+      .eq("status", "approved")
+      .eq("moderation_status", "approved")
+      .eq("visibility", "public")
+      .order("created_at", { ascending: false })
+      .range(from, from + pageSize - 1);
+    if (result.error) return { data: null, error: result.error };
+    const batch = result.data || [];
+    rows.push(...batch);
+    if (batch.length < pageSize) break;
+  }
+  return { data: filterHiddenVideos(rows), error: null };
+}
+
+async function appendMusicSearchResults(term, heading = "Audio results") {
   if (!supabase || !term) return;
-  const normalizedTerm = term.trim().toLocaleLowerCase();
-  if (!normalizedTerm) return;
   const result = await fetchPublicMusicTracks();
   if (result.error) {
     console.warn("MeoTube music search:", result.error);
+    grid.insertAdjacentHTML("beforeend", '<div class="empty">Audio search is temporarily unavailable.</div>');
     return;
   }
-  const matchingTracks = (result.data || []).filter(track => {
-    const searchable = [
-      track.title, track.artist, track.album, track.description, track.category,
-      ...(Array.isArray(track.tags) ? track.tags : [])
-    ].join(" ").toLocaleLowerCase();
-    return searchable.includes(normalizedTerm);
-  });
+  const matchingTracks = (result.data || [])
+    .filter(track => rankSearchResult(track, term) < 99)
+    .sort((a, b) => rankSearchResult(a, term) - rankSearchResult(b, term));
   const tracks = await prepareMusicTracks(matchingTracks);
-  grid.insertAdjacentHTML("beforeend", '<section class="music-feed-section music-search-section"><div class="music-feed-heading"><h2>Audio results</h2><span>' + tracks.length + ' tracks</span></div>' +
+  grid.insertAdjacentHTML("beforeend", '<section class="music-feed-section music-search-section"><div class="music-feed-heading"><h2>' + safe(heading) + '</h2><span>' + tracks.length + ' tracks</span></div>' +
     renderMusicTrackCards(tracks, "No matching audio tracks.") + '</section>');
+}
+
+async function runGlobalSearch(rawTerm) {
+  const term = String(rawTerm || "").trim().toLocaleLowerCase();
+  if (!term || !supabase) return;
+  title.textContent = "Search results";
+  status.textContent = "Searching videos and audio…";
+  if (shortsShelf) shortsShelf.hidden = true;
+  grid.innerHTML = '<div class="empty"><strong>Searching MeoTube…</strong><span>Checking titles, tags, hashtags and descriptions.</span></div>';
+  const videoResult = await fetchAllPublicSearchVideos();
+  if (videoResult.error) {
+    console.error("MeoTube video search:", videoResult.error);
+    grid.innerHTML = '<div class="empty"><strong>Video search is unavailable</strong><span>' + safe(videoResult.error.message || "Please try again.") + '</span></div>';
+    await appendMusicSearchResults(term);
+    status.textContent = "Connected";
+    return;
+  }
+  const videos = (videoResult.data || [])
+    .map(video => ({ video, rank: rankSearchResult(video, term) }))
+    .filter(item => item.rank < 99)
+    .sort((a, b) => a.rank - b.rank || new Date(b.video.created_at || 0) - new Date(a.video.created_at || 0))
+    .map(item => item.video);
+  loadedVideos = videos;
+  grid.innerHTML = "";
+  if (videos.length) {
+    const titleMatches = videos.filter(v => rankSearchResult(v, term) <= 2);
+    const metadataMatches = videos.filter(v => rankSearchResult(v, term) > 2);
+    if (titleMatches.length) {
+      grid.insertAdjacentHTML("beforeend", '<section class="search-video-section"><div class="music-feed-heading"><h2>Videos matching title</h2><span>' + titleMatches.length + '</span></div></section>');
+      const section = grid.lastElementChild;
+      const holder = document.createElement("div");
+      holder.className = "search-video-results";
+      section.appendChild(holder);
+      const previousGrid = grid;
+      const originalAppend = previousGrid.insertAdjacentHTML.bind(previousGrid);
+      // Render through the existing video-card renderer without changing its behavior.
+      const savedGridHtml = grid.innerHTML;
+      renderVideos(titleMatches);
+      const titleCards = grid.innerHTML;
+      grid.innerHTML = savedGridHtml + titleCards;
+    }
+    if (metadataMatches.length) {
+      grid.insertAdjacentHTML("beforeend", '<section class="search-video-section"><div class="music-feed-heading"><h2>Videos matching tags, hashtags or description</h2><span>' + metadataMatches.length + '</span></div></section>');
+      const savedGridHtml = grid.innerHTML;
+      renderVideos(metadataMatches);
+      const metadataCards = grid.innerHTML;
+      grid.innerHTML = savedGridHtml + metadataCards;
+    }
+  } else {
+    grid.insertAdjacentHTML("beforeend", '<div class="empty"><strong>No matching videos</strong><span>Checking audio results below.</span></div>');
+  }
+  await appendMusicSearchResults(term);
+  status.textContent = "Connected";
 }
 
 async function loadMusicHomeShelf() {
@@ -4198,16 +4281,10 @@ document.querySelectorAll("[data-category]").forEach((b) => b.addEventListener("
 
 $("#search-form").addEventListener("submit", async (event) => {
   event.preventDefault();
-  const term = $("#search-input").value.trim().toLowerCase();
+  const term = $("#search-input").value.trim();
   if (!term) return;
   saveRoute({ page: "search", q: term }, "push");
-  title.textContent = "Search results";
-  if (shortsShelf) shortsShelf.hidden = true;
-  renderVideos(loadedVideos.filter((v) =>
-    (v.title || "").toLowerCase().includes(term) ||
-    (v.description || "").toLowerCase().includes(term)
-  ));
-  await appendMusicSearchResults(term);
+  await runGlobalSearch(term);
 });
 
 $("#header-profile")?.addEventListener("click", async (event) => {
@@ -5021,11 +5098,7 @@ async function restoreRouteFromUrl() {
     const term = (params.get("q") || "").trim().toLowerCase();
     if (term) {
       $("#search-input").value = params.get("q") || "";
-      await loadVideos();
-      title.textContent = "Search results";
-      if (shortsShelf) shortsShelf.hidden = true;
-      renderVideos(loadedVideos.filter(v => (v.title || "").toLowerCase().includes(term) || (v.description || "").toLowerCase().includes(term)));
-      await appendMusicSearchResults(term);
+      await runGlobalSearch(term);
     }
     return;
   }
