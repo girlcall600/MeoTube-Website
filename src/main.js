@@ -4343,15 +4343,21 @@ async function openMusicUploadDialog(selectedFiles = null, directUpload = false)
       pickerDialog.className = "action-dialog upload-dialog music-file-picker-dialog";
       pickerDialog.innerHTML = '<form id="music-file-picker-form" class="action-dialog-form"><div class="upload-dialog-heading"><h3>Upload Music</h3><button type="button" id="close-music-file-picker" aria-label="Close">×</button></div>' +
         '<div class="upload-drop-area"><div class="upload-arrow">↑</div><p>Drag and drop audio files to upload</p><label class="select-files-button">Select files<input name="audio" type="file" accept=".mp3,.m4a,.aac,.flac,.ogg,.opus,.wav,.webm,audio/mpeg,audio/mp4,audio/aac,audio/flac,audio/ogg,audio/opus,audio/wav,audio/webm" multiple required></label><small>Choose 1 to 5 audio files · MP3, M4A, AAC, FLAC, OGG, OPUS, WAV or WebM · Max 100 MB each</small></div>' +
-        '<p id="music-file-picker-message" role="status"></p><div class="action-dialog-buttons"><button id="cancel-music-file-picker" type="button" class="library-action">Close</button><button id="add-music-to-upload-list" type="submit" class="library-action primary">Add to upload list</button></div></form>';
+        '<label class="music-rights-confirm"><input name="rights_confirmed" type="checkbox" required> I confirm that I own these audio files or have permission to upload and share them.</label><p id="music-file-picker-message" role="status"></p><div class="action-dialog-buttons"><button id="cancel-music-file-picker" type="button" class="library-action">Close</button><button id="add-music-to-upload-list" type="button" class="library-action primary" disabled>Select audio files</button></div></form>';
       document.body.appendChild(pickerDialog);
       const pickerForm = $("#music-file-picker-form");
       const picker = pickerForm.elements.audio;
-      const chooseFiles = () => picker.click();
-      const updatePickerMessage = () => {
-        const count = picker.files?.length || 0;
-        $("#music-file-picker-message").textContent = count ? count + " audio file(s) selected. Starting upload…" : "";
+      const chooseFiles = () => {
+        if (!pickerForm.elements.rights_confirmed.checked) {
+          $("#music-file-picker-message").textContent = "Please confirm that you own these audio files or have permission to upload them.";
+          return;
+        }
+        picker.click();
       };
+      const selectButton = $("#add-music-to-upload-list");
+      const rightsCheck = pickerForm.elements.rights_confirmed;
+      rightsCheck.addEventListener("change", () => { selectButton.disabled = !rightsCheck.checked; });
+      selectButton.addEventListener("click", chooseFiles);
       picker.addEventListener("change", async () => {
         const files = Array.from(picker.files || []);
         const message = $("#music-file-picker-message");
@@ -4372,7 +4378,7 @@ async function openMusicUploadDialog(selectedFiles = null, directUpload = false)
       pickerDialog.addEventListener("click", event => { if (event.target === pickerDialog) pickerDialog.close(); });
       const area = pickerDialog.querySelector(".upload-drop-area");
       area.addEventListener("click", event => {
-        if (event.target !== picker) chooseFiles();
+        if (!event.target.closest(".select-files-button")) chooseFiles();
       });
       area.addEventListener("dragover", event => { event.preventDefault(); area.classList.add("dragging"); });
       area.addEventListener("dragleave", () => area.classList.remove("dragging"));
