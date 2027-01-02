@@ -2311,6 +2311,7 @@ async function openMusicPlayer(trackId, pushRoute = true) {
   status.textContent = "Audio ready";
   const player = grid.querySelector(".music-player-audio");
   const stage = grid.querySelector(".music-player-stage");
+  if (player) player.dataset.trackId = String(track.id);
   player?.addEventListener("play", () => stage?.classList.add("is-playing"));
   player?.addEventListener("pause", () => stage?.classList.remove("is-playing"));
   player?.addEventListener("ended", () => {
@@ -2331,7 +2332,7 @@ async function openMusicPlayer(trackId, pushRoute = true) {
     void fetchMusicSponsoredAd().then(ad => {
       const currentPlayer = grid.querySelector(".music-player-audio");
       const currentCover = grid.querySelector(".music-player-center .music-player-cover");
-      if (!ad || String(currentPlayer?.dataset.trackId || currentTrackId) !== currentTrackId || !currentCover) return;
+      if (!ad || currentPlayer?.dataset.trackId !== currentTrackId || !currentCover) return;
       const adMarkup = ad.media_type === "video"
         ? '<div class="music-player-ad-frame"><span class="music-player-ad-label">Sponsored</span><video class="music-player-ad-media" src="' + safe(ad.mediaPlaybackUrl) + '" poster="' + safe(ad.thumbnailPlaybackUrl || "") + '" autoplay muted loop playsinline preload="metadata"></video></div>'
         : '<div class="music-player-ad-frame"><span class="music-player-ad-label">Sponsored</span><img class="music-player-ad-media" src="' + safe(ad.thumbnailPlaybackUrl || ad.mediaPlaybackUrl) + '" alt="' + safe(ad.title || "Sponsored ad") + '"></div>';
