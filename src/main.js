@@ -2186,7 +2186,7 @@ async function loadMusicHomeShelf() {
   const requestedCategory = category;
   if (!supabase || view !== "home" || !["All", "Music"].includes(requestedCategory)) return;
   let query = supabase.from("music_tracks")
-    .select("id,title,artist,description,audio_url,cover_url,category,duration_seconds,play_count,created_at,channel_id")
+    .select("id,title,artist,description,audio_url,cover_url,category,duration_seconds,play_count,copyright_status,created_at,channel_id")
     .eq("status", "approved").eq("moderation_status", "approved")
     .eq("visibility", "public").in("copyright_status", ["pending", "cleared", "claimed"]);
   if (requestedCategory === "Music") query = query.eq("category", "Music");
@@ -2235,7 +2235,7 @@ async function renderStudioAudio(content) {
     const rows=tracks.filter(t=>(!category||t.category===category)&&(!term||[t.title,t.artist,t.album,t.category].some(v=>(v||"").toLowerCase().includes(term))));
     results.innerHTML=rows.length?rows.map(t=>{
       const url=t.audioPlaybackUrl||"";
-      return '<article class="studio-audio-card">'+(t.cover_url?'<img src="'+safe(t.cover_url)+'" alt="" loading="lazy">':'<div class="studio-audio-cover">♫</div>')+'<div class="studio-audio-info"><strong>'+safe(t.title||"Untitled track")+'</strong><small>'+safe(t.artist||"Unknown artist")+' · '+safe(t.category||"Music")+'</small>'+(url?'<audio controls preload="none" src="'+safe(url)+'"></audio>':'<small>Audio URL unavailable</small>')+'</div></article>';
+      return '<article class="studio-audio-card">'+(t.cover_url?'<img src="'+safe(t.cover_url)+'" alt="" loading="lazy">':'<div class="studio-audio-cover">♫</div>')+'<div class="studio-audio-info"><strong>'+safe(t.title||"Untitled track")+'</strong><small>'+safe(t.artist||"Unknown artist")+' · '+safe(t.category||"Music")+' · '+safe(musicCopyrightLabel(t.copyright_status))+'</small>'+(url?'<audio controls preload="none" src="'+safe(url)+'"></audio>':'<small>Audio URL unavailable</small>')+'</div></article>';
     }).join(""):'<p class="studio-note">No tracks match your search.</p>';
   };
   content.querySelector("[data-audio-search]")?.addEventListener("input",render);
@@ -3944,7 +3944,7 @@ const websiteUploadQueue = [];
 let websiteUploadBusy = false;
 
 function uploadQueueStatus(item) {
-  return item.status === "done" ? "Uploaded · published · Copyright status pending" :
+  return item.status === "done" ? "Uploaded · awaiting review" :
     item.status === "uploading" ? "Uploading…" :
     item.status === "error" ? "Failed" : "Ready";
 }
@@ -4532,7 +4532,7 @@ function renderMusicUploadQueue() {
     const progress = Math.max(0, Math.min(100, Number(item.progress) || 0));
     const showProgress = item.status === "uploading" || item.status === "done";
     return '<div class="upload-queue-item music-upload-queue-item"><span class="upload-queue-thumb">♫</span><span class="upload-queue-copy"><strong>' +
-      safe(item.title) + '</strong><small>' + safe(item.status === "done" ? "Uploaded · awaiting review" :
+      safe(item.title) + '</strong><small>' + safe(item.status === "done" ? "Uploaded · published · Copyright status pending" :
         item.status === "uploading" ? (item.stage || "Uploading…") + " " + progress + "%" :
         item.status === "error" ? "Failed: " + (item.error || "Upload failed") : "Waiting") +
       '</small>' + (showProgress ? '<span class="music-upload-progress"><span style="width:' + (item.status === "done" ? 100 : progress) + '%"></span></span>' : '') +
