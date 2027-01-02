@@ -2584,7 +2584,7 @@ body.studio-mode .studio-settings-content .studio-upload-field select:focus{
 .music-player-back{justify-self:start;border:1px solid #383838;border-radius:9px;background:#1b1b1b;color:#eee;padding:9px 13px;cursor:pointer}
 .music-player-main{display:grid;grid-template-columns:minmax(180px,300px) minmax(0,1fr);align-items:center;gap:26px;padding:22px;border:1px solid #303030;border-radius:16px;background:linear-gradient(135deg,#202020,#141414)}
 .music-player-cover{width:100%;aspect-ratio:1;object-fit:cover;border-radius:13px;background:#292929;box-shadow:0 12px 34px #0008}
-.music-player-cover-fallback{display:grid;place-items:center;color:#ffd600;font-size:100px}
+.music-player-cover-fallback{display:grid;place-items:center;color:#ffd600;font-size:130px;line-height:1}
 .music-player-details{min-width:0}
 .music-player-eyebrow{color:#ffd600;font-size:11px;font-weight:750;letter-spacing:2px}
 .music-player-details h2{margin:8px 0;color:#fff;font-size:clamp(22px,4vw,34px);overflow-wrap:anywhere}
