@@ -831,10 +831,51 @@ function openStudioSettings(channelIdOverride = null) {
       };
       panel.innerHTML =
         '<div class="studio-channel-tabs" role="tablist"><button type="button" class="active" data-upload-tab="basic">Basic info</button>' +
+        '<button type="button" data-upload-tab="music">Music defaults</button>' +
         '<button type="button" data-upload-tab="advanced">Advanced settings</button></div><div data-upload-panel></div>';
       renderUploadBasic();
+      const musicPrefsKey = "meotube_music_defaults_" + channelId;
+      let musicPrefs = {};
+      try { musicPrefs = JSON.parse(localStorage.getItem(musicPrefsKey) || "{}"); } catch (_) {}
+      let musicTags = Array.isArray(musicPrefs.tags) ? [...musicPrefs.tags] : [];
+      const renderMusicDefaults = () => {
+        panel.querySelectorAll("[data-upload-tab]").forEach(item => item.classList.toggle("active", item.dataset.uploadTab === "music"));
+        panel.querySelector("[data-upload-panel]").innerHTML =
+          '<section class="studio-advanced-group"><h3>Default music details</h3><p>These values are applied when you open Upload Music. A blank title uses each audio filename.</p>' +
+          '<label class="studio-upload-field">Default title<input type="text" name="music-default-title" maxlength="200" value="' + safe(musicPrefs.title || "") + '" placeholder="Leave blank to use audio filename"></label>' +
+          '<label class="studio-upload-field">Default description<textarea name="music-default-description" rows="5" maxlength="5000" placeholder="Add a default music description...">' + safe(musicPrefs.description || "") + '</textarea></label>' +
+          '<div class="studio-upload-grid"><label class="studio-upload-field">Artist<input type="text" name="music-default-artist" maxlength="150" value="' + safe(musicPrefs.artist || "") + '" placeholder="Default artist"></label>' +
+          '<label class="studio-upload-field">Album<input type="text" name="music-default-album" maxlength="150" value="' + safe(musicPrefs.album || "") + '" placeholder="Default album"></label>' +
+          '<label class="studio-upload-field">Category<select name="music-default-category"><option value="Music">Music</option><option value="Islamic">Islamic</option><option value="General">General</option></select></label></div></section>' +
+          '<div class="studio-settings-section-title studio-keywords-heading"><div><h3>Default tags</h3><p>These tags will be added to every new music upload.</p></div><button type="button" data-music-tags-clear aria-label="Clear all music tags">×</button></div>' +
+          '<div class="studio-keywords-box studio-upload-tags-box"><div class="studio-keywords-chips" data-music-tags></div><input type="text" data-music-tag-input maxlength="100" placeholder="Add a tag and press Enter or comma"></div>' +
+          '<p class="studio-channel-help">Saved separately from your video upload defaults.</p>';
+        panel.querySelector('[name="music-default-category"]').value = musicPrefs.category || "Music";
+        const tagHost = panel.querySelector("[data-music-tags]");
+        const drawMusicTags = () => {
+          tagHost.innerHTML = musicTags.map((tag,index) => '<span class="studio-keyword-chip">' + safe(tag) +
+            '<button type="button" data-music-tag-remove="' + index + '" aria-label="Remove ' + safe(tag) + '">×</button></span>').join("");
+          tagHost.querySelectorAll("[data-music-tag-remove]").forEach(remove => remove.addEventListener("click", () => {
+            musicTags.splice(Number(remove.dataset.musicTagRemove),1); drawMusicTags();
+          }));
+        };
+        const tagInput = panel.querySelector("[data-music-tag-input]");
+        const addMusicTag = () => {
+          const tag = tagInput.value.trim().replace(/,$/,"");
+          if (tag && !musicTags.some(item => item.toLowerCase() === tag.toLowerCase())) musicTags.push(tag);
+          tagInput.value = ""; drawMusicTags();
+        };
+        tagInput.addEventListener("keydown", event => {
+          if (event.key === "Enter" || event.key === ",") { event.preventDefault(); addMusicTag(); }
+          else if (event.key === "Backspace" && !tagInput.value && musicTags.length) { musicTags.pop(); drawMusicTags(); }
+        });
+        tagInput.addEventListener("blur", addMusicTag);
+        panel.querySelector("[data-music-tags-clear]").addEventListener("click", () => { musicTags = []; drawMusicTags(); });
+        drawMusicTags();
+      };
       panel.querySelectorAll("[data-upload-tab]").forEach(tab => tab.addEventListener("click", () => {
         if (tab.dataset.uploadTab === "basic") { renderUploadBasic(); return; }
+        if (tab.dataset.uploadTab === "music") { renderMusicDefaults(); return; }
         panel.querySelectorAll("[data-upload-tab]").forEach(item => item.classList.toggle("active", item === tab));
         panel.querySelector("[data-upload-panel]").innerHTML =
           '<section class="studio-advanced-group"><label class="studio-upload-check"><input type="checkbox" name="upload-chapters"><span><strong>Allow automatic chapters and key moments</strong><small>MeoTube may identify useful sections in your video. You can edit chapters for each upload.</small></span></label></section>' +
@@ -1311,6 +1352,23 @@ function openStudioSettings(channelIdOverride = null) {
         moderation: fieldValue("upload-moderation", existingUpload.moderation || "basic")
       };
       localStorage.setItem("meotube_upload_defaults_" + channelId, JSON.stringify(uploadData));
+    }
+    const musicDefaultsPanel = dialog.querySelector('[name="music-default-title"]')?.closest("[data-upload-panel]");
+    if (musicDefaultsPanel) {
+      const musicField = (name, fallback) => musicDefaultsPanel.querySelector('[name="' + name + '"]')?.value ?? fallback;
+      const musicTagHost = musicDefaultsPanel.querySelector("[data-music-tags]");
+      const savedMusicTags = musicTagHost
+        ? Array.from(musicTagHost.querySelectorAll(".studio-keyword-chip")).map(chip => chip.firstChild.textContent.trim())
+        : (Array.isArray(musicPrefs.tags) ? musicPrefs.tags : []);
+      const musicData = {
+        title: musicField("music-default-title", musicPrefs.title || ""),
+        description: musicField("music-default-description", musicPrefs.description || ""),
+        artist: musicField("music-default-artist", musicPrefs.artist || ""),
+        album: musicField("music-default-album", musicPrefs.album || ""),
+        category: musicField("music-default-category", musicPrefs.category || "Music"),
+        tags: savedMusicTags
+      };
+      localStorage.setItem("meotube_music_defaults_" + channelId, JSON.stringify(musicData));
     }
     const country=dialog.querySelector('[name="channel-country"]')?.value;
     if(country){
@@ -4316,7 +4374,12 @@ async function openMusicUploadDialog() {
   }
   const form = $("#music-upload-form");
   form.reset();
-  form.elements.artist.value = channel.channel_name || "";
+  let musicDefaults = {};
+  try { musicDefaults = JSON.parse(localStorage.getItem("meotube_music_defaults_" + channel.id) || "{}"); } catch (_) {}
+  form.elements.artist.value = musicDefaults.artist || channel.channel_name || "";
+  form.elements.album.value = musicDefaults.album || "";
+  form.elements.description.value = musicDefaults.description || "";
+  form.elements.category.value = musicDefaults.category || "Music";
   $("#music-cover-preview").hidden = true;
   $("#music-cover-preview").removeAttribute("src");
   $("#music-upload-message").textContent = "";
@@ -4399,7 +4462,7 @@ async function uploadOneMusicTrack(item) {
     const inserted = await supabase.from("music_tracks").insert({
       id: trackId, user_id: userId, channel_id: item.channelId,
       title: item.title, artist: item.artist, album: item.album,
-      description: item.description,
+      description: item.description, tags: item.tags || [],
       audio_url: supabase.storage.from(bucket).getPublicUrl(audioPath).data.publicUrl,
       cover_url: coverUrl, category: item.category,
       duration_seconds: duration, play_count: 0,
@@ -4438,15 +4501,18 @@ async function startMusicUploadQueue(form) {
     message.textContent = "Thumbnail must be JPG, PNG or WebP and no larger than 5 MB.";
     return;
   }
+  let musicDefaults = {};
+  try { musicDefaults = JSON.parse(localStorage.getItem("meotube_music_defaults_" + channelId) || "{}"); } catch (_) {}
   const common = {
     channelId, artist: form.elements.artist.value.trim(),
     album: form.elements.album.value.trim(), description: form.elements.description.value.trim(),
-    category: form.elements.category.value, visibility: form.elements.visibility.value, coverFile
+    category: form.elements.category.value, visibility: form.elements.visibility.value, coverFile,
+    tags: Array.isArray(musicDefaults.tags) ? musicDefaults.tags : []
   };
   if (!common.artist) { message.textContent = "Enter an artist name."; return; }
   for (const file of files) {
     musicUploadQueue.push({
-      ...common, file, title: file.name.replace(/\\.[^.]+$/, "").trim() || file.name,
+      ...common, file, title: (musicDefaults.title || "").trim() || file.name.replace(/\\.[^.]+$/, "").trim() || file.name,
       status: "ready", error: "", stage: ""
     });
   }
