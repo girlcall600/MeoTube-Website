@@ -2143,6 +2143,13 @@ async function prepareMusicTracks(rows) {
     return { ...track, audioPlaybackUrl, coverPlaybackUrl };
   }));
 }
+function musicCopyrightLabel(status) {
+  const value = String(status || "pending").toLowerCase();
+  if (value === "claimed") return "Copyright claim reported";
+  if (value === "cleared") return "No claim recorded";
+  if (value === "rejected") return "Copyright review rejected";
+  return "Copyright status pending";
+}
 function renderMusicTrackCards(tracks, emptyMessage = "No public music tracks yet.") {
   if (!tracks?.length) return '<div class="music-empty">' + safe(emptyMessage) + '</div>';
   return '<div class="music-track-list">' + tracks.map(track => {
@@ -2151,7 +2158,7 @@ function renderMusicTrackCards(tracks, emptyMessage = "No public music tracks ye
     return '<article class="music-track-card"><div class="music-track-cover">' +
       (cover ? '<img src="' + safe(cover) + '" alt="" loading="lazy">' : '<span>♫</span>') +
       '</div><div class="music-track-main"><strong>' + safe(track.title || "Untitled track") + '</strong>' +
-      '<small>' + safe(track.artist || "Unknown artist") + (track.category ? ' · ' + safe(track.category) : '') + '</small>' +
+      '<small>' + safe(track.artist || "Unknown artist") + (track.category ? ' · ' + safe(track.category) : '') + ' · ' + safe(musicCopyrightLabel(track.copyright_status)) + '</small>' +
       (audio ? '<audio controls preload="none" src="' + safe(audio) + '"></audio>' : '<small class="music-track-unavailable">Audio is not currently available.</small>') +
       '</div></article>';
   }).join("") + '</div>';
@@ -3918,7 +3925,7 @@ const websiteUploadQueue = [];
 let websiteUploadBusy = false;
 
 function uploadQueueStatus(item) {
-  return item.status === "done" ? "Uploaded · awaiting review" :
+  return item.status === "done" ? "Uploaded · published · Copyright status pending" :
     item.status === "uploading" ? "Uploading…" :
     item.status === "error" ? "Failed" : "Ready";
 }
@@ -4590,7 +4597,10 @@ async function uploadOneMusicTrack(item) {
     }
     item.stage = "Saving details…";
     renderMusicUploadQueue();
-    const duration = await readMusicDuration(item.file);
+    const duration = await Promise.race([
+      readMusicDuration(item.file),
+      new Promise(resolve => setTimeout(() => resolve(null), 1500))
+    ]);
     const inserted = await supabase.from("music_tracks").insert({
       id: trackId, user_id: userId, channel_id: item.channelId,
       title: item.title, artist: item.artist, album: item.album,
@@ -4599,13 +4609,14 @@ async function uploadOneMusicTrack(item) {
       cover_url: coverUrl, category: item.category,
       duration_seconds: duration, play_count: 0,
       visibility: item.visibility,
-      status: "pending_review", moderation_status: "pending", copyright_status: "pending"
+      status: "approved", moderation_status: "approved", copyright_status: "pending"
     });
     if (inserted.error) throw new Error(inserted.error.message);
     rowSaved = true;
     item.status = "done";
     item.progress = 100;
     item.stage = "";
+    item.published = true;
   } catch (error) {
     if (!rowSaved) {
       if (coverUploaded) await supabase.storage.from(bucket).remove([coverPath]).catch(() => {});
