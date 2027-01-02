@@ -4034,7 +4034,7 @@ document.addEventListener("submit", async (event) => {
   }
   if (event.target.id === "music-upload-form") {
     event.preventDefault();
-    await uploadMusicTrack(event.target);
+    await startMusicUploadQueue(event.target);
     return;
   }
   if (event.target.id !== "create-playlist-form") return;
@@ -4282,8 +4282,8 @@ async function openMusicUploadDialog() {
     dialog.innerHTML = '<form id="music-upload-form" class="action-dialog-form">' +
       '<div class="upload-dialog-heading"><h3>Upload Music</h3><button type="button" id="close-music-upload" aria-label="Close">×</button></div>' +
       '<p class="music-upload-note">Upload an audio track for your channel. The filename will be used as the starting title.</p>' +
-      '<label class="music-file-picker">Audio file<input name="audio" type="file" accept=".mp3,.m4a,.aac,.flac,.ogg,.opus,.wav,.webm,audio/*" required></label>' +
-      '<label>Title<input name="title" type="text" maxlength="150" required></label>' +
+      '<label class="music-file-picker">Audio files (select multiple)<input name="audio" type="file" accept=".mp3,.m4a,.aac,.flac,.ogg,.opus,.wav,.webm,audio/*" multiple required></label>' +
+      '<p class="music-upload-note">Each filename becomes that track’s title. Tracks upload one by one.</p>' +
       '<label>Artist<input name="artist" type="text" maxlength="150" required></label>' +
       '<label>Album (optional)<input name="album" type="text" maxlength="150"></label>' +
       '<label>Description<textarea name="description" rows="4" maxlength="5000"></textarea></label>' +
@@ -4301,16 +4301,9 @@ async function openMusicUploadDialog() {
     dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
     const form = $("#music-upload-form");
     form.elements.audio.addEventListener("change", () => {
-      const file = form.elements.audio.files?.[0];
-      if (!file) return;
-      const name = file.name.replace(/\.[^.]+$/, "").trim();
-      if (!form.elements.title.value.trim() || form.elements.title.dataset.autoTitle === "true") {
-        form.elements.title.value = name;
-        form.elements.title.dataset.autoTitle = "true";
-      }
-      $("#music-upload-message").textContent = file.name + " selected.";
+      const files = Array.from(form.elements.audio.files || []);
+      $("#music-upload-message").textContent = files.length ? files.length + " audio file(s) selected." : "";
     });
-    form.elements.title.addEventListener("input", () => { form.elements.title.dataset.autoTitle = "false"; });
     form.elements.cover.addEventListener("change", () => {
       const file = form.elements.cover.files?.[0];
       const preview = $("#music-cover-preview");
@@ -4340,88 +4333,144 @@ function musicFileMime(file) {
   };
   return types[ext] || "";
 }
-async function uploadMusicTrack(form) {
-  if (!currentSession?.user?.id) { await startGoogleSignIn(); return; }
+const musicUploadQueue = [];
+let musicUploadBusy = false;
+
+function ensureMusicUploadQueuePanel() {
+  let panel = $("#music-upload-queue-panel");
+  if (panel) return panel;
+  panel = document.createElement("section");
+  panel.id = "music-upload-queue-panel";
+  panel.className = "upload-queue-panel music-upload-queue-panel";
+  panel.hidden = true;
+  panel.innerHTML = '<header><strong>Music uploads</strong><span id="music-upload-queue-count">0/0</span><button type="button" id="music-upload-queue-toggle" aria-label="Minimize music uploads">−</button></header><div id="music-upload-queue-list"></div>';
+  document.body.appendChild(panel);
+  $("#music-upload-queue-toggle").addEventListener("click", () => panel.classList.toggle("minimized"));
+  return panel;
+}
+
+function renderMusicUploadQueue() {
+  const panel = ensureMusicUploadQueuePanel();
+  $("#music-upload-queue-list").innerHTML = musicUploadQueue.map(item =>
+    '<div class="upload-queue-item music-upload-queue-item"><span class="upload-queue-thumb">♫</span><span class="upload-queue-copy"><strong>' +
+    safe(item.title) + '</strong><small>' + safe(item.status === "done" ? "Uploaded · awaiting review" :
+      item.status === "uploading" ? item.stage || "Uploading…" :
+      item.status === "error" ? "Failed: " + (item.error || "Upload failed") : "Waiting") +
+    '</small></span><span class="upload-queue-state">' +
+    (item.status === "done" ? "✓" : item.status === "error" ? "!" : item.status === "uploading" ? "…" : "•") +
+    '</span></div>'
+  ).join("");
+  $("#music-upload-queue-count").textContent =
+    musicUploadQueue.filter(item => item.status === "done").length + "/" + musicUploadQueue.length;
+  panel.hidden = musicUploadQueue.length === 0;
+}
+
+async function uploadOneMusicTrack(item) {
   const userId = currentSession.user.id;
-  const audioFile = form.elements.audio.files?.[0];
-  const coverFile = form.elements.cover.files?.[0] || null;
-  const titleValue = form.elements.title.value.trim();
-  const artistValue = form.elements.artist.value.trim();
-  const message = $("#music-upload-message");
-  const submit = $("#submit-music-upload");
-  if (!audioFile || !titleValue || !artistValue) { message.textContent = "Choose an audio file and enter a title and artist."; return; }
-  const contentType = musicFileMime(audioFile);
-  if (!contentType) { message.textContent = "Choose MP3, M4A, AAC, FLAC, OGG, OPUS, WAV or WebM audio."; return; }
-  if (audioFile.size > 100 * 1024 * 1024) { message.textContent = "Audio files must be no larger than 100 MB."; return; }
-  if (coverFile && (!["image/jpeg", "image/png", "image/webp"].includes(coverFile.type) || coverFile.size > 5 * 1024 * 1024)) {
-    message.textContent = "Thumbnail must be JPG, PNG or WebP and no larger than 5 MB.";
-    return;
-  }
-  const channelId = $("#music-upload-dialog").dataset.channelId;
-  if (!channelId) { message.textContent = "Your channel could not be found."; return; }
   const trackId = crypto.randomUUID();
-  const audioExt = audioFile.name.split(".").pop().toLowerCase();
+  const audioExt = item.file.name.split(".").pop().toLowerCase();
   const audioPath = userId + "/" + trackId + "." + audioExt;
-  const coverExt = coverFile ? ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }[coverFile.type]) : "";
-  const coverPath = coverFile ? userId + "/covers/" + trackId + "." + coverExt : null;
+  const coverExt = item.coverFile ? ({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[item.coverFile.type]) : "";
+  const coverPath = item.coverFile ? userId + "/covers/" + trackId + "." + coverExt : null;
   const bucket = "meotube-music-public";
-  submit.disabled = true;
-  submit.textContent = "Uploading…";
-  message.textContent = "Uploading audio file…";
-  let audioUploaded = false;
-  let coverUploaded = false;
-  let rowSaved = false;
+  let audioUploaded = false, coverUploaded = false, rowSaved = false;
+  item.status = "uploading";
+  item.stage = "Uploading audio…";
+  renderMusicUploadQueue();
   try {
-    const audioResult = await supabase.storage.from(bucket).upload(audioPath, audioFile, {
-      cacheControl: "3600", contentType, upsert: false
+    const audioResult = await supabase.storage.from(bucket).upload(audioPath, item.file, {
+      cacheControl: "3600", contentType: musicFileMime(item.file), upsert: false
     });
     if (audioResult.error) throw new Error(audioResult.error.message);
     audioUploaded = true;
     let coverUrl = "";
-    if (coverFile) {
-      message.textContent = "Uploading thumbnail…";
-      const coverResult = await supabase.storage.from(bucket).upload(coverPath, coverFile, {
-        cacheControl: "3600", contentType: coverFile.type, upsert: false
+    if (item.coverFile) {
+      item.stage = "Uploading cover…";
+      renderMusicUploadQueue();
+      const coverResult = await supabase.storage.from(bucket).upload(coverPath, item.coverFile, {
+        cacheControl: "3600", contentType: item.coverFile.type, upsert: false
       });
       if (coverResult.error) throw new Error(coverResult.error.message);
       coverUploaded = true;
       coverUrl = supabase.storage.from(bucket).getPublicUrl(coverPath).data.publicUrl;
     }
-    message.textContent = "Saving music details…";
-    const duration = await readMusicDuration(audioFile);
+    item.stage = "Saving details…";
+    renderMusicUploadQueue();
+    const duration = await readMusicDuration(item.file);
     const inserted = await supabase.from("music_tracks").insert({
-      id: trackId, user_id: userId, channel_id: channelId,
-      title: titleValue, artist: artistValue,
-      album: form.elements.album.value.trim(),
-      description: form.elements.description.value.trim(),
+      id: trackId, user_id: userId, channel_id: item.channelId,
+      title: item.title, artist: item.artist, album: item.album,
+      description: item.description,
       audio_url: supabase.storage.from(bucket).getPublicUrl(audioPath).data.publicUrl,
-      cover_url: coverUrl, category: form.elements.category.value,
+      cover_url: coverUrl, category: item.category,
       duration_seconds: duration, play_count: 0,
-      visibility: form.elements.visibility.value,
+      visibility: item.visibility,
       status: "pending_review", moderation_status: "pending", copyright_status: "pending"
     });
     if (inserted.error) throw new Error(inserted.error.message);
     rowSaved = true;
-    $("#music-upload-dialog").close();
-    form.reset();
-    $("#music-cover-preview").hidden = true;
-    alert("Music uploaded and sent for administrator review. After approval, public tracks will appear in the Home Music section and your channel's Music tab.");
+    item.status = "done";
+    item.stage = "";
+  } catch (error) {
+    if (!rowSaved) {
+      if (coverUploaded) await supabase.storage.from(bucket).remove([coverPath]).catch(() => {});
+      if (audioUploaded) await supabase.storage.from(bucket).remove([audioPath]).catch(() => {});
+    }
+    item.status = "error";
+    item.error = error.message || "Music upload failed.";
+    console.error("MeoTube music upload:", error);
+  }
+  renderMusicUploadQueue();
+}
+
+async function startMusicUploadQueue(form) {
+  if (!currentSession?.user?.id) { await startGoogleSignIn(); return; }
+  const files = Array.from(form.elements.audio.files || []);
+  const coverFile = form.elements.cover.files?.[0] || null;
+  const message = $("#music-upload-message");
+  if (!files.length) { message.textContent = "Select at least one audio file."; return; }
+  const channelId = $("#music-upload-dialog").dataset.channelId;
+  if (!channelId) { message.textContent = "Your channel could not be found."; return; }
+  for (const file of files) {
+    if (!musicFileMime(file)) { message.textContent = file.name + ": choose MP3, M4A, AAC, FLAC, OGG, OPUS, WAV or WebM audio."; return; }
+    if (file.size > 100 * 1024 * 1024) { message.textContent = file.name + " is larger than 100 MB."; return; }
+  }
+  if (coverFile && (!["image/jpeg","image/png","image/webp"].includes(coverFile.type) || coverFile.size > 5 * 1024 * 1024)) {
+    message.textContent = "Thumbnail must be JPG, PNG or WebP and no larger than 5 MB.";
+    return;
+  }
+  const common = {
+    channelId, artist: form.elements.artist.value.trim(),
+    album: form.elements.album.value.trim(), description: form.elements.description.value.trim(),
+    category: form.elements.category.value, visibility: form.elements.visibility.value, coverFile
+  };
+  if (!common.artist) { message.textContent = "Enter an artist name."; return; }
+  for (const file of files) {
+    musicUploadQueue.push({
+      ...common, file, title: file.name.replace(/\\.[^.]+$/, "").trim() || file.name,
+      status: "ready", error: "", stage: ""
+    });
+  }
+  $("#music-upload-dialog").close();
+  form.reset();
+  $("#music-cover-preview").hidden = true;
+  $("#music-cover-preview").removeAttribute("src");
+  renderMusicUploadQueue();
+  ensureMusicUploadQueuePanel().classList.remove("minimized");
+  if (musicUploadBusy) return;
+  musicUploadBusy = true;
+  for (const item of musicUploadQueue) {
+    if (item.status === "done") continue;
+    await uploadOneMusicTrack(item);
+  }
+  musicUploadBusy = false;
+  if (musicUploadQueue.some(item => item.status === "done")) {
     try {
       if (view === "home") await loadVideos();
       else if (view === "channel" && activeChannelData?.channel?.handle) {
         await loadChannelByHandle(activeChannelData.channel.handle, "music");
       }
     } catch (refreshError) { console.warn("Music upload refresh:", refreshError); }
-  } catch (error) {
-    if (!rowSaved) {
-      if (coverUploaded) await supabase.storage.from(bucket).remove([coverPath]).catch(() => {});
-      if (audioUploaded) await supabase.storage.from(bucket).remove([audioPath]).catch(() => {});
-    }
-    message.textContent = error.message || "Music upload failed.";
-    console.error("MeoTube music upload:", error);
-  } finally {
-    submit.disabled = false;
-    submit.textContent = "Upload Music";
   }
 }
 
