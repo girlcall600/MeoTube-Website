@@ -453,12 +453,55 @@ async function downloadVideo(videoId) {
 }
 async function shareVideo(videoId) {
   closeVideoMenus();
-  const url = new URL(watchUrl(videoId), window.location.origin).toString();
   try {
-    if (navigator.share) await navigator.share({ title: "MeoTube video", url });
-    else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(url); alert("Video link copied."); }
-    else alert("Share this link: " + url);
-  } catch (error) { if (error.name !== "AbortError") alert("Could not share this video."); }
+    const lookup = await supabase.from("videos")
+      .select("id,user_id,visibility,status,moderation_status,copyright_status,scheduled_at")
+      .eq("id", videoId).maybeSingle();
+    if (lookup.error || !lookup.data) throw new Error(lookup.error?.message || "Video not found.");
+    const video = lookup.data;
+    if (video.visibility === "draft" || video.visibility === "private") {
+      alert("Draft and private videos cannot be shared. Change the video visibility first.");
+      return;
+    }
+    if (video.status !== "approved" || video.moderation_status !== "clear" ||
+        video.copyright_status !== "clear" ||
+        (video.scheduled_at && new Date(video.scheduled_at) > new Date())) {
+      alert("This video can be shared after its review is complete and its scheduled time has arrived.");
+      return;
+    }
+    const url = new URL(watchUrl(videoId), window.location.origin);
+    if (video.visibility === "unlisted") {
+      if (!currentSession?.user?.id || currentSession.user.id !== video.user_id) {
+        alert("Sign in as the video owner to create an unlisted share link.");
+        return;
+      }
+      const session = await supabase.auth.getSession();
+      const endpoint = supabase.supabaseUrl.replace(/\/$/, "") + "/functions/v1/video-access";
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          apikey: supabase.supabaseKey,
+          Authorization: "Bearer " + (session.data?.session?.access_token || ""),
+          "Content-Type": "application/json",
+          Accept: "application/json"
+        },
+        body: JSON.stringify({ action: "create", video_id: videoId }),
+        cache: "no-store"
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.share_token) throw new Error(data.error || "Could not create an unlisted link.");
+      url.searchParams.set("share", data.share_token);
+    } else if (video.visibility !== "public") {
+      alert("Only public or unlisted videos can be shared.");
+      return;
+    }
+    const shareUrl = url.toString();
+    if (navigator.share) await navigator.share({ title: "MeoTube video", url: shareUrl });
+    else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(shareUrl); alert("Video link copied."); }
+    else alert("Share this link: " + shareUrl);
+  } catch (error) {
+    if (error.name !== "AbortError") alert("Could not share this video: " + (error.message || "Please try again."));
+  }
 }
 function hideRecommendation(videoId, channelId, hideChannel) {
   const key = hideChannel ? HIDDEN_CHANNELS_KEY : HIDDEN_VIDEOS_KEY;
@@ -4002,6 +4045,7 @@ async function startWatchTimeTracking(player, videoId) {
 }
 
 async function loadWatch(videoId) {
+  const shareToken = currentRouteParams().get("share") || "";
   await finishActiveWatchSession();
   saveRoute({ [WATCH_PARAM]: videoId });
   view = "watch";
@@ -4024,9 +4068,11 @@ async function loadWatch(videoId) {
     const { data: sessionData } = await supabase.auth.getSession();
     const headers = { apikey: supabase.supabaseKey, Accept: "application/json" };
     if (sessionData?.session?.access_token) headers.Authorization = "Bearer " + sessionData.session.access_token;
-    const endpoint = supabase.supabaseUrl.replace(/\/$/, "") +
-      "/functions/v1/video-access?id=" + encodeURIComponent(videoId) + "&format=json";
-    const response = await fetch(endpoint, { method: "GET", headers, cache: "no-store" });
+    const endpointUrl = new URL(supabase.supabaseUrl.replace(/\/$/, "") + "/functions/v1/video-access");
+    endpointUrl.searchParams.set("id", videoId);
+    endpointUrl.searchParams.set("format", "json");
+    if (shareToken) endpointUrl.searchParams.set("share", shareToken);
+    const response = await fetch(endpointUrl.toString(), { method: "GET", headers, cache: "no-store" });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.signed_url) throw new Error(data.error || ("Secure video access failed (" + response.status + ")"));
     $("#watch-title").textContent = data.video?.title || "MeoTube video";
