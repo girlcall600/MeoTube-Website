@@ -16,6 +16,7 @@ let view = "home";
 let category = "All";
 let loadedVideos = [];
 let activeHls = null;
+let musicAutoplayQueue = [];
 let activeWatchSessionId = null;
 let watchHeartbeatTimer = null;
 let watchTrackingGeneration = 0;
@@ -2190,11 +2191,13 @@ async function openMusicPlayer(trackId, pushRoute = true) {
   }
   const prepared = await prepareMusicTracks(result.data || []);
   const track = prepared.find(item => String(item.id) === String(trackId));
-  const playbackQueue = prepared.filter(item => String(item.id) !== String(trackId))
+  const sortedRecommendations = prepared.filter(item => String(item.id) !== String(trackId))
     .sort((a,b) => Number(b.category === track.category) - Number(a.category === track.category) ||
       Number(b.artist === track.artist) - Number(a.artist === track.artist) ||
       new Date(b.created_at || 0) - new Date(a.created_at || 0));
-  const recommendations = playbackQueue.slice(0, 12);
+  if (pushRoute) musicAutoplayQueue = sortedRecommendations.map(item => String(item.id));
+  else musicAutoplayQueue = musicAutoplayQueue.filter(id => String(id) !== String(trackId));
+  const recommendations = sortedRecommendations.slice(0, 12);
   const cover = track.coverPlaybackUrl
     ? '<img class="music-player-cover" src="' + safe(track.coverPlaybackUrl) + '" alt="' + safe(track.title || "Audio cover") + '">'
     : '<div class="music-player-cover music-player-cover-fallback">♫</div>';
@@ -2228,8 +2231,8 @@ async function openMusicPlayer(trackId, pushRoute = true) {
   player?.addEventListener("pause", () => stage?.classList.remove("is-playing"));
   player?.addEventListener("ended", () => {
     stage?.classList.remove("is-playing");
-    const nextTrack = playbackQueue[0];
-    if (nextTrack) openMusicPlayer(nextTrack.id, false);
+    const nextTrackId = musicAutoplayQueue[0];
+    if (nextTrackId) openMusicPlayer(nextTrackId, false);
     else status.textContent = "Playlist finished";
   });
   player?.addEventListener("error", () => { status.textContent = "Playback unavailable"; });
