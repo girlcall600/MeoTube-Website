@@ -2262,7 +2262,6 @@ async function runGlobalSearch(rawTerm) {
     .sort((a, b) => a.rank - b.rank || new Date(b.video.created_at || 0) - new Date(a.video.created_at || 0))
     .map(item => item.video);
   loadedVideos = videos;
-  const audioTitleSearch = appendMusicSearchResults(term, "Audio matching title", true);
   grid.innerHTML = "";
   if (videos.length) {
     const titleMatches = videos.filter(v => rankSearchResult(v, term) <= 2);
@@ -2281,6 +2280,7 @@ async function runGlobalSearch(rawTerm) {
       const titleCards = grid.innerHTML;
       grid.innerHTML = savedGridHtml + titleCards;
     }
+    await appendMusicSearchResults(term, "Audio matching title", true);
     if (metadataMatches.length) {
       grid.insertAdjacentHTML("beforeend", '<section class="search-video-section"><div class="music-feed-heading"><h2>Videos matching tags, hashtags or description</h2><span>' + metadataMatches.length + '</span></div></section>');
       const savedGridHtml = grid.innerHTML;
@@ -2289,9 +2289,9 @@ async function runGlobalSearch(rawTerm) {
       grid.innerHTML = savedGridHtml + metadataCards;
     }
   } else {
+    await appendMusicSearchResults(term, "Audio matching title", true);
     grid.insertAdjacentHTML("beforeend", '<div class="empty"><strong>No matching videos</strong><span>Checking audio results below.</span></div>');
   }
-  await audioTitleSearch;
   await appendMusicSearchResults(term, "Audio matching tags or description", false);
   status.textContent = "Connected";
 }
