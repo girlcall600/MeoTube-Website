@@ -837,20 +837,20 @@ function openStudioSettings(channelIdOverride = null) {
       const musicPrefsKey = "meotube_music_defaults_" + channelId;
       let musicPrefs = {};
       try { musicPrefs = JSON.parse(localStorage.getItem(musicPrefsKey) || "{}"); } catch (_) {}
-      let musicTags = Array.isArray(musicPrefs.tags) ? [...musicPrefs.tags] : ["#Naat", "#Nazm", "#MeoTube", "#نعت", "#نظم", "#اردوشاعری"];
+      let musicTags = Array.isArray(musicPrefs.tags) ? [...musicPrefs.tags] : [];
       const renderMusicDefaults = () => {
         panel.querySelectorAll("[data-upload-tab]").forEach(item => item.classList.toggle("active", item.dataset.uploadTab === "music"));
         panel.querySelector("[data-upload-panel]").innerHTML =
           '<section class="studio-advanced-group"><h3>Default music details</h3><p>These values are applied when you open Upload Music. A blank title uses each audio filename.</p>' +
           '<label class="studio-upload-field">Default title<input type="text" name="music-default-title" maxlength="200" value="' + safe(musicPrefs.title || "") + '" placeholder="Leave blank to use audio filename"></label>' +
-          '<label class="studio-upload-field">Default description<textarea name="music-default-description" rows="5" maxlength="5000" placeholder="Add a default music description...">' + safe(musicPrefs.description || "MeoTube پر خوبصورت نعتیں اور اردو نظمیں سماعت فرمائیں۔ مزید معیاری آڈیو مواد کے لیے MeoTube کے ساتھ رہیے۔") + '</textarea></label>' +
-          '<div class="studio-upload-grid"><label class="studio-upload-field">Artist<input type="text" name="music-default-artist" maxlength="150" value="' + safe(musicPrefs.artist || "MeoTube") + '" placeholder="MeoTube"></label>' +
-          '<label class="studio-upload-field">Album<input type="text" name="music-default-album" maxlength="150" value="' + safe(musicPrefs.album || "MeoTube") + '" placeholder="MeoTube"></label>' +
-          '<label class="studio-upload-field">Category<select name="music-default-category"><option value="Naat">Naat</option><option value="Nazm">Nazm</option><option value="Music">Music</option><option value="Islamic">Islamic</option><option value="General">General</option></select></label></div></section>' +
+          '<label class="studio-upload-field">Default description<textarea name="music-default-description" rows="5" maxlength="5000" placeholder="Add a default music description...">' + safe(musicPrefs.description || "") + '</textarea></label>' +
+          '<div class="studio-upload-grid"><label class="studio-upload-field">Artist<input type="text" name="music-default-artist" maxlength="150" value="' + safe(musicPrefs.artist || "") + '" placeholder="MeoTube"></label>' +
+          '<label class="studio-upload-field">Album<input type="text" name="music-default-album" maxlength="150" value="' + safe(musicPrefs.album || "") + '" placeholder="MeoTube"></label>' +
+          '<label class="studio-upload-field">Category<select name="music-default-category"><option value="Music">Music</option><option value="Islamic">Islamic</option><option value="General">General</option></select></label></div></section>' +
           '<div class="studio-settings-section-title studio-keywords-heading"><div><h3>Default tags</h3><p>These tags will be added to every new music upload.</p></div><button type="button" data-music-tags-clear aria-label="Clear all music tags">×</button></div>' +
           '<div class="studio-keywords-box studio-upload-tags-box"><div class="studio-keywords-chips" data-music-tags></div><input type="text" data-music-tag-input maxlength="100" placeholder="Add a tag and press Enter or comma"></div>' +
           '<p class="studio-channel-help">Saved separately from your video upload defaults.</p>';
-        panel.querySelector('[name="music-default-category"]').value = musicPrefs.category || "Naat";
+        panel.querySelector('[name="music-default-category"]').value = musicPrefs.category || "Music";
         const tagHost = panel.querySelector("[data-music-tags]");
         const drawMusicTags = () => {
           tagHost.innerHTML = musicTags.map((tag,index) => '<span class="studio-keyword-chip">' + safe(tag) +
@@ -4347,7 +4347,7 @@ async function openMusicUploadDialog() {
       '<label>Artist<input name="artist" type="text" maxlength="150" required></label>' +
       '<label>Album (optional)<input name="album" type="text" maxlength="150"></label>' +
       '<label>Description<textarea name="description" rows="4" maxlength="5000"></textarea></label>' +
-      '<label>Category<select name="category"><option>Naat</option><option>Nazm</option><option>Music</option><option>Islamic</option><option>General</option></select></label>' +
+      '<label>Category<select name="category"><option>Music</option><option>Islamic</option><option>General</option></select></label>' +
       '<label>Visibility<select name="visibility"><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private">Private</option><option value="draft">Draft</option></select></label>' +
       '<label class="music-cover-picker">Thumbnail / Cover image<input name="cover" type="file" accept="image/jpeg,image/png,image/webp"></label>' +
       '<img id="music-cover-preview" class="music-cover-preview" alt="Selected music thumbnail" hidden>' +
@@ -4378,10 +4378,10 @@ async function openMusicUploadDialog() {
   form.reset();
   let musicDefaults = {};
   try { musicDefaults = JSON.parse(localStorage.getItem("meotube_music_defaults_" + channel.id) || "{}"); } catch (_) {}
-  form.elements.artist.value = musicDefaults.artist || "MeoTube";
-  form.elements.album.value = musicDefaults.album || "MeoTube";
-  form.elements.description.value = musicDefaults.description || "MeoTube پر خوبصورت نعتیں اور اردو نظمیں سماعت فرمائیں۔ مزید معیاری آڈیو مواد کے لیے MeoTube کے ساتھ رہیے۔";
-  form.elements.category.value = musicDefaults.category || "Naat";
+  form.elements.artist.value = musicDefaults.artist || "";
+  form.elements.album.value = musicDefaults.album || "";
+  form.elements.description.value = musicDefaults.description || "";
+  form.elements.category.value = musicDefaults.category || "Music";
   $("#music-cover-preview").hidden = true;
   $("#music-cover-preview").removeAttribute("src");
   $("#music-upload-message").textContent = "";
