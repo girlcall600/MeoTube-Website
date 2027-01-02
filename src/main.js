@@ -1704,7 +1704,7 @@ function renderChannelPage(tab = "home") {
   if (activeChannelData?.channel?.handle) saveRoute({ channel: activeChannelData.channel.handle, tab, studio: null, page: null });
   document.body.classList.remove("studio-mode");
   if (!activeChannelData) return;
-  const { channel: ch, videos, playlists, posts } = activeChannelData;
+  const { channel: ch, videos, playlists, posts, musicTracks = [] } = activeChannelData;
   const longVideos = videos.filter(v => !v.is_short && !v.is_live);
   const shorts = videos.filter(v => v.is_short);
   const live = videos.filter(v => v.is_live);
@@ -1715,7 +1715,7 @@ function renderChannelPage(tab = "home") {
   const avatar = (ch.avatar_url ? '<img src="' + safe(ch.avatar_url) + '" alt="">' :
     '<span class="channel-avatar-fallback">' + safe((ch.channel_name || "M").slice(0,1).toUpperCase()) + '</span>') +
     (channelOwner ? '<button type="button" class="channel-image-upload-arrow channel-avatar-upload-arrow" data-channel-image-trigger="avatar" aria-label="Upload profile picture" title="Upload profile picture">↑</button><input type="file" accept="image/jpeg,image/png,image/webp" data-channel-image-input="avatar" hidden>' : "");
-  const tabs = [["home","Home"],["videos","Videos"],["shorts","Shorts"],["live","Live"],["playlists","Playlists"],["posts","Posts"]].filter(([key])=>key!=="home"||ch.home_tab_enabled!==false);
+  const tabs = [["home","Home"],["videos","Videos"],["shorts","Shorts"],["live","Live"],["music","Music"],["playlists","Playlists"],["posts","Posts"]].filter(([key])=>key!=="home"||ch.home_tab_enabled!==false);
   let body = "";
   if (tab === "home") {
     const configuredLayout = Array.isArray(ch.home_layout) && ch.home_layout.length ? ch.home_layout : null;
@@ -1748,6 +1748,8 @@ function renderChannelPage(tab = "home") {
     body = '<section class="channel-tab-content"><h2>Shorts</h2>' + channelVideoGrid(shorts) + '</section>';
   } else if (tab === "live") {
     body = '<section class="channel-tab-content"><h2>Live</h2>' + channelVideoGrid(live) + '</section>';
+  } else if (tab === "music") {
+    body = '<section class="channel-tab-content channel-music-content"><h2>Music</h2>' + renderMusicTrackCards(musicTracks, "This channel has not published any public music yet.") + '</section>';
   } else if (tab === "playlists") {
     body = '<section class="channel-tab-content"><h2>Playlists</h2>' +
       (playlists.length ? '<div class="channel-playlist-grid">' + playlists.map(p => {
@@ -2049,6 +2051,83 @@ async function renderStudioResearch(content) {
   form.addEventListener("submit",event=>{event.preventDefault();load(form.elements.term.value.trim());});
   await load();
 }
+function musicStorageReference(value) {
+  if (!value) return null;
+  const raw = String(value);
+  if (raw.startsWith("storage://")) {
+    const rest = raw.slice("storage://".length);
+    const slash = rest.indexOf("/");
+    return slash > 0 ? { bucket: rest.slice(0, slash), path: rest.slice(slash + 1) } : null;
+  }
+  try {
+    const url = new URL(raw, window.location.origin);
+    const match = url.pathname.match(/\/object\/(?:public|sign|authenticated)\/([^/]+)\/(.+)$/);
+    return match ? { bucket: match[1], path: decodeURIComponent(match[2]) } : null;
+  } catch (_) { return null; }
+}
+async function signedMusicAssetUrl(value) {
+  if (!value) return "";
+  const reference = musicStorageReference(value);
+  if (!reference) return /^https?:\/\//i.test(String(value)) ? String(value) : "";
+  const result = await supabase.storage.from(reference.bucket).createSignedUrl(reference.path, 3600);
+  if (result.error) { console.warn("MeoTube music asset URL:", result.error); return ""; }
+  return result.data?.signedUrl || "";
+}
+async function prepareMusicTracks(rows) {
+  return Promise.all((rows || []).map(async track => {
+    const [audioPlaybackUrl, coverPlaybackUrl] = await Promise.all([
+      signedMusicAssetUrl(track.audio_url), signedMusicAssetUrl(track.cover_url)
+    ]);
+    return { ...track, audioPlaybackUrl, coverPlaybackUrl };
+  }));
+}
+function renderMusicTrackCards(tracks, emptyMessage = "No public music tracks yet.") {
+  if (!tracks?.length) return '<div class="music-empty">' + safe(emptyMessage) + '</div>';
+  return '<div class="music-track-list">' + tracks.map(track => {
+    const cover = track.coverPlaybackUrl || "";
+    const audio = track.audioPlaybackUrl || "";
+    return '<article class="music-track-card"><div class="music-track-cover">' +
+      (cover ? '<img src="' + safe(cover) + '" alt="" loading="lazy">' : '<span>♫</span>') +
+      '</div><div class="music-track-main"><strong>' + safe(track.title || "Untitled track") + '</strong>' +
+      '<small>' + safe(track.artist || "Unknown artist") + (track.category ? ' · ' + safe(track.category) : '') + '</small>' +
+      (audio ? '<audio controls preload="none" src="' + safe(audio) + '"></audio>' : '<small class="music-track-unavailable">Audio is not currently available.</small>') +
+      '</div></article>';
+  }).join("") + '</div>';
+}
+async function loadMusicHomeShelf() {
+  if (!supabase || view !== "home" || !["All", "Music"].includes(category)) return;
+  let query = supabase.from("music_tracks")
+    .select("id,title,artist,description,audio_url,cover_url,category,duration_seconds,play_count,created_at,channel_id")
+    .eq("status", "approved").eq("moderation_status", "approved")
+    .eq("visibility", "public").in("copyright_status", ["pending", "cleared", "claimed"]);
+  if (category === "Music") query = query.eq("category", "Music");
+  const result = await query.order("created_at", { ascending: false }).limit(6);
+  if (result.error || !result.data?.length) {
+    if (result.error) console.warn("MeoTube home music shelf:", result.error);
+    return;
+  }
+  const tracks = await prepareMusicTracks(result.data);
+  if (view !== "home" || !["All", "Music"].includes(category)) return;
+  grid.insertAdjacentHTML("beforeend", '<section class="music-feed-section"><div class="music-feed-heading"><h2>Music</h2><span>Latest audio uploads</span></div>' +
+    renderMusicTrackCards(tracks) + '</section>');
+}
+async function readMusicDuration(file) {
+  return new Promise(resolve => {
+    const objectUrl = URL.createObjectURL(file);
+    const audio = new Audio();
+    const finish = value => {
+      URL.revokeObjectURL(objectUrl);
+      audio.removeAttribute("src");
+      audio.load();
+      resolve(Number.isFinite(value) && value > 0 ? Math.round(value) : null);
+    };
+    audio.preload = "metadata";
+    audio.onloadedmetadata = () => finish(audio.duration);
+    audio.onerror = () => finish(null);
+    audio.src = objectUrl;
+  });
+}
+
 async function renderStudioAudio(content) {
   content.insertAdjacentHTML("beforeend",'<div class="studio-toolbar"><input type="search" placeholder="Search tracks" aria-label="Search tracks" data-audio-search><select aria-label="Filter music category" data-audio-category><option value="">All categories</option></select></div><div class="studio-nav-list" data-audio-results><p class="studio-note">Loading audio library…</p></div>');
   const results=content.querySelector("[data-audio-results]");
@@ -2058,7 +2137,7 @@ async function renderStudioAudio(content) {
     .in("copyright_status",["pending","cleared","claimed"])
     .order("created_at",{ascending:false}).limit(100);
   if(response.error){results.innerHTML='<p class="studio-note">Audio library could not be loaded: '+safe(response.error.message)+'</p>';return;}
-  const tracks=response.data||[], categories=[...new Set(tracks.map(t=>t.category).filter(Boolean))];
+  const tracks=await prepareMusicTracks(response.data||[]), categories=[...new Set(tracks.map(t=>t.category).filter(Boolean))];
   const select=content.querySelector("[data-audio-category]");
   select.innerHTML += categories.map(c=>'<option value="'+safe(c)+'">'+safe(c)+'</option>').join("");
   const render=()=>{
@@ -2066,7 +2145,7 @@ async function renderStudioAudio(content) {
     const category=select.value;
     const rows=tracks.filter(t=>(!category||t.category===category)&&(!term||[t.title,t.artist,t.album,t.category].some(v=>(v||"").toLowerCase().includes(term))));
     results.innerHTML=rows.length?rows.map(t=>{
-      const url=/^https?:\/\//i.test(t.audio_url||"")?t.audio_url:"";
+      const url=t.audioPlaybackUrl||"";
       return '<article class="studio-audio-card">'+(t.cover_url?'<img src="'+safe(t.cover_url)+'" alt="" loading="lazy">':'<div class="studio-audio-cover">♫</div>')+'<div class="studio-audio-info"><strong>'+safe(t.title||"Untitled track")+'</strong><small>'+safe(t.artist||"Unknown artist")+' · '+safe(t.category||"Music")+'</small>'+(url?'<audio controls preload="none" src="'+safe(url)+'"></audio>':'<small>Audio URL unavailable</small>')+'</div></article>';
     }).join(""):'<p class="studio-note">No tracks match your search.</p>';
   };
@@ -3305,7 +3384,7 @@ async function loadVideos() {
   }
   status.textContent = "Connected";
   renderVideos(loadedVideos, activePromotions);
-  if (view === "home") loadShortsShelf();
+  if (view === "home") { loadShortsShelf(); loadMusicHomeShelf(); }
   else if (shortsShelf) shortsShelf.hidden = true;
 }
 
@@ -3408,13 +3487,18 @@ async function loadChannelByHandle(handle, tab = "home", studioTab = "") {
     Object.values(teamPermissions).some(value => value === true));
   const videosQuery = supabase.from("videos").select("id,title,description,video_url,thumbnail_url,created_at,views_count,is_short,is_live,duration_seconds,channel_id,visibility,status,moderation_status,live_status,scheduled_at,live_started_at,live_ended_at")
     .eq("channel_id", channel.id);
+  const musicTracksQuery = supabase.from("music_tracks")
+    .select("id,title,artist,album,description,audio_url,cover_url,category,duration_seconds,play_count,visibility,status,moderation_status,copyright_status,created_at,channel_id")
+    .eq("channel_id", channel.id).order("created_at", { ascending: false }).limit(100);
+  if (!isChannelOwner) musicTracksQuery.eq("status", "approved").eq("moderation_status", "approved").eq("visibility", "public");
   if (!isChannelOwner && !teamAccess.is_team_member) videosQuery.eq("visibility", "public").eq("status", "approved");
-  const [videosResult, playlistsResult, postsResult] = await Promise.all([
+  const [videosResult, playlistsResult, postsResult, musicTracksResult] = await Promise.all([
     videosQuery.order("created_at", { ascending: false }).limit(1000),
     supabase.from("channel_playlists").select("id,title,description,is_public,created_at,channel_playlist_videos(position,videos(id,title,thumbnail_url,duration_seconds,views_count,created_at))")
       .eq("channel_id", channel.id).eq("is_public", true).order("created_at", { ascending: false }).limit(24),
     supabase.from("community_posts").select("id,content,post_type,created_at")
-      .eq("channel_id", channel.id).order("created_at", { ascending: false }).limit(30)
+      .eq("channel_id", channel.id).order("created_at", { ascending: false }).limit(30),
+    musicTracksQuery
   ]);
   if (videosResult.error) { showEmpty("Channel videos could not be loaded", videosResult.error.message); return; }
   let channelVideos=videosResult.data||[];
@@ -3423,7 +3507,8 @@ async function loadChannelByHandle(handle, tab = "home", studioTab = "") {
     const selectedResult=await supabase.from("videos").select("id,title,description,thumbnail_url,created_at,views_count,is_short,is_live,duration_seconds,channel_id,visibility,status,moderation_status,live_status,scheduled_at,live_started_at,live_ended_at").in("id",selectedHomeVideoIds).eq("visibility","public").eq("status","approved");
     if(!selectedResult.error)channelVideos=channelVideos.concat(selectedResult.data||[]);
   }
-  activeChannelData = { channel, videos: channelVideos, playlists: playlistsResult.error ? [] : playlistsResult.data || [], posts: postsResult.error ? [] : postsResult.data || [], isChannelOwner, isTeamMember: teamAccess.is_team_member === true, teamPermissions, ...(await loadChannelHomeSectionData(channel)) };
+  const musicTracks = await prepareMusicTracks(musicTracksResult.error ? [] : musicTracksResult.data || []);
+  activeChannelData = { channel, videos: channelVideos, playlists: playlistsResult.error ? [] : playlistsResult.data || [], posts: postsResult.error ? [] : postsResult.data || [], musicTracks, isChannelOwner, isTeamMember: teamAccess.is_team_member === true, teamPermissions, ...(await loadChannelHomeSectionData(channel)) };
   view = "channel";
   closeDrawer();
   $(".welcome")?.setAttribute("hidden", "");
