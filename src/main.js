@@ -861,7 +861,7 @@ function openStudioSettings(channelIdOverride = null) {
         };
         const tagInput = panel.querySelector("[data-music-tag-input]");
         const addMusicTag = () => {
-          const enteredTags = tagInput.value.split(",").map(tag => tag.trim()).filter(Boolean);
+          const enteredTags = tagInput.value.split(/[,،]/).map(tag => tag.trim()).filter(Boolean);
           enteredTags.forEach(tag => {
             if (!musicTags.some(item => item.toLowerCase() === tag.toLowerCase())) musicTags.push(tag);
           });
