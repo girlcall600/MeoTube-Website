@@ -2220,10 +2220,13 @@ async function readMusicDuration(file) {
 async function renderStudioAudio(content) {
   content.insertAdjacentHTML("beforeend",'<div class="studio-toolbar"><input type="search" placeholder="Search tracks" aria-label="Search tracks" data-audio-search><select aria-label="Filter music category" data-audio-category><option value="">All categories</option></select></div><div class="studio-nav-list" data-audio-results><p class="studio-note">Loading audio library…</p></div>');
   const results=content.querySelector("[data-audio-results]");
-  const response=await supabase.from("music_tracks")
-    .select("id,title,artist,album,description,audio_url,cover_url,category,duration_seconds,play_count")
-    .eq("status","approved").eq("moderation_status","approved").eq("visibility","public")
-    .in("copyright_status",["pending","cleared","claimed"])
+  let audioQuery=supabase.from("music_tracks")
+    .select("id,user_id,channel_id,title,artist,album,description,tags,audio_url,cover_url,category,duration_seconds,play_count,copyright_status,visibility")
+    .eq("status","approved").eq("moderation_status","approved")
+    .in("copyright_status",["pending","cleared","claimed"]);
+  if (activeChannelData?.channel?.id) audioQuery=audioQuery.eq("channel_id",activeChannelData.channel.id);
+  if (currentSession?.user?.id) audioQuery=audioQuery.eq("user_id",currentSession.user.id);
+  const response=await audioQuery
     .order("created_at",{ascending:false}).limit(100);
   if(response.error){results.innerHTML='<p class="studio-note">Audio library could not be loaded: '+safe(response.error.message)+'</p>';return;}
   const tracks=await prepareMusicTracks(response.data||[]), categories=[...new Set(tracks.map(t=>t.category).filter(Boolean))];
@@ -2235,9 +2238,17 @@ async function renderStudioAudio(content) {
     const rows=tracks.filter(t=>(!category||t.category===category)&&(!term||[t.title,t.artist,t.album,t.category].some(v=>(v||"").toLowerCase().includes(term))));
     results.innerHTML=rows.length?rows.map(t=>{
       const url=t.audioPlaybackUrl||"";
-      return '<article class="studio-audio-card">'+(t.cover_url?'<img src="'+safe(t.cover_url)+'" alt="" loading="lazy">':'<div class="studio-audio-cover">♫</div>')+'<div class="studio-audio-info"><strong>'+safe(t.title||"Untitled track")+'</strong><small>'+safe(t.artist||"Unknown artist")+' · '+safe(t.category||"Music")+' · '+safe(musicCopyrightLabel(t.copyright_status))+'</small>'+(url?'<audio controls preload="none" src="'+safe(url)+'"></audio>':'<small>Audio URL unavailable</small>')+'</div></article>';
+      return '<article class="studio-audio-card">'+(t.cover_url?'<img src="'+safe(t.cover_url)+'" alt="" loading="lazy">':'<div class="studio-audio-cover">♫</div>')+'<div class="studio-audio-info"><strong>'+safe(t.title||"Untitled track")+'</strong><small>'+safe(t.artist||"Unknown artist")+' · '+safe(t.category||"Music")+' · '+safe(musicCopyrightLabel(t.copyright_status))+'</small>'+(url?'<audio controls preload="none" src="'+safe(url)+'"></audio>':'<small>Audio URL unavailable</small>')+'<button type="button" class="library-action" data-edit-studio-audio="'+safe(t.id)+'">Edit details</button></div></article>';
     }).join(""):'<p class="studio-note">No tracks match your search.</p>';
   };
+  results.addEventListener("click",event=>{
+    const button=event.target.closest("[data-edit-studio-audio]");
+    if(!button)return;
+    const track=tracks.find(item=>String(item.id)===button.dataset.editStudioAudio);
+    if(!track)return;
+    track.onSaved=render;
+    openMusicUploadDetails(track);
+  });
   content.querySelector("[data-audio-search]")?.addEventListener("input",render);
   select.addEventListener("change",render);
   render();
@@ -4600,6 +4611,7 @@ function openMusicUploadDetails(item) {
         }
         message.textContent = activeItem.rowSaved ? "Audio details updated." : "Details saved. They will be included when this upload finishes.";
         renderMusicUploadQueue();
+        if (typeof activeItem.onSaved === "function") activeItem.onSaved();
         submit.disabled = false;
       } catch (error) {
         message.textContent = "Could not save details: " + (error.message || "Unknown error");
@@ -4607,6 +4619,8 @@ function openMusicUploadDetails(item) {
       }
     });
   }
+  if (item.id && !item.trackId) item.trackId = item.id;
+  if (item.id) item.rowSaved = true;
   dialog._musicUploadItem = item;
   const form = $("#music-upload-details-form");
   form.elements.title.value = item.title || "";
