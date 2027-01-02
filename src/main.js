@@ -861,8 +861,10 @@ function openStudioSettings(channelIdOverride = null) {
         };
         const tagInput = panel.querySelector("[data-music-tag-input]");
         const addMusicTag = () => {
-          const tag = tagInput.value.trim().replace(/,$/,"");
-          if (tag && !musicTags.some(item => item.toLowerCase() === tag.toLowerCase())) musicTags.push(tag);
+          const enteredTags = tagInput.value.split(",").map(tag => tag.trim()).filter(Boolean);
+          enteredTags.forEach(tag => {
+            if (!musicTags.some(item => item.toLowerCase() === tag.toLowerCase())) musicTags.push(tag);
+          });
           tagInput.value = ""; drawMusicTags();
         };
         tagInput.addEventListener("keydown", event => {
