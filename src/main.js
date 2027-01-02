@@ -2856,7 +2856,7 @@ function renderChannelCustomization(tab = "profile") {
     '<button type="button" data-link-remove="'+i+'" aria-label="Remove link">×</button></div>').join("");
   grid.classList.add("channel-view-grid");
   grid.innerHTML = '<section class="studio-customize">'+
-    '<header class="studio-topbar"><button type="button" class="studio-topbar-icon" data-studio-menu aria-label="Toggle navigation" title="Menu">☰</button><a class="studio-brand" href="#" data-studio-brand>◉ <strong>MeoTube</strong> <span>Studio</span></a><div class="studio-topbar-search"><input type="search" data-studio-search-input placeholder="Search your channel" aria-label="Search Studio dashboard" hidden><button type="button" class="studio-topbar-icon" data-studio-search aria-label="Search" title="Search">⌕</button></div><button type="button" class="studio-topbar-help" data-studio-help>Help ?</button><button type="button" class="studio-topbar-ask" data-studio-ask>Ask Studio</button><button type="button" class="studio-topbar-create" data-studio-create>＋ Create</button></header>'+
+    '<header class="studio-topbar"><button type="button" class="studio-topbar-icon" data-studio-menu aria-label="Toggle navigation" title="Menu">☰</button><a class="studio-brand" href="#" data-studio-brand>◉ <strong>MeoTube</strong> <span>Studio</span></a></header>'+
 
     '<aside class="studio-rail" aria-label="Studio navigation">'+
     '<button type="button" class="studio-rail-profile" title="Channel profile" data-studio-nav="profile"><span class="studio-rail-avatar">'+(ch.avatar_url?'<img src="'+safe(ch.avatar_url)+'" alt="">':'<span>'+safe((ch.channel_name||"M").slice(0,1).toUpperCase())+'</span>')+'</span><span class="studio-rail-profile-name">'+safe(ch.channel_name||"My channel")+'</span></button>'+
@@ -2912,7 +2912,6 @@ function renderChannelCustomization(tab = "profile") {
   if(tab==="home")bindHomeLayoutEditor();
   grid.querySelectorAll("[data-studio-nav]").forEach(button=>button.addEventListener("click",()=>{
     const key=button.dataset.studioNav;
-    grid.querySelector(".studio-customize")?.classList.toggle("studio-earn-clean-header", key === "earn");
     const isOwner = activeChannelData?.isChannelOwner === true || currentSession?.user?.id === activeChannelData?.channel?.user_id;
     const teamPermissions = activeChannelData?.teamPermissions || {};
     const requiredPermission = ({content:"videos.view",analytics:"analytics.view",community:"comments.moderate",comments:"comments.moderate"}[key]);
