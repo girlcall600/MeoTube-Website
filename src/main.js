@@ -2856,7 +2856,7 @@ function renderChannelCustomization(tab = "profile") {
     '<button type="button" data-link-remove="'+i+'" aria-label="Remove link">×</button></div>').join("");
   grid.classList.add("channel-view-grid");
   grid.innerHTML = '<section class="studio-customize">'+
-    '<header class="studio-topbar"><button type="button" class="studio-topbar-icon" data-studio-menu aria-label="Toggle navigation" title="Menu">☰</button><a class="studio-brand" href="#" data-studio-brand>◉ <strong>MeoTube</strong> <span>Studio</span></a></header>'+
+    ''+
 
     '<aside class="studio-rail" aria-label="Studio navigation">'+
     '<button type="button" class="studio-rail-profile" title="Channel profile" data-studio-nav="profile"><span class="studio-rail-avatar">'+(ch.avatar_url?'<img src="'+safe(ch.avatar_url)+'" alt="">':'<span>'+safe((ch.channel_name||"M").slice(0,1).toUpperCase())+'</span>')+'</span><span class="studio-rail-profile-name">'+safe(ch.channel_name||"My channel")+'</span></button>'+
