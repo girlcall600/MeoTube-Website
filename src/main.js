@@ -786,7 +786,7 @@ function openStudioSettings(channelIdOverride = null) {
         }
       }));
     } else if (button.dataset.settingsCategory === "upload") {
-      const channelId = activeChannelData?.channel?.id || "default";
+      const channelId = channelIdOverride || activeChannelData?.channel?.id || "default";
       let uploadPrefs = {};
       try { uploadPrefs = JSON.parse(localStorage.getItem("meotube_upload_defaults_" + channelId) || "{}"); } catch (_) {}
       let uploadTags = Array.isArray(uploadPrefs.tags) ? [...uploadPrefs.tags] : [];
@@ -1322,7 +1322,7 @@ function openStudioSettings(channelIdOverride = null) {
     }
     const currency=dialog.querySelector('[name="currency"]')?.value;
     if(currency){localStorage.setItem("meotube_studio_preferences",JSON.stringify({currency}));prefs.currency=currency;}
-    const channelId=activeChannelData?.channel?.id||"default";
+    const channelId=channelIdOverride||activeChannelData?.channel?.id||"default";
     if (dialog.querySelector('[data-upload-panel]')) {
       let existingUpload = {};
       try { existingUpload = JSON.parse(localStorage.getItem("meotube_upload_defaults_" + channelId) || "{}"); } catch (_) {}
