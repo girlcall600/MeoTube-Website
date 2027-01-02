@@ -4047,7 +4047,7 @@ async function startWatchTimeTracking(player, videoId) {
 async function loadWatch(videoId) {
   const shareToken = currentRouteParams().get("share") || "";
   await finishActiveWatchSession();
-  saveRoute({ [WATCH_PARAM]: videoId });
+  saveRoute({ [WATCH_PARAM]: videoId, ...(shareToken ? { share: shareToken } : {}) });
   view = "watch";
   recordHistory(videoId);
   closeDrawer();
