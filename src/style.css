@@ -2642,3 +2642,18 @@ body.studio-mode .studio-settings-content .studio-upload-field select:focus{
 .music-player-artist{margin:0;color:#aaa;font-size:14px;text-align:center}
 @media(max-width:700px){.music-player-stage{width:100%;padding:20px 13px;gap:15px}.music-player-brand{font-size:clamp(34px,10vw,52px)}.music-player-center .music-player-cover,.music-player-center .music-player-cover-fallback{width:min(75vw,260px)}.music-player-wave{height:48px}.music-player-info-panel{right:-2px}}
 @media(prefers-reduced-motion:reduce){.music-player-brand,.music-player-brand span,.music-player-stage.is-playing .music-player-wave i{animation:none!important}.music-player-brand span{opacity:1;transform:none}}
+
+
+/* Audio player title and details: one compact line below the controls. */
+.music-player-title-row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
+.music-player-title-row h2{flex:1;min-width:0;margin:0;color:#fff;font-size:clamp(15px,2.6vw,20px);font-weight:750;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.music-player-info{position:relative;flex:none;align-self:center}
+.music-player-info summary{width:36px;height:34px;display:grid;place-items:center;list-style:none;border:0;border-radius:8px;background:transparent;color:#fff;font-size:25px;font-weight:900;letter-spacing:1px;line-height:1;cursor:pointer}
+.music-player-info summary::-webkit-details-marker{display:none}
+.music-player-info[open] summary{color:#ffd600;background:#292929}
+.music-player-info-panel{position:static;z-index:auto;width:100%;max-height:45vh;overflow:auto;margin-top:9px;padding:14px;border:1px solid #444;border-radius:12px;background:#202020;box-shadow:none;text-align:left}
+.music-player-info-panel h3{margin:0 0 10px;color:#ffd600;font-size:15px;overflow-wrap:anywhere}
+.music-player-info-panel p{display:grid;gap:4px;margin:0;padding:9px 0;border-top:1px solid #383838}
+.music-player-info-panel strong{color:#aaa;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+.music-player-info-panel span{color:#f3f3f3;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+@media(max-width:700px){.music-player-title-row{gap:8px}.music-player-title-row h2{font-size:16px}.music-player-info-panel{max-height:40vh;padding:12px}}
