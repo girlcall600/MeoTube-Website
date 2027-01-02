@@ -4523,6 +4523,12 @@ function ensureMusicUploadQueuePanel() {
   panel.innerHTML = '<header><strong>Music uploads</strong><span id="music-upload-queue-count">0/0</span><button type="button" id="music-upload-queue-toggle" aria-label="Minimize music uploads">−</button></header><div id="music-upload-queue-list"></div>';
   document.body.appendChild(panel);
   $("#music-upload-queue-toggle").addEventListener("click", () => panel.classList.toggle("minimized"));
+  $("#music-upload-queue-list").addEventListener("click", event => {
+    const row = event.target.closest("[data-music-queue-index]");
+    if (!row) return;
+    const item = musicUploadQueue[Number(row.dataset.musicQueueIndex)];
+    if (item) openMusicUploadDetails(item);
+  });
   return panel;
 }
 
@@ -4531,18 +4537,89 @@ function renderMusicUploadQueue() {
   $("#music-upload-queue-list").innerHTML = musicUploadQueue.map(item => {
     const progress = Math.max(0, Math.min(100, Number(item.progress) || 0));
     const showProgress = item.status === "uploading" || item.status === "done";
-    return '<div class="upload-queue-item music-upload-queue-item"><span class="upload-queue-thumb">♫</span><span class="upload-queue-copy"><strong>' +
+    return '<button type="button" class="upload-queue-item music-upload-queue-item" data-music-queue-index="' + musicUploadQueue.indexOf(item) + '" aria-label="Edit audio details: ' + safe(item.title) + '"><span class="upload-queue-thumb">♫</span><span class="upload-queue-copy"><strong>' +
       safe(item.title) + '</strong><small>' + safe(item.status === "done" ? "Uploaded · published · Copyright status pending" :
         item.status === "uploading" ? (item.stage || "Uploading…") + " " + progress + "%" :
         item.status === "error" ? "Failed: " + (item.error || "Upload failed") : "Waiting") +
       '</small>' + (showProgress ? '<span class="music-upload-progress"><span style="width:' + (item.status === "done" ? 100 : progress) + '%"></span></span>' : '') +
       '</span><span class="upload-queue-state">' +
       (item.status === "done" ? "✓" : item.status === "error" ? "!" : item.status === "uploading" ? "…" : "•") +
-      '</span></div>';
+      '</span></button>';
   }).join("");
   $("#music-upload-queue-count").textContent =
     musicUploadQueue.filter(item => item.status === "done").length + "/" + musicUploadQueue.length;
   panel.hidden = musicUploadQueue.length === 0;
+}
+
+function openMusicUploadDetails(item) {
+  let dialog = $("#music-upload-details-dialog");
+  if (!dialog) {
+    dialog = document.createElement("dialog");
+    dialog.id = "music-upload-details-dialog";
+    dialog.className = "action-dialog music-upload-dialog";
+    dialog.innerHTML =
+      '<form id="music-upload-details-form" class="action-dialog-form">' +
+      '<div class="upload-dialog-heading"><h3>Audio details</h3><button type="button" id="close-music-upload-details" aria-label="Close">×</button></div>' +
+      '<label>Title<input name="title" type="text" maxlength="180" required></label>' +
+      '<label>Description<textarea name="description" rows="5" maxlength="5000"></textarea></label>' +
+      '<label>Artist<input name="artist" type="text" maxlength="180" required></label>' +
+      '<label>Album<input name="album" type="text" maxlength="180"></label>' +
+      '<label>Tags (comma separated)<input name="tags" type="text" maxlength="1000"></label>' +
+      '<label>Category<select name="category"><option value="Naat">Naat</option><option value="Nazm">Nazm</option><option value="Music">Music</option><option value="Islamic">Islamic</option><option value="Other">Other</option></select></label>' +
+      '<p id="music-upload-details-status" role="status"></p>' +
+      '<div class="action-dialog-buttons"><button type="button" id="cancel-music-upload-details" class="library-action">Close</button><button type="submit" class="library-action primary">Save details</button></div>' +
+      '</form>';
+    document.body.appendChild(dialog);
+    $("#close-music-upload-details").addEventListener("click", () => dialog.close());
+    $("#cancel-music-upload-details").addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
+    $("#music-upload-details-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const activeItem = dialog._musicUploadItem;
+      if (!activeItem) return;
+      const submit = form.querySelector('button[type="submit"]');
+      const message = $("#music-upload-details-status");
+      const values = {
+        title: form.elements.title.value.trim(),
+        description: form.elements.description.value.trim(),
+        artist: form.elements.artist.value.trim(),
+        album: form.elements.album.value.trim(),
+        tags: form.elements.tags.value.split(/[,،]/).map(tag => tag.trim()).filter(Boolean),
+        category: form.elements.category.value
+      };
+      if (!values.title || !values.artist) { message.textContent = "Title and artist are required."; return; }
+      submit.disabled = true;
+      message.textContent = "Saving…";
+      Object.assign(activeItem, values);
+      try {
+        if (activeItem.rowSaved && activeItem.trackId) {
+          const result = await supabase.from("music_tracks").update(values)
+            .eq("id", activeItem.trackId).eq("user_id", currentSession.user.id);
+          if (result.error) throw new Error(result.error.message);
+        }
+        message.textContent = activeItem.rowSaved ? "Audio details updated." : "Details saved. They will be included when this upload finishes.";
+        renderMusicUploadQueue();
+        submit.disabled = false;
+      } catch (error) {
+        message.textContent = "Could not save details: " + (error.message || "Unknown error");
+        submit.disabled = false;
+      }
+    });
+  }
+  dialog._musicUploadItem = item;
+  const form = $("#music-upload-details-form");
+  form.elements.title.value = item.title || "";
+  form.elements.description.value = item.description || "";
+  form.elements.artist.value = item.artist || "";
+  form.elements.album.value = item.album || "";
+  form.elements.tags.value = Array.isArray(item.tags) ? item.tags.join(", ") : "";
+  form.elements.category.value = item.category || "Music";
+  $("#music-upload-details-status").textContent =
+    item.status === "done" ? "Published audio · copyright status is shown separately." :
+    item.status === "error" ? "Upload failed: " + (item.error || "Please retry the upload.") :
+    "Upload status: " + (item.stage || item.status || "Waiting");
+  dialog.showModal();
 }
 
 function uploadMusicFileWithProgress(bucket, path, file, contentType, onProgress) {
@@ -4585,7 +4662,8 @@ function uploadMusicFileWithProgress(bucket, path, file, contentType, onProgress
 
 async function uploadOneMusicTrack(item) {
   const userId = currentSession.user.id;
-  const trackId = crypto.randomUUID();
+  const trackId = item.trackId || crypto.randomUUID();
+  item.trackId = trackId;
   const audioExt = item.file.name.split(".").pop().toLowerCase();
   const audioPath = userId + "/" + trackId + "." + audioExt;
   const coverExt = item.coverFile ? ({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[item.coverFile.type]) : "";
@@ -4633,6 +4711,7 @@ async function uploadOneMusicTrack(item) {
     });
     if (inserted.error) throw new Error(inserted.error.message);
     rowSaved = true;
+    item.rowSaved = true;
     item.status = "done";
     item.progress = 100;
     item.stage = "";
