@@ -2220,7 +2220,7 @@ async function fetchAllPublicSearchVideos() {
   return { data: filterHiddenVideos(rows), error: null };
 }
 
-async function appendMusicSearchResults(term, heading = "Audio results") {
+async function appendMusicSearchResults(term, heading = "Audio results", titleMatchesOnly = false) {
   if (!supabase || !term) return;
   const result = await fetchPublicMusicTracks();
   if (result.error) {
@@ -2229,8 +2229,12 @@ async function appendMusicSearchResults(term, heading = "Audio results") {
     return;
   }
   const matchingTracks = (result.data || [])
-    .filter(track => rankSearchResult(track, term) < 99)
+    .filter(track => {
+      const rank = rankSearchResult(track, term);
+      return titleMatchesOnly ? rank <= 2 : rank > 2 && rank < 99;
+    })
     .sort((a, b) => rankSearchResult(a, term) - rankSearchResult(b, term));
+  if (!matchingTracks.length) return;
   const tracks = await prepareMusicTracks(matchingTracks);
   grid.insertAdjacentHTML("beforeend", '<section class="music-feed-section music-search-section"><div class="music-feed-heading"><h2>' + safe(heading) + '</h2><span>' + tracks.length + ' tracks</span></div>' +
     renderMusicTrackCards(tracks, "No matching audio tracks.") + '</section>');
@@ -2247,7 +2251,8 @@ async function runGlobalSearch(rawTerm) {
   if (videoResult.error) {
     console.error("MeoTube video search:", videoResult.error);
     grid.innerHTML = '<div class="empty"><strong>Video search is unavailable</strong><span>' + safe(videoResult.error.message || "Please try again.") + '</span></div>';
-    await appendMusicSearchResults(term);
+    await appendMusicSearchResults(term, "Audio matching title", true);
+    await appendMusicSearchResults(term, "Audio matching tags or description", false);
     status.textContent = "Connected";
     return;
   }
@@ -2257,6 +2262,7 @@ async function runGlobalSearch(rawTerm) {
     .sort((a, b) => a.rank - b.rank || new Date(b.video.created_at || 0) - new Date(a.video.created_at || 0))
     .map(item => item.video);
   loadedVideos = videos;
+  const audioTitleSearch = appendMusicSearchResults(term, "Audio matching title", true);
   grid.innerHTML = "";
   if (videos.length) {
     const titleMatches = videos.filter(v => rankSearchResult(v, term) <= 2);
@@ -2285,7 +2291,8 @@ async function runGlobalSearch(rawTerm) {
   } else {
     grid.insertAdjacentHTML("beforeend", '<div class="empty"><strong>No matching videos</strong><span>Checking audio results below.</span></div>');
   }
-  await appendMusicSearchResults(term);
+  await audioTitleSearch;
+  await appendMusicSearchResults(term, "Audio matching tags or description", false);
   status.textContent = "Connected";
 }
 
