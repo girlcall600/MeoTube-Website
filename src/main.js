@@ -4565,7 +4565,7 @@ function openMusicUploadDetails(item) {
       '<label>Artist<input name="artist" type="text" maxlength="180" required></label>' +
       '<label>Album<input name="album" type="text" maxlength="180"></label>' +
       '<label>Tags (comma separated)<input name="tags" type="text" maxlength="1000"></label>' +
-      '<label>Category<select name="category"><option value="Naat">Naat</option><option value="Nazm">Nazm</option><option value="Music">Music</option><option value="Islamic">Islamic</option><option value="Other">Other</option></select></label>' +
+      '<label>Category<select name="category"><option>Music</option><option>Islamic</option><option>General</option></select></label>' +
       '<p id="music-upload-details-status" role="status"></p>' +
       '<div class="action-dialog-buttons"><button type="button" id="cancel-music-upload-details" class="library-action">Close</button><button type="submit" class="library-action primary">Save details</button></div>' +
       '</form>';
