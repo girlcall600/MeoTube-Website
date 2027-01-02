@@ -2146,6 +2146,27 @@ async function prepareMusicTracks(rows) {
     return { ...track, audioPlaybackUrl, coverPlaybackUrl };
   }));
 }
+async function fetchMusicSponsoredAd() {
+  if (!supabase) return null;
+  const placementResult = await supabase.from("sponsored_ad_placements")
+    .select("enabled,frequency,format")
+    .eq("placement_key", "music")
+    .maybeSingle();
+  if (placementResult.error || !placementResult.data?.enabled) return null;
+  const result = await supabase.from("sponsored_ads")
+    .select("id,title,description,media_type,media_url,thumbnail_url,click_url,priority")
+    .contains("placement_keys", ["music"])
+    .eq("status", "active")
+    .order("priority", { ascending: false })
+    .limit(5);
+  if (result.error || !result.data?.length) return null;
+  const ad = result.data.find(item => item.media_url);
+  if (!ad) return null;
+  const mediaUrl = await signedMusicAssetUrl(ad.media_url);
+  const thumbnailUrl = await signedMusicAssetUrl(ad.thumbnail_url);
+  return mediaUrl ? { ...ad, mediaPlaybackUrl: mediaUrl, thumbnailPlaybackUrl: thumbnailUrl } : null;
+}
+
 function musicCopyrightLabel(status) {
   const value = String(status || "pending").toLowerCase();
   if (value === "claimed") return "Copyright claim reported";
@@ -2195,12 +2216,22 @@ async function openMusicPlayer(trackId, pushRoute = true) {
     .sort((a,b) => Number(b.category === track.category) - Number(a.category === track.category) ||
       Number(b.artist === track.artist) - Number(a.artist === track.artist) ||
       new Date(b.created_at || 0) - new Date(a.created_at || 0));
-  if (pushRoute) musicAutoplayQueue = sortedRecommendations.map(item => String(item.id));
+  if (pushRoute) musicAutoplayQueue = sortedRecommendations
+    .filter(item => item.audioPlaybackUrl)
+    .map(item => String(item.id));
   else musicAutoplayQueue = musicAutoplayQueue.filter(id => String(id) !== String(trackId));
   const recommendations = sortedRecommendations.slice(0, 12);
+  const musicAd = track.coverPlaybackUrl ? null : await fetchMusicSponsoredAd();
   const cover = track.coverPlaybackUrl
     ? '<img class="music-player-cover" src="' + safe(track.coverPlaybackUrl) + '" alt="' + safe(track.title || "Audio cover") + '">'
-    : '<div class="music-player-cover music-player-cover-fallback">♫</div>';
+    : musicAd
+      ? '<div class="music-player-ad-frame"><span class="music-player-ad-label">Sponsored</span>' +
+        (musicAd.media_type === "video"
+          ? '<video class="music-player-ad-media" src="' + safe(musicAd.mediaPlaybackUrl) + '" poster="' + safe(musicAd.thumbnailPlaybackUrl || "") + '" autoplay muted loop playsinline preload="metadata"></video>'
+          : '<img class="music-player-ad-media" src="' + safe(musicAd.thumbnailPlaybackUrl || musicAd.mediaPlaybackUrl) + '" alt="' + safe(musicAd.title || "Sponsored ad") + '">') +
+        (musicAd.click_url ? '<a class="music-player-ad-link" href="' + safe(musicAd.click_url) + '" target="_blank" rel="noopener noreferrer" aria-label="Open sponsored ad"></a>' : '') +
+        '</div>'
+      : '<div class="music-player-cover music-player-cover-fallback">♫</div>';
   const brandLetters = "MEOTUBE".split("").map((letter, index) =>
     '<span style="--letter-index:' + index + '">' + letter + '</span>').join("");
   const tagText = Array.isArray(track.tags) ? track.tags.join(", ") : String(track.tags || "");
