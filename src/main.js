@@ -2169,7 +2169,7 @@ async function openMusicPlayer(trackId, pushRoute = true) {
   if (activeHls) { activeHls.destroy(); activeHls = null; }
   view = "music-player";
   category = "All";
-  if (pushRoute) saveRoute({ page: null, watch: null, channel: null, tab: null, studio: null, audio: trackId }, "push");
+  saveRoute({ page: null, watch: null, channel: null, tab: null, studio: null, audio: trackId }, pushRoute ? "push" : "replace");
   title.textContent = "Now playing";
   status.textContent = "Loading audio…";
   if (shortsShelf) shortsShelf.hidden = true;
@@ -2190,10 +2190,11 @@ async function openMusicPlayer(trackId, pushRoute = true) {
   }
   const prepared = await prepareMusicTracks(result.data || []);
   const track = prepared.find(item => String(item.id) === String(trackId));
-  const recommendations = prepared.filter(item => String(item.id) !== String(trackId))
+  const playbackQueue = prepared.filter(item => String(item.id) !== String(trackId))
     .sort((a,b) => Number(b.category === track.category) - Number(a.category === track.category) ||
       Number(b.artist === track.artist) - Number(a.artist === track.artist) ||
-      new Date(b.created_at || 0) - new Date(a.created_at || 0)).slice(0, 12);
+      new Date(b.created_at || 0) - new Date(a.created_at || 0));
+  const recommendations = playbackQueue.slice(0, 12);
   const cover = track.coverPlaybackUrl
     ? '<img class="music-player-cover" src="' + safe(track.coverPlaybackUrl) + '" alt="' + safe(track.title || "Audio cover") + '">'
     : '<div class="music-player-cover music-player-cover-fallback">♫</div>';
@@ -2225,7 +2226,12 @@ async function openMusicPlayer(trackId, pushRoute = true) {
   const stage = grid.querySelector(".music-player-stage");
   player?.addEventListener("play", () => stage?.classList.add("is-playing"));
   player?.addEventListener("pause", () => stage?.classList.remove("is-playing"));
-  player?.addEventListener("ended", () => stage?.classList.remove("is-playing"));
+  player?.addEventListener("ended", () => {
+    stage?.classList.remove("is-playing");
+    const nextTrack = playbackQueue[0];
+    if (nextTrack) openMusicPlayer(nextTrack.id, false);
+    else status.textContent = "Playlist finished";
+  });
   player?.addEventListener("error", () => { status.textContent = "Playback unavailable"; });
 }
 async function fetchPublicMusicTracks() {
