@@ -4281,7 +4281,7 @@ async function openMusicUploadDialog() {
     dialog.className = "action-dialog upload-dialog music-upload-dialog";
     dialog.innerHTML = '<form id="music-upload-form" class="action-dialog-form">' +
       '<div class="upload-dialog-heading"><h3>Upload Music</h3><button type="button" id="close-music-upload" aria-label="Close">×</button></div>' +
-      '<p class="music-upload-note">Upload an audio track for your channel. The filename will be used as the starting title.</p>' +
+      '<p class="music-upload-note">Upload one or more audio files for your channel. Each filename is used as its track title.</p>' +
       '<label class="music-file-picker">Audio files (select multiple)<input name="audio" type="file" accept=".mp3,.m4a,.aac,.flac,.ogg,.opus,.wav,.webm,audio/*" multiple required></label>' +
       '<p class="music-upload-note">Each filename becomes that track’s title. Tracks upload one by one.</p>' +
       '<label>Artist<input name="artist" type="text" maxlength="150" required></label>' +
@@ -4317,7 +4317,6 @@ async function openMusicUploadDialog() {
   const form = $("#music-upload-form");
   form.reset();
   form.elements.artist.value = channel.channel_name || "";
-  form.elements.title.dataset.autoTitle = "true";
   $("#music-cover-preview").hidden = true;
   $("#music-cover-preview").removeAttribute("src");
   $("#music-upload-message").textContent = "";
