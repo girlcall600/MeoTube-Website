@@ -1909,8 +1909,10 @@ function renderChannelPage(tab = "home") {
     const term = event.target.value.trim().toLowerCase();
     const filtered = videos.filter(v => (v.title || "").toLowerCase().includes(term) ||
       (v.description || "").toLowerCase().includes(term));
+    const filteredMusic = musicTracks.filter(t => [t.title,t.artist,t.album,t.description].some(v => (v || "").toLowerCase().includes(term)));
     const area = grid.querySelector(".channel-tab-body");
-    if (area && term) area.innerHTML = '<section class="channel-tab-content"><h2>Search results</h2>' + channelVideoGrid(filtered) + '</section>';
+    if (area && term) area.innerHTML = '<section class="channel-tab-content"><h2>Search results</h2>' + channelVideoGrid(filtered) +
+      (filteredMusic.length ? '<h2>Audio</h2>' + renderMusicTrackCards(filteredMusic) : '') + '</section>';
     else if (area && !term) renderChannelPage(tab);
   });
 }
@@ -2163,6 +2165,23 @@ function renderMusicTrackCards(tracks, emptyMessage = "No public music tracks ye
       '</div></article>';
   }).join("") + '</div>';
 }
+async function appendMusicSearchResults(term) {
+  if (!supabase || !term) return;
+  const result = await supabase.from("music_tracks")
+    .select("id,title,artist,description,audio_url,cover_url,category,duration_seconds,play_count,copyright_status,created_at,channel_id")
+    .eq("status", "approved").eq("moderation_status", "approved")
+    .eq("visibility", "public").in("copyright_status", ["pending", "cleared", "claimed"])
+    .or("title.ilike.%"+term.replace(/[%_,()]/g," ")+"%,artist.ilike.%"+term.replace(/[%_,()]/g," ")+"%,album.ilike.%"+term.replace(/[%_,()]/g," ")+"%")
+    .order("created_at", { ascending: false }).limit(30);
+  if (result.error) {
+    console.warn("MeoTube music search:", result.error);
+    return;
+  }
+  if (!result.data?.length) return;
+  const tracks = await prepareMusicTracks(result.data);
+  grid.insertAdjacentHTML("beforeend", '<section class="music-feed-section music-search-section"><div class="music-feed-heading"><h2>Audio results</h2><span>'+tracks.length+' tracks</span></div>' + renderMusicTrackCards(tracks) + '</section>');
+}
+
 async function loadMusicHomeShelf() {
   const requestedCategory = category;
   if (!supabase || view !== "home" || !["All", "Music"].includes(requestedCategory)) return;
@@ -4145,7 +4164,7 @@ document.querySelectorAll("[data-category]").forEach((b) => b.addEventListener("
   loadVideos();
 }));
 
-$("#search-form").addEventListener("submit", (event) => {
+$("#search-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const term = $("#search-input").value.trim().toLowerCase();
   if (!term) return;
@@ -4156,6 +4175,7 @@ $("#search-form").addEventListener("submit", (event) => {
     (v.title || "").toLowerCase().includes(term) ||
     (v.description || "").toLowerCase().includes(term)
   ));
+  await appendMusicSearchResults(term);
 });
 
 $("#header-profile")?.addEventListener("click", async (event) => {
@@ -4891,6 +4911,7 @@ async function restoreRouteFromUrl() {
       title.textContent = "Search results";
       if (shortsShelf) shortsShelf.hidden = true;
       renderVideos(loadedVideos.filter(v => (v.title || "").toLowerCase().includes(term) || (v.description || "").toLowerCase().includes(term)));
+      await appendMusicSearchResults(term);
     }
     return;
   }
