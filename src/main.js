@@ -2095,19 +2095,20 @@ function renderMusicTrackCards(tracks, emptyMessage = "No public music tracks ye
   }).join("") + '</div>';
 }
 async function loadMusicHomeShelf() {
-  if (!supabase || view !== "home" || !["All", "Music"].includes(category)) return;
+  const requestedCategory = category;
+  if (!supabase || view !== "home" || !["All", "Music"].includes(requestedCategory)) return;
   let query = supabase.from("music_tracks")
     .select("id,title,artist,description,audio_url,cover_url,category,duration_seconds,play_count,created_at,channel_id")
     .eq("status", "approved").eq("moderation_status", "approved")
     .eq("visibility", "public").in("copyright_status", ["pending", "cleared", "claimed"]);
-  if (category === "Music") query = query.eq("category", "Music");
+  if (requestedCategory === "Music") query = query.eq("category", "Music");
   const result = await query.order("created_at", { ascending: false }).limit(6);
   if (result.error || !result.data?.length) {
     if (result.error) console.warn("MeoTube home music shelf:", result.error);
     return;
   }
   const tracks = await prepareMusicTracks(result.data);
-  if (view !== "home" || !["All", "Music"].includes(category)) return;
+  if (view !== "home" || category !== requestedCategory) return;
   grid.insertAdjacentHTML("beforeend", '<section class="music-feed-section"><div class="music-feed-heading"><h2>Music</h2><span>Latest audio uploads</span></div>' +
     renderMusicTrackCards(tracks) + '</section>');
 }
@@ -3490,7 +3491,7 @@ async function loadChannelByHandle(handle, tab = "home", studioTab = "") {
   const musicTracksQuery = supabase.from("music_tracks")
     .select("id,title,artist,album,description,audio_url,cover_url,category,duration_seconds,play_count,visibility,status,moderation_status,copyright_status,created_at,channel_id")
     .eq("channel_id", channel.id).order("created_at", { ascending: false }).limit(100);
-  if (!isChannelOwner) musicTracksQuery.eq("status", "approved").eq("moderation_status", "approved").eq("visibility", "public");
+  musicTracksQuery.eq("status", "approved").eq("moderation_status", "approved").eq("visibility", "public");
   if (!isChannelOwner && !teamAccess.is_team_member) videosQuery.eq("visibility", "public").eq("status", "approved");
   const [videosResult, playlistsResult, postsResult, musicTracksResult] = await Promise.all([
     videosQuery.order("created_at", { ascending: false }).limit(1000),
