@@ -4318,7 +4318,7 @@ async function openUploadDialog() {
   dialog.showModal();
 }
 
-async function openMusicUploadDialog() {
+async function openMusicUploadDialog(selectedFiles = null) {
   if (!currentSession?.user?.id) { await startGoogleSignIn(); return; }
   const userId = currentSession.user.id;
   let channel = activeChannelData?.channel?.user_id === userId ? activeChannelData.channel : null;
@@ -4334,6 +4334,54 @@ async function openMusicUploadDialog() {
     openStudioSettings(channel.id);
     setTimeout(() => document.querySelector('[data-settings-category="agreements"]')?.click(), 0);
     alert("Please accept the current Creator Agreement in Settings → Agreements before uploading.");
+    return;
+  }
+  if (!selectedFiles) {
+    let pickerDialog = $("#music-file-picker-dialog");
+    if (!pickerDialog) {
+      pickerDialog = document.createElement("dialog");
+      pickerDialog.id = "music-file-picker-dialog";
+      pickerDialog.className = "action-dialog upload-dialog music-file-picker-dialog";
+      pickerDialog.innerHTML = '<form id="music-file-picker-form" class="action-dialog-form"><div class="upload-dialog-heading"><h3>Upload Music</h3><button type="button" id="close-music-file-picker" aria-label="Close">×</button></div>' +
+        '<div class="upload-drop-area"><div class="upload-arrow">↑</div><p>Drag and drop audio files to upload</p><label class="select-files-button">Select files<input name="audio" type="file" accept=".mp3,.m4a,.aac,.flac,.ogg,.opus,.wav,.webm,audio/*" multiple required></label><small>Choose 1 to 5 audio files · MP3, M4A, AAC, FLAC, OGG, OPUS, WAV or WebM · Max 100 MB each</small></div>' +
+        '<p id="music-file-picker-message" role="status"></p><div class="action-dialog-buttons"><button id="cancel-music-file-picker" type="button" class="library-action">Close</button><button id="add-music-to-upload-list" type="submit" class="library-action primary">Add to upload list</button></div></form>';
+      document.body.appendChild(pickerDialog);
+      const pickerForm = $("#music-file-picker-form");
+      const picker = pickerForm.elements.audio;
+      const updatePickerMessage = () => {
+        const count = picker.files?.length || 0;
+        $("#music-file-picker-message").textContent = count ? count + " audio file(s) selected." : "";
+      };
+      picker.addEventListener("change", updatePickerMessage);
+      $("#close-music-file-picker").addEventListener("click", () => pickerDialog.close());
+      $("#cancel-music-file-picker").addEventListener("click", () => pickerDialog.close());
+      pickerDialog.addEventListener("click", event => { if (event.target === pickerDialog) pickerDialog.close(); });
+      const area = pickerDialog.querySelector(".upload-drop-area");
+      area.addEventListener("dragover", event => { event.preventDefault(); area.classList.add("dragging"); });
+      area.addEventListener("dragleave", () => area.classList.remove("dragging"));
+      area.addEventListener("drop", event => {
+        event.preventDefault(); area.classList.remove("dragging");
+        const transfer = new DataTransfer();
+        Array.from(event.dataTransfer.files).filter(file => musicFileMime(file)).slice(0, 5).forEach(file => transfer.items.add(file));
+        picker.files = transfer.files;
+        updatePickerMessage();
+      });
+      pickerForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        const files = Array.from(picker.files || []);
+        const message = $("#music-file-picker-message");
+        if (files.length < 1 || files.length > 5) { message.textContent = "Choose between 1 and 5 audio files."; return; }
+        for (const file of files) {
+          if (!musicFileMime(file)) { message.textContent = file.name + ": choose a supported audio format."; return; }
+          if (file.size > 100 * 1024 * 1024) { message.textContent = file.name + " is larger than 100 MB."; return; }
+        }
+        pickerDialog.close();
+        await openMusicUploadDialog(files);
+      });
+    }
+    $("#music-file-picker-form").reset();
+    $("#music-file-picker-message").textContent = "";
+    pickerDialog.showModal();
     return;
   }
   let dialog = $("#music-upload-dialog");
@@ -4378,6 +4426,10 @@ async function openMusicUploadDialog() {
   }
   const form = $("#music-upload-form");
   form.reset();
+  const audioTransfer = new DataTransfer();
+  selectedFiles.forEach(file => audioTransfer.items.add(file));
+  form.elements.audio.files = audioTransfer.files;
+  $("#music-upload-message").textContent = selectedFiles.length + " audio file(s) selected. Add track details and continue.";
   let musicDefaults = {};
   try { musicDefaults = JSON.parse(localStorage.getItem("meotube_music_defaults_" + channel.id) || "{}"); } catch (_) {}
   form.elements.artist.value = musicDefaults.artist || "";
