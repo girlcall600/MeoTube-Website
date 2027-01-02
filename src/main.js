@@ -1355,17 +1355,19 @@ function openStudioSettings(channelIdOverride = null) {
     }
     const musicDefaultsPanel = dialog.querySelector('[name="music-default-title"]')?.closest("[data-upload-panel]");
     if (musicDefaultsPanel) {
+      let existingMusic = {};
+      try { existingMusic = JSON.parse(localStorage.getItem("meotube_music_defaults_" + channelId) || "{}"); } catch (_) {}
       const musicField = (name, fallback) => musicDefaultsPanel.querySelector('[name="' + name + '"]')?.value ?? fallback;
       const musicTagHost = musicDefaultsPanel.querySelector("[data-music-tags]");
       const savedMusicTags = musicTagHost
         ? Array.from(musicTagHost.querySelectorAll(".studio-keyword-chip")).map(chip => chip.firstChild.textContent.trim())
-        : (Array.isArray(musicPrefs.tags) ? musicPrefs.tags : []);
+        : (Array.isArray(existingMusic.tags) ? existingMusic.tags : []);
       const musicData = {
-        title: musicField("music-default-title", musicPrefs.title || ""),
-        description: musicField("music-default-description", musicPrefs.description || ""),
-        artist: musicField("music-default-artist", musicPrefs.artist || ""),
-        album: musicField("music-default-album", musicPrefs.album || ""),
-        category: musicField("music-default-category", musicPrefs.category || "Music"),
+        title: musicField("music-default-title", existingMusic.title || ""),
+        description: musicField("music-default-description", existingMusic.description || ""),
+        artist: musicField("music-default-artist", existingMusic.artist || ""),
+        album: musicField("music-default-album", existingMusic.album || ""),
+        category: musicField("music-default-category", existingMusic.category || "Music"),
         tags: savedMusicTags
       };
       localStorage.setItem("meotube_music_defaults_" + channelId, JSON.stringify(musicData));
@@ -4512,7 +4514,7 @@ async function startMusicUploadQueue(form) {
   if (!common.artist) { message.textContent = "Enter an artist name."; return; }
   for (const file of files) {
     musicUploadQueue.push({
-      ...common, file, title: (musicDefaults.title || "").trim() || file.name.replace(/\\.[^.]+$/, "").trim() || file.name,
+      ...common, file, title: (musicDefaults.title || "").trim() || file.name.slice(0, file.name.lastIndexOf(".") > 0 ? file.name.lastIndexOf(".") : file.name.length).trim() || file.name,
       status: "ready", error: "", stage: ""
     });
   }
