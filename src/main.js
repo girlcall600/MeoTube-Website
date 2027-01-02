@@ -4403,14 +4403,14 @@ async function uploadMusicTrack(form) {
       cover_url: coverUrl, category: form.elements.category.value,
       duration_seconds: duration, play_count: 0,
       visibility: form.elements.visibility.value,
-      status: "approved", moderation_status: "approved", copyright_status: "pending"
+      status: "pending_review", moderation_status: "pending", copyright_status: "pending"
     });
     if (inserted.error) throw new Error(inserted.error.message);
     rowSaved = true;
     $("#music-upload-dialog").close();
     form.reset();
     $("#music-cover-preview").hidden = true;
-    alert("Music uploaded successfully. Public tracks will appear in the Home Music section and your channel's Music tab.");
+    alert("Music uploaded and sent for administrator review. After approval, public tracks will appear in the Home Music section and your channel's Music tab.");
     try {
       if (view === "home") await loadVideos();
       else if (view === "channel" && activeChannelData?.channel?.handle) {
