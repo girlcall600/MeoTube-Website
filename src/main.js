@@ -2903,11 +2903,6 @@ function renderChannelCustomization(tab = "profile") {
     '</div></section>';
   grid.querySelector("[data-studio-menu]")?.addEventListener("click",()=>grid.querySelector(".studio-customize")?.classList.toggle("studio-rail-collapsed"));
   grid.querySelector("[data-studio-brand]")?.addEventListener("click",e=>{e.preventDefault();grid.querySelector('[data-studio-nav="dashboard"]')?.click();});
-  grid.querySelector("[data-studio-create]")?.addEventListener("click",()=>openUploadMenu());
-  grid.querySelector("[data-studio-help]")?.addEventListener("click",()=>openStudioGuide("help"));
-  grid.querySelector("[data-studio-ask]")?.addEventListener("click",()=>openStudioGuide("ask"));
-  grid.querySelector("[data-studio-search]")?.addEventListener("click",()=>{const input=grid.querySelector("[data-studio-search-input]");input.hidden=!input.hidden;if(!input.hidden)input.focus();else input.value="";});
-  grid.querySelector("[data-studio-search-input]")?.addEventListener("input",e=>{const term=e.target.value.trim().toLowerCase();grid.querySelectorAll(".studio-dash-card").forEach(card=>card.hidden=!!term&&!card.textContent.toLowerCase().includes(term));});
   grid.querySelectorAll("[data-studio-tab]").forEach(b=>b.addEventListener("click",()=>renderChannelCustomization(b.dataset.studioTab)));
   if(tab==="home")bindHomeLayoutEditor();
   grid.querySelectorAll("[data-studio-nav]").forEach(button=>button.addEventListener("click",()=>{
