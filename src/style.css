@@ -2569,3 +2569,7 @@ body.studio-mode .studio-settings-content .studio-upload-field select:focus{
 @media(max-width:600px){
   body.studio-mode .studio-settings-content .studio-upload-grid{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Live percentage progress for music uploads */
+.music-upload-progress{display:block;width:100%;height:5px;margin-top:7px;overflow:hidden;border-radius:99px;background:#444}
+.music-upload-progress>span{display:block;height:100%;border-radius:inherit;background:#ffd600;transition:width .12s linear}
