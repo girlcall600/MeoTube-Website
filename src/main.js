@@ -2333,9 +2333,10 @@ async function openMusicPlayer(trackId, pushRoute = true) {
       const currentPlayer = grid.querySelector(".music-player-audio");
       const currentCover = grid.querySelector(".music-player-center .music-player-cover");
       if (!ad || currentPlayer?.dataset.trackId !== currentTrackId || !currentCover) return;
+      const adLink = ad.click_url ? '<a class="music-player-ad-link" href="' + safe(ad.click_url) + '" target="_blank" rel="noopener noreferrer" aria-label="Open sponsored ad"></a>' : '';
       const adMarkup = ad.media_type === "video"
-        ? '<div class="music-player-ad-frame"><span class="music-player-ad-label">Sponsored</span><video class="music-player-ad-media" src="' + safe(ad.mediaPlaybackUrl) + '" poster="' + safe(ad.thumbnailPlaybackUrl || "") + '" autoplay muted loop playsinline preload="metadata"></video></div>'
-        : '<div class="music-player-ad-frame"><span class="music-player-ad-label">Sponsored</span><img class="music-player-ad-media" src="' + safe(ad.thumbnailPlaybackUrl || ad.mediaPlaybackUrl) + '" alt="' + safe(ad.title || "Sponsored ad") + '"></div>';
+        ? '<div class="music-player-ad-frame"><span class="music-player-ad-label">Sponsored</span><video class="music-player-ad-media" src="' + safe(ad.mediaPlaybackUrl) + '" poster="' + safe(ad.thumbnailPlaybackUrl || "") + '" autoplay muted loop playsinline preload="metadata"></video>' + adLink + '</div>'
+        : '<div class="music-player-ad-frame"><span class="music-player-ad-label">Sponsored</span><img class="music-player-ad-media" src="' + safe(ad.thumbnailPlaybackUrl || ad.mediaPlaybackUrl) + '" alt="' + safe(ad.title || "Sponsored ad") + '">' + adLink + '</div>';
       currentCover.outerHTML = adMarkup;
     }).catch(error => console.warn("MeoTube music ad:", error));
   }
