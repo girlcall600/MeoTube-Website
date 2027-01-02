@@ -4479,15 +4479,18 @@ function ensureMusicUploadQueuePanel() {
 
 function renderMusicUploadQueue() {
   const panel = ensureMusicUploadQueuePanel();
-  $("#music-upload-queue-list").innerHTML = musicUploadQueue.map(item =>
-    '<div class="upload-queue-item music-upload-queue-item"><span class="upload-queue-thumb">♫</span><span class="upload-queue-copy"><strong>' +
-    safe(item.title) + '</strong><small>' + safe(item.status === "done" ? "Uploaded · awaiting review" :
-      item.status === "uploading" ? item.stage || "Uploading…" :
-      item.status === "error" ? "Failed: " + (item.error || "Upload failed") : "Waiting") +
-    '</small></span><span class="upload-queue-state">' +
-    (item.status === "done" ? "✓" : item.status === "error" ? "!" : item.status === "uploading" ? "…" : "•") +
-    '</span></div>'
-  ).join("");
+  $("#music-upload-queue-list").innerHTML = musicUploadQueue.map(item => {
+    const progress = Math.max(0, Math.min(100, Number(item.progress) || 0));
+    const showProgress = item.status === "uploading" || item.status === "done";
+    return '<div class="upload-queue-item music-upload-queue-item"><span class="upload-queue-thumb">♫</span><span class="upload-queue-copy"><strong>' +
+      safe(item.title) + '</strong><small>' + safe(item.status === "done" ? "Uploaded · awaiting review" :
+        item.status === "uploading" ? (item.stage || "Uploading…") + " " + progress + "%" :
+        item.status === "error" ? "Failed: " + (item.error || "Upload failed") : "Waiting") +
+      '</small>' + (showProgress ? '<span class="music-upload-progress"><span style="width:' + (item.status === "done" ? 100 : progress) + '%"></span></span>' : '') +
+      '</span><span class="upload-queue-state">' +
+      (item.status === "done" ? "✓" : item.status === "error" ? "!" : item.status === "uploading" ? "…" : "•") +
+      '</span></div>';
+  }).join("");
   $("#music-upload-queue-count").textContent =
     musicUploadQueue.filter(item => item.status === "done").length + "/" + musicUploadQueue.length;
   panel.hidden = musicUploadQueue.length === 0;
