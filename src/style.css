@@ -2543,3 +2543,11 @@ body.studio-mode .studio-earn-wizard [data-wizard-step] .studio-earn-confirm inp
 .studio-customize.studio-earn-clean-header .studio-topbar-help,
 .studio-customize.studio-earn-clean-header .studio-topbar-ask,
 .studio-customize.studio-earn-clean-header .studio-topbar-create{display:none!important}
+
+/* Multiple music upload queue: rises from the bottom-right corner */
+.music-upload-queue-panel{transform:translateY(125%);opacity:0;transition:transform .28s ease,opacity .28s ease;pointer-events:none}
+.music-upload-queue-panel:not([hidden]){transform:translateY(0);opacity:1;pointer-events:auto}
+.music-upload-queue-panel #music-upload-queue-list{display:grid;gap:6px;overflow:auto;max-height:38vh}
+.music-upload-queue-item{cursor:default}
+.music-upload-queue-item .upload-queue-thumb{font-size:20px}
+@media(prefers-reduced-motion:reduce){.music-upload-queue-panel{transition:none}}
