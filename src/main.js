@@ -2156,14 +2156,61 @@ function renderMusicTrackCards(tracks, emptyMessage = "No public music tracks ye
   if (!tracks?.length) return '<div class="music-empty">' + safe(emptyMessage) + '</div>';
   return '<div class="music-track-list">' + tracks.map(track => {
     const cover = track.coverPlaybackUrl || "";
-    const audio = track.audioPlaybackUrl || "";
-    return '<article class="music-track-card"><div class="music-track-cover">' +
-      (cover ? '<img src="' + safe(cover) + '" alt="" loading="lazy">' : '<span>♫</span>') +
-      '</div><div class="music-track-main"><strong>' + safe(track.title || "Untitled track") + '</strong>' +
-      '<small>' + safe(track.artist || "Unknown artist") + (track.category ? ' · ' + safe(track.category) : '') + ' · ' + safe(musicCopyrightLabel(track.copyright_status)) + '</small>' +
-      (audio ? '<audio controls preload="none" src="' + safe(audio) + '"></audio>' : '<small class="music-track-unavailable">Audio is not currently available.</small>') +
-      '</div></article>';
+    return '<button class="music-track-card" type="button" data-audio-track="' + safe(track.id) + '">' +
+      '<span class="music-track-cover">' + (cover ? '<img src="' + safe(cover) + '" alt="" loading="lazy">' : '<span>♫</span>') + '</span>' +
+      '<span class="music-track-main"><strong>' + safe(track.title || "Untitled track") + '</strong>' +
+      '<small>' + safe(track.artist || "Unknown artist") + (track.category ? ' · ' + safe(track.category) : '') + '</small>' +
+      '<span class="music-track-open-label">Open audio player · ▶</span></span></button>';
   }).join("") + '</div>';
+}
+
+async function openMusicPlayer(trackId, pushRoute = true) {
+  if (!supabase || !trackId) return;
+  if (activeHls) { activeHls.destroy(); activeHls = null; }
+  view = "music-player";
+  category = "All";
+  if (pushRoute) saveRoute({ page: null, watch: null, channel: null, tab: null, studio: null, audio: trackId }, "push");
+  title.textContent = "Now playing";
+  status.textContent = "Loading audio…";
+  if (shortsShelf) shortsShelf.hidden = true;
+  if (channelSection) channelSection.hidden = true;
+  grid.style.display = "";
+  grid.innerHTML = '<div class="empty"><strong>Loading audio…</strong><span>Preparing your player.</span></div>';
+  const result = await fetchPublicMusicTracks();
+  if (result.error) {
+    grid.innerHTML = '<div class="empty"><strong>Audio is unavailable</strong><span>' + safe(result.error.message || "Please try again.") + '</span></div>';
+    status.textContent = "Audio unavailable";
+    return;
+  }
+  const selected = (result.data || []).find(track => String(track.id) === String(trackId));
+  if (!selected) {
+    grid.innerHTML = '<div class="empty"><strong>Audio not found</strong><span>This track may no longer be public.</span></div>';
+    status.textContent = "Audio not found";
+    return;
+  }
+  const prepared = await prepareMusicTracks(result.data || []);
+  const track = prepared.find(item => String(item.id) === String(trackId));
+  const recommendations = prepared.filter(item => String(item.id) !== String(trackId))
+    .sort((a,b) => Number(b.category === track.category) - Number(a.category === track.category) ||
+      Number(b.artist === track.artist) - Number(a.artist === track.artist) ||
+      new Date(b.created_at || 0) - new Date(a.created_at || 0)).slice(0, 12);
+  const cover = track.coverPlaybackUrl
+    ? '<img class="music-player-cover" src="' + safe(track.coverPlaybackUrl) + '" alt="' + safe(track.title || "Audio cover") + '">'
+    : '<div class="music-player-cover music-player-cover-fallback">♫</div>';
+  grid.innerHTML = '<section class="music-player-page">' +
+    '<button class="music-player-back" type="button" data-audio-back>← Back to browsing</button>' +
+    '<div class="music-player-main">' + cover +
+    '<div class="music-player-details"><p class="music-player-eyebrow">MEOTUBE AUDIO</p><h2>' + safe(track.title || "Untitled track") + '</h2>' +
+    '<p class="music-player-artist">' + safe(track.artist || "Unknown artist") + '</p>' +
+    '<p class="music-player-meta">' + safe(track.album || "Single") + (track.category ? ' · ' + safe(track.category) : '') + '</p>' +
+    (track.audioPlaybackUrl ? '<audio class="music-player-audio" controls autoplay preload="metadata" src="' + safe(track.audioPlaybackUrl) + '"></audio>' :
+      '<p class="music-track-unavailable">Audio is not currently available.</p>') +
+    '</div></div>' +
+    '<section class="music-recommendations"><div class="music-feed-heading"><h2>Recommended Audios</h2><span>' + recommendations.length + ' tracks</span></div>' +
+    renderMusicTrackCards(recommendations, "No recommended audios are available yet.") + '</section></section>';
+  status.textContent = "Audio ready";
+  const player = grid.querySelector(".music-player-audio");
+  player?.addEventListener("error", () => { status.textContent = "Playback unavailable"; });
 }
 async function fetchPublicMusicTracks() {
   const rows = [];
@@ -2311,6 +2358,19 @@ async function loadMusicHomeShelf() {
   grid.insertAdjacentHTML("beforeend", '<section class="music-feed-section"><div class="music-feed-heading"><h2>Music</h2><span>' + tracks.length + ' audio tracks</span></div>' +
     renderMusicTrackCards(tracks) + '</section>');
 }
+document.addEventListener("click", (event) => {
+  const audioCard = event.target.closest("[data-audio-track]");
+  if (audioCard) {
+    event.preventDefault();
+    void openMusicPlayer(audioCard.dataset.audioTrack, true);
+    return;
+  }
+  if (event.target.closest("[data-audio-back]")) {
+    saveRoute({ audio: null }, "push");
+    void restoreRouteFromUrl();
+  }
+});
+
 async function readMusicDuration(file) {
   return new Promise(resolve => {
     const objectUrl = URL.createObjectURL(file);
@@ -5088,6 +5148,8 @@ async function restoreRouteFromUrl() {
     }
     return;
   }
+  const audioId = params.get("audio");
+  if (audioId) { await openMusicPlayer(audioId, false); return; }
   const videoId = params.get(WATCH_PARAM);
   grid.style.display = "";
   if (videoId) { await loadWatch(videoId); return; }
