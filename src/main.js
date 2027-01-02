@@ -146,13 +146,14 @@ async function loadYou() {
   const userId=currentSession.user.id;
   const [profile,channel,own,saved,likes]=await Promise.all([
     supabase.from("profiles").select("username,display_name,avatar_url,bio").eq("id",userId).maybeSingle(),
-    supabase.from("channels").select("id,channel_name,handle,avatar_url,subscriber_count").eq("user_id",userId).limit(1).maybeSingle(),
+    supabase.from("channels").select("id,channel_name,handle,avatar_url,subscriber_count,created_at").eq("user_id",userId).order("created_at",{ascending:true}).limit(3),
     supabase.from("videos").select("id,title,thumbnail_url,created_at,views_count").eq("user_id",userId).order("created_at",{ascending:false}).limit(100),
     supabase.from("saved_videos").select("video_id").eq("user_id",userId).limit(100),
     supabase.from("video_reactions").select("video_id").eq("user_id",userId).eq("reaction_type","like").limit(100)
   ]);
   const p=profile.data||{};
-  const ch=channel.data||{};
+  const channels=channel.data||[];
+  const ch=channels[0]||{};
   const label=ch.channel_name||p.display_name||p.username||"MeoTube user";
   const historyIds=readHistory().map(x=>x.id).filter(Boolean).slice(0,12);
   let historyVideos=[];
@@ -183,7 +184,9 @@ async function loadYou() {
     '<section class="you-page">' +
       '<div class="you-profile-header"><div class="you-profile-main"><div class="you-profile-left"><div class="you-avatar">'+avatarHtml+'</div><div class="you-profile-actions">'+
       (ch.id?'<button class="library-action primary" id="you-view-channel" type="button">View channel</button>':'')+
+      '<button class="library-action" id="you-create-channel" type="button">＋ Create channel (' + channels.length + '/3)</button>'+
       '<button class="library-action" id="you-premium" type="button">Get Premium</button></div></div><div class="you-profile-copy"><h2>'+safe(label)+'</h2><p class="you-profile-handle">'+(ch.handle?'@'+safe(ch.handle):'')+'</p></div></div></div>' +
+      '<section class="you-channels-section"><div class="you-section-heading"><h3>Your channels</h3><span>'+channels.length+' of 3</span></div><div class="you-channels-list">'+(channels.length?channels.map(c=>'<button type="button" class="you-channel-item" data-own-channel-id="'+safe(c.id)+'"><span class="you-channel-item-avatar">'+(c.avatar_url?'<img src="'+safe(c.avatar_url)+'" alt="">':safe((c.channel_name||"M").slice(0,1).toUpperCase()))+'</span><span><strong>'+safe(c.channel_name)+'</strong><small>@'+safe(c.handle)+'</small></span><b>›</b></button>').join(""):'<p class="you-library-hint">You have not created a channel yet.</p>')+'</div></section>'+
       '<section class="you-history-section"><div class="you-section-heading"><h3>History</h3><button class="you-view-all" data-view="history" type="button">View all</button></div><div class="you-history-row">'+historyHtml+'</div></section>' +
       '<section class="you-library-section"><h3>Library</h3><div class="you-library-grid">'+
         '<button class="you-library-card" data-view="watch-later" type="button">'+thumb(savedVideo)+'<span class="you-library-copy"><strong>Watch later</strong><small>'+savedCount+' saved videos · Private</small></span><b>›</b></button>'+
@@ -195,6 +198,8 @@ async function loadYou() {
     '</section>';
   $("#you-premium")?.addEventListener("click",()=>alert("MeoTube Premium is coming soon."));
   $("#you-view-channel")?.addEventListener("click", openOwnChannel);
+  $("#you-create-channel")?.addEventListener("click", openCreateChannelDialog);
+  grid.querySelectorAll("[data-own-channel-id]").forEach(button=>button.addEventListener("click",()=>openOwnChannel(button.dataset.ownChannelId)));
   $("#you-own-videos")?.addEventListener("click",loadOwnVideos);
   $("#you-liked-videos")?.addEventListener("click",loadLikedVideos);
   $("#you-downloads")?.addEventListener("click",()=>alert("Downloads are not available on the MeoTube website yet."));
@@ -610,14 +615,15 @@ async function refreshHeaderProfile(session) {
   const fallbackLabel = metadata.full_name || metadata.name || session.user.email || "MeoTube user";
   const [profileResult, channelResult] = await Promise.all([
     supabase.from("profiles").select("avatar_url,display_name,username").eq("id", userId).maybeSingle(),
-    supabase.from("channels").select("id,channel_name,handle,avatar_url").eq("user_id", userId).limit(1).maybeSingle()
+    supabase.from("channels").select("id,channel_name,handle,avatar_url").eq("user_id", userId).order("created_at", { ascending: true }).limit(3)
   ]);
   if (currentSession?.user?.id !== userId) return;
   const profile = profileResult.data || {};
-  const channel = channelResult.data || {};
+  const channels = channelResult.data || [];
+  const channel = channels[0] || {};
   const label = channel.channel_name || profile.display_name || profile.username || fallbackLabel;
   const avatar = validImageUrl(profile.avatar_url) || validImageUrl(channel.avatar_url) || googleAvatar;
-  headerAccountProfile = { name: label, handle: channel.handle || profile.username || "", avatar, channelId: channel.id || "" };
+  headerAccountProfile = { name: label, handle: channel.handle || profile.username || "", avatar, channelId: channel.id || "", channelCount: channels.length };
   button.setAttribute("aria-label", "Open account profile: " + label);
   button.innerHTML = avatar
     ? '<img src="' + safe(avatar) + '" alt="' + safe(label) + '">'
@@ -3424,9 +3430,75 @@ async function saveChannelCustomization() {
   }catch(error){console.error("Channel customization:",error);alert("Could not publish channel changes: "+(error.message||"Please try again."));if(button){button.disabled=false;button.textContent="Publish";}}
 }
 
-async function openOwnChannel() {
-  if (!headerAccountProfile.channelId) { alert("Your MeoTube channel is not available yet."); return; }
-  const channelId = headerAccountProfile.channelId;
+function openCreateChannelDialog() {
+  if (!currentSession?.user?.id || !supabase) { openSignIn(); return; }
+  const dialog = showAccountDialog("Create a MeoTube channel",
+    '<p class="account-action-note">You can create up to 3 channels with this Google account. Existing channels are not affected.</p>' +
+    '<label>Channel name<input id="new-channel-name" maxlength="100" required placeholder="Your channel name"></label>' +
+    '<label>Channel handle<input id="new-channel-handle" maxlength="30" required placeholder="@yourhandle" autocomplete="off"></label>' +
+    '<p class="account-action-note">Use 3–30 letters, numbers, underscores or periods. Your handle must be unique.</p>' +
+    '<label>Description (optional)<textarea id="new-channel-description" maxlength="1000" rows="4" placeholder="Tell viewers about your channel"></textarea></label>' +
+    '<p id="new-channel-error" class="account-action-note" role="alert"></p>' +
+    '<div class="account-action-buttons"><button type="button" data-create-channel-cancel>Cancel</button><button type="button" class="primary" id="new-channel-submit">Create channel</button></div>');
+  const nameInput = dialog.querySelector("#new-channel-name");
+  const handleInput = dialog.querySelector("#new-channel-handle");
+  const errorBox = dialog.querySelector("#new-channel-error");
+  const submit = dialog.querySelector("#new-channel-submit");
+  handleInput.addEventListener("input", () => {
+    const raw = handleInput.value.trim().replace(/^@+/, "").toLowerCase();
+    handleInput.value = raw.replace(/[^a-z0-9_.]/g, "");
+  });
+  dialog.querySelector("[data-create-channel-cancel]")?.addEventListener("click", () => dialog.close());
+  submit.addEventListener("click", async () => {
+    const channelName = nameInput.value.trim();
+    const handle = handleInput.value.trim().replace(/^@+/, "").toLowerCase();
+    const description = dialog.querySelector("#new-channel-description").value.trim();
+    if (channelName.length < 2 || channelName.length > 100) {
+      errorBox.textContent = "Channel name must be between 2 and 100 characters."; nameInput.focus(); return;
+    }
+    if (!/^[a-z0-9_.]{3,30}$/.test(handle)) {
+      errorBox.textContent = "Handle must be 3–30 characters and use only letters, numbers, underscores or periods."; handleInput.focus(); return;
+    }
+    submit.disabled = true; submit.textContent = "Creating…"; errorBox.textContent = "";
+    const countResult = await supabase.from("channels").select("id", { count: "exact", head: true }).eq("user_id", currentSession.user.id);
+    if (countResult.error) {
+      errorBox.textContent = "Could not verify your channel limit: " + countResult.error.message;
+      submit.disabled = false; submit.textContent = "Create channel"; return;
+    }
+    if (Number(countResult.count || 0) >= 3) {
+      errorBox.textContent = "This Google account already has 3 channels. You cannot create a fourth channel.";
+      submit.disabled = false; submit.textContent = "Create channel"; return;
+    }
+    const result = await supabase.from("channels").insert({
+      user_id: currentSession.user.id,
+      channel_name: channelName,
+      handle,
+      description: description || null
+    }).select("id,channel_name,handle,avatar_url").single();
+    if (result.error) {
+      const message = String(result.error.message || "");
+      errorBox.textContent = message.includes("EMAIL_CHANNEL_LIMIT_REACHED")
+        ? "This Google account already has 3 channels. You cannot create a fourth channel."
+        : message.toLowerCase().includes("duplicate") || message.toLowerCase().includes("unique")
+          ? "That handle is already in use. Please choose another."
+          : "Channel could not be created: " + message;
+      submit.disabled = false; submit.textContent = "Create channel"; return;
+    }
+    const created = result.data;
+    dialog.close();
+    await refreshHeaderProfile(currentSession);
+    headerAccountProfile.name = created.channel_name;
+    headerAccountProfile.handle = created.handle;
+    headerAccountProfile.avatar = validImageUrl(created.avatar_url);
+    headerAccountProfile.channelId = created.id;
+    alert("Your MeoTube channel has been created.");
+    await openOwnChannel(created.id);
+  });
+}
+
+async function openOwnChannel(channelIdOverride = null) {
+  const channelId = channelIdOverride || headerAccountProfile.channelId;
+  if (!channelId) { alert("Your MeoTube channel is not available yet."); return; }
   const [channelResult, videosResult, playlistsResult, postsResult] = await Promise.all([
     supabase.from("channels").select("id,user_id,channel_name,handle,avatar_url,banner_url,description,subscriber_count,links,contact_email,watermark_settings,home_layout,home_tab_enabled")
       .eq("id", channelId).maybeSingle(),
@@ -3494,13 +3566,13 @@ function renderAccountMenu() {
     studio:"میوٹیوب کریئیٹر اسٹوڈیو", purchases:"خریداری اور ممبرشپس", data:"میوٹیوب میں آپ کا ڈیٹا",
     appearance:"ظاہری شکل", language:"زبان", restricted:"Restricted Mode", location:"مقام",
     shortcuts:"کی بورڈ شارٹ کٹس", settings:"ترتیبات", reports:"رپورٹ ہسٹری", help:"مدد", feedback:"رائے بھیجیں",
-    view:"اپنا چینل دیکھیں"
+    view:"اپنا چینل دیکھیں", create:"چینل بنائیں"
   } : {
     google:"Google Account", switch:"Switch account", family:"Family Centre", signout:"Sign out",
     studio:"MeoTube Creator Studio", purchases:"Purchases and memberships", data:"Your data in MeoTube",
     appearance:"Appearance", language:"Display language", restricted:"Restricted Mode", location:"Location",
     shortcuts:"Keyboard shortcuts", settings:"Settings", reports:"Report history", help:"Help", feedback:"Send feedback",
-    view:"View your channel"
+    view:"View your channel", create:"Create channel"
   };
   menu.innerHTML =
     '<div class="account-menu-profile">' + avatar +
@@ -3508,6 +3580,7 @@ function renderAccountMenu() {
       '<small>' + safe(headerAccountProfile.handle ? '@' + headerAccountProfile.handle : userEmail) + '</small>' +
       (channelUrl ? '<button type="button" class="account-channel-link" data-account-action="channel">' + t.view + '</button>' : '<small class="account-no-channel">Channel not set up</small>') +
       '</div></div>' + divider +
+    row("＋", t.create + " (" + Number(headerAccountProfile.channelCount || 0) + "/3)", "create-channel") + divider +
     row('Ⓖ', t.google, 'google') +
     row('♙', t.switch, 'switch', '›') +
     row('♧', t.family, 'family', '›') +
@@ -3535,7 +3608,9 @@ function openAccountMenu() {
 }
 async function handleAccountMenuAction(action) {
   closeAccountMenu();
-  if (action === "channel") {
+  if (action === "create-channel") {
+    await openCreateChannelDialog();
+  } else if (action === "channel") {
     await openOwnChannel();
   } else if (action === "google") {
     window.open("https://myaccount.google.com/", "_blank", "noopener,noreferrer");
