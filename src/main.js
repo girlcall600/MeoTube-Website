@@ -4226,6 +4226,48 @@ document.addEventListener("change", (event) => {
   renderChannelCustomization("profile");
 });
 
+const DAILY_UPLOAD_LIMITS = Object.freeze({ shorts: 5, audios: 5, longVideos: 2 });
+
+function pakistanCurrentDayRange() {
+  const shifted = new Date(Date.now() + 5 * 60 * 60 * 1000);
+  const startUtc = Date.UTC(shifted.getUTCFullYear(), shifted.getUTCMonth(), shifted.getUTCDate()) - 5 * 60 * 60 * 1000;
+  return {
+    start: new Date(startUtc).toISOString(),
+    end: new Date(startUtc + 24 * 60 * 60 * 1000).toISOString()
+  };
+}
+
+async function getDailyUploadUsage(userId = currentSession?.user?.id) {
+  if (!userId) throw new Error("Please sign in to check your daily upload allowance.");
+  const range = pakistanCurrentDayRange();
+  const [shorts, longVideos, audios] = await Promise.all([
+    supabase.from("videos").select("id", { count: "exact", head: true })
+      .eq("user_id", userId).eq("is_live", false).eq("is_short", true)
+      .gte("created_at", range.start).lt("created_at", range.end),
+    supabase.from("videos").select("id", { count: "exact", head: true })
+      .eq("user_id", userId).eq("is_live", false).eq("is_short", false)
+      .gte("created_at", range.start).lt("created_at", range.end),
+    supabase.from("music_tracks").select("id", { count: "exact", head: true })
+      .eq("user_id", userId).gte("created_at", range.start).lt("created_at", range.end)
+  ]);
+  for (const result of [shorts, longVideos, audios]) {
+    if (result.error) throw new Error("Could not verify today's upload allowance: " + result.error.message);
+  }
+  return {
+    shorts: shorts.count || 0,
+    longVideos: longVideos.count || 0,
+    audios: audios.count || 0
+  };
+}
+
+function dailyUploadLimitMessage(error) {
+  const raw = String(error?.message || error || "");
+    const match = raw.match(/DAILY_UPLOAD_LIMIT:(SHORT|LONG_VIDEO|AUDIO):(\d+)/i);
+  if (!match) return raw || "Upload failed.";
+  const labels = { SHORT: "Shorts", LONG_VIDEO: "long videos", AUDIO: "audio tracks" };
+  return "Daily limit reached: you can upload up to " + match[2] + " " + labels[match[1].toUpperCase()] + " per day. The limit resets at midnight Pakistan time.";
+}
+
 const websiteUploadQueue = [];
 let websiteUploadBusy = false;
 
@@ -4368,14 +4410,22 @@ async function uploadOneWebsiteVideo(item) {
   const ext = extensions[item.file.type];
   const videoPath = userId + "/" + videoId + "/source." + ext;
   let thumbnailPath = null;
+  let videoUploaded = false;
   item.status = "uploading";
   item.error = "";
   renderWebsiteUploadQueue();
   try {
+    const usage = await getDailyUploadUsage(userId);
+    const quotaKey = item.is_short ? "shorts" : "longVideos";
+    const quotaLimit = DAILY_UPLOAD_LIMITS[quotaKey];
+    if (usage[quotaKey] >= quotaLimit) {
+      throw new Error("Daily limit reached: " + (item.is_short ? "5 Shorts" : "2 long videos") + " per day. The limit resets at midnight Pakistan time.");
+    }
     const videoUpload = await supabase.storage.from("MeoTube-videos").upload(videoPath, item.file, {
       cacheControl:"3600", contentType:item.file.type, upsert:false
     });
     if (videoUpload.error) throw new Error(videoUpload.error.message);
+    videoUploaded = true;
     let thumbnailUrl = null;
     if (item.thumbnail) {
       const types = {"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
@@ -4403,8 +4453,10 @@ async function uploadOneWebsiteVideo(item) {
     if (inserted.error) throw new Error(inserted.error.message);
     item.status = "done";
   } catch(error) {
+    if (thumbnailPath) await supabase.storage.from("meotube-thumbnails").remove([thumbnailPath]).catch(() => {});
+    if (videoUploaded) await supabase.storage.from("MeoTube-videos").remove([videoPath]).catch(() => {});
     item.status = "error";
-    item.error = error.message || "Upload failed.";
+    item.error = dailyUploadLimitMessage(error) || "Upload failed.";
     console.error("MeoTube upload item:",error);
   }
   renderWebsiteUploadQueue();
@@ -4417,6 +4469,20 @@ async function startWebsiteUploadQueue() {
   const invalid = websiteUploadQueue.find(x => !x.title.trim());
   if (invalid) {
     alert("Please open each video and add its title before uploading.");
+    return;
+  }
+  try {
+    const usage = await getDailyUploadUsage();
+    const pending = websiteUploadQueue.filter(item => item.status !== "done");
+    const neededShorts = pending.filter(item => item.is_short).length;
+    const neededLong = pending.filter(item => !item.is_short).length;
+    if (usage.shorts + neededShorts > DAILY_UPLOAD_LIMITS.shorts ||
+        usage.longVideos + neededLong > DAILY_UPLOAD_LIMITS.longVideos) {
+      alert("Today's remaining allowance: " + Math.max(0, DAILY_UPLOAD_LIMITS.shorts - usage.shorts) + " Shorts and " + Math.max(0, DAILY_UPLOAD_LIMITS.longVideos - usage.longVideos) + " long videos. Your current queue exceeds this allowance. The limits reset at midnight Pakistan time.");
+      return;
+    }
+  } catch (error) {
+    alert(dailyUploadLimitMessage(error));
     return;
   }
   websiteUploadBusy = true;
@@ -5014,9 +5080,15 @@ async function uploadOneMusicTrack(item) {
   const bucket = "meotube-music-public";
   let audioUploaded = false, coverUploaded = false, rowSaved = false;
   item.status = "uploading";
-  item.stage = "Uploading audio…";
+  item.stage = "Checking daily allowance…";
   renderMusicUploadQueue();
   try {
+    const usage = await getDailyUploadUsage(userId);
+    if (usage.audios >= DAILY_UPLOAD_LIMITS.audios) {
+      throw new Error("Daily limit reached: 5 audio tracks per day. The limit resets at midnight Pakistan time.");
+    }
+    item.stage = "Uploading audio…";
+    renderMusicUploadQueue();
     const audioResult = await uploadMusicFileWithProgress(
       bucket, audioPath, item.file, musicFileMime(item.file),
       progress => { item.progress = progress; renderMusicUploadQueue(); }
@@ -5065,7 +5137,7 @@ async function uploadOneMusicTrack(item) {
       if (audioUploaded) await supabase.storage.from(bucket).remove([audioPath]).catch(() => {});
     }
     item.status = "error";
-    item.error = error.message || "Music upload failed.";
+    item.error = dailyUploadLimitMessage(error) || "Music upload failed.";
     console.error("MeoTube music upload:", error);
   }
   renderMusicUploadQueue();
@@ -5079,6 +5151,17 @@ async function startMusicUploadQueue(form) {
   if (!files.length) { message.textContent = "Select at least one audio file."; return; }
   const channelId = $("#music-upload-dialog").dataset.channelId;
   if (!channelId) { message.textContent = "Your channel could not be found."; return; }
+  try {
+    const usage = await getDailyUploadUsage();
+    const remaining = Math.max(0, DAILY_UPLOAD_LIMITS.audios - usage.audios);
+    if (files.length > remaining) {
+      message.textContent = "You can upload " + remaining + " more audio track(s) today. The daily limit is 5 and resets at midnight Pakistan time.";
+      return;
+    }
+  } catch (error) {
+    message.textContent = dailyUploadLimitMessage(error);
+    return;
+  }
   for (const file of files) {
     if (!musicFileMime(file)) { message.textContent = file.name + ": choose an audio-only file (MP3, M4A, AAC, FLAC, OGG, OPUS, WAV or audio WebM). Video files are not accepted."; return; }
     if (file.size > 100 * 1024 * 1024) { message.textContent = file.name + " is larger than 100 MB."; return; }
