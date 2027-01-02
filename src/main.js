@@ -806,20 +806,21 @@ function openStudioSettings(channelIdOverride = null) {
           '<label class="studio-upload-field">Description<textarea name="upload-description" maxlength="5000" rows="6" placeholder="Add a default description for your new videos...">' +
           safe(uploadPrefs.description || "") + '</textarea><span class="studio-upload-counter"><span data-upload-description-count>' +
           (uploadPrefs.description || "").length + '</span>/5000</span></label>' +
-          '<label class="studio-upload-field">Visibility<select name="upload-visibility"><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private">Private</option></select></label>' +
+          '<p class="studio-settings-note">Every new video starts as Draft. Choose Public, Unlisted, Schedule or Private in that video’s details before uploading.</p>' +
           '<div class="studio-settings-section-title studio-keywords-heading"><div><h3>Tags</h3><p>Add default tags for your uploaded videos.</p></div>' +
           '<button type="button" data-upload-tags-clear aria-label="Clear all tags">×</button></div>' +
           '<div class="studio-keywords-box studio-upload-tags-box"><div class="studio-keywords-chips" data-upload-tags></div>' +
           '<input type="text" data-upload-tag-input maxlength="100" placeholder="Add a tag and press Enter or comma"></div>' +
           '<p class="studio-channel-help">Press Enter or comma to add a tag. Each tag can be removed separately.</p>';
-        panel.querySelector('[name="upload-visibility"]').value = uploadPrefs.visibility || "public";
         const description = panel.querySelector('[name="upload-description"]');
         const counter = panel.querySelector("[data-upload-description-count]");
         description.addEventListener("input", () => { counter.textContent = description.value.length; });
         const tagInput = panel.querySelector("[data-upload-tag-input]");
         const addTag = () => {
-          const tag = tagInput.value.trim().replace(/,$/,"");
-          if (tag && !uploadTags.some(item => item.toLowerCase() === tag.toLowerCase())) uploadTags.push(tag);
+          const enteredTags = tagInput.value.split(/[,،]/).map(tag => tag.trim()).filter(Boolean);
+          enteredTags.forEach(tag => {
+            if (!uploadTags.some(item => item.toLowerCase() === tag.toLowerCase())) uploadTags.push(tag);
+          });
           tagInput.value = ""; drawUploadTags();
         };
         tagInput.addEventListener("keydown", event => {
@@ -1339,7 +1340,7 @@ function openStudioSettings(channelIdOverride = null) {
       };
       const uploadData = {
         description: fieldValue("upload-description", existingUpload.description || ""),
-        visibility: fieldValue("upload-visibility", existingUpload.visibility || "public"),
+        visibility: "draft",
         tags: uploadTags,
         category: fieldValue("upload-category", existingUpload.category || ""),
         language: fieldValue("upload-language", existingUpload.language || ""),
@@ -2911,8 +2912,9 @@ function renderChannelContentPage() {
     }
     rowsHost.innerHTML = pageRows.length ? pageRows.map(v=>{
       const visibility = (v.visibility || "private").toLowerCase();
-      const visibilityLabel = visibility.charAt(0).toUpperCase()+visibility.slice(1);
-      const statusLabel = v.status === "approved" ? "Published" : (v.status || "Not published");
+      const isScheduled = v.scheduled_at && new Date(v.scheduled_at) > new Date();
+      const visibilityLabel = isScheduled ? "Scheduled" : visibility.charAt(0).toUpperCase()+visibility.slice(1);
+      const statusLabel = visibility === "draft" ? "Draft" : isScheduled ? "Scheduled · awaiting review" : v.status === "approved" ? "Published" : (v.status || "Not published");
       const thumbnail = v.thumbnail_url ? '<img src="'+safe(v.thumbnail_url)+'" alt="" loading="lazy">' : '<span class="studio-content-thumb-fallback">▶</span>';
       return '<tr><td class="studio-content-check"><input type="checkbox" data-content-select="'+safe(v.id)+'" aria-label="Select '+safe(v.title||"video")+'"></td>' +
         '<td><div class="studio-content-video"><a class="studio-content-thumb" href="'+safe(watchUrl(v.id))+'">'+thumbnail+'<b>'+safe(duration(v.duration_seconds))+'</b></a>' +
@@ -4181,10 +4183,33 @@ document.addEventListener("change", (event) => {
 const websiteUploadQueue = [];
 let websiteUploadBusy = false;
 
+function parseVideoTags(value) {
+  const values = Array.isArray(value) ? value : String(value || "").split(/[,،]/);
+  const seen = new Set();
+  return values.map(tag => String(tag || "").trim()).filter(tag => {
+    const key = tag.toLowerCase();
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function toLocalDateTimeInput(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = number => String(number).padStart(2, "0");
+  return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()) +
+    "T" + pad(date.getHours()) + ":" + pad(date.getMinutes());
+}
+
 function uploadQueueStatus(item) {
-  return item.status === "done" ? "Uploaded · awaiting review" :
-    item.status === "uploading" ? "Uploading…" :
-    item.status === "error" ? "Failed" : "Ready";
+  if (item.status === "done") {
+    if (item.visibility === "draft") return "Uploaded · Draft saved";
+    if (item.visibility === "scheduled") return "Uploaded · scheduled";
+    return "Uploaded · awaiting review";
+  }
+  return item.status === "uploading" ? "Uploading…" : item.status === "error" ? "Failed" : "Ready";
 }
 
 function renderWebsiteUploadQueue() {
@@ -4218,7 +4243,9 @@ function openUploadDetails(index) {
       '<label>Hashtags<input name="hashtags" maxlength="500" placeholder="#MeoTube #Video"></label>' +
       '<label>Tags<input name="tags" maxlength="1000" placeholder="gaming, music, tutorial"></label>' +
       '<label>Category<select name="category"><option>General</option><option>Music</option><option>Islamic</option><option>Gaming</option><option>Live</option><option>Movies</option><option>Dramas</option><option>Live TV</option></select></label>' +
-      '<label>Visibility<select name="visibility"><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private">Private</option><option value="draft">Draft</option></select></label>' +
+      '<label>Visibility<select name="visibility"><option value="draft">Draft (default)</option><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="scheduled">Schedule</option><option value="private">Private</option></select></label>' +
+      '<div data-schedule-fields hidden><label>Publish date and time<input name="scheduled_at" type="datetime-local"></label><small>Scheduled time uses your device’s local time. The video remains hidden until its scheduled time and review approval.</small></div>' +
+      '<p class="upload-details-visibility-note">Public and scheduled videos become visible only after required review is complete.</p>' +
       '<label>Audience<select name="made_for_kids"><option value="false">No, it’s not made for kids</option><option value="true">Yes, it’s made for kids</option></select></label>' +
       '<label>Thumbnail (optional)<input name="thumbnail" type="file" accept="image/jpeg,image/png,image/webp"></label>' +
       '<label class="upload-checkbox"><input name="is_short" type="checkbox"> Upload as a Short</label>' +
@@ -4228,6 +4255,14 @@ function openUploadDetails(index) {
     document.body.appendChild(panel);
     $("#close-upload-details").addEventListener("click", () => panel.close());
     $("#cancel-upload-details").addEventListener("click", () => panel.close());
+    const syncScheduleFields = () => {
+      const form = $("#upload-details-form");
+      const scheduled = form.elements.visibility.value === "scheduled";
+      const fields = panel.querySelector("[data-schedule-fields]");
+      if (fields) fields.hidden = !scheduled;
+      form.elements.scheduled_at.required = scheduled;
+    };
+    $("#upload-details-form").elements.visibility.addEventListener("change", syncScheduleFields);
     $("#upload-details-form").addEventListener("submit", (event) => {
       event.preventDefault();
       const form = event.currentTarget;
@@ -4238,7 +4273,19 @@ function openUploadDetails(index) {
       current.hashtags = form.elements.hashtags.value.trim();
       current.tags = form.elements.tags.value.trim();
       current.category = form.elements.category.value;
-      current.visibility = form.elements.visibility.value;
+      const nextVisibility = form.elements.visibility.value;
+      let scheduledAt = null;
+      if (nextVisibility === "scheduled") {
+        const localSchedule = form.elements.scheduled_at.value;
+        const scheduleDate = localSchedule ? new Date(localSchedule) : null;
+        if (!scheduleDate || Number.isNaN(scheduleDate.getTime()) || scheduleDate <= new Date()) {
+          alert("Choose a valid future date and time for the scheduled video.");
+          return;
+        }
+        scheduledAt = scheduleDate.toISOString();
+      }
+      current.visibility = nextVisibility;
+      current.scheduled_at = scheduledAt;
       current.made_for_kids = form.elements.made_for_kids.value === "true";
       current.is_short = form.elements.is_short.checked;
       current.thumbnail = form.elements.thumbnail.files?.[0] || current.thumbnail || null;
@@ -4255,7 +4302,11 @@ function openUploadDetails(index) {
   form.elements.hashtags.value = item.hashtags;
   form.elements.tags.value = item.tags;
   form.elements.category.value = item.category;
-  form.elements.visibility.value = item.visibility;
+  form.elements.visibility.value = item.visibility || "draft";
+  form.elements.scheduled_at.value = toLocalDateTimeInput(item.scheduled_at);
+  const scheduleFields = panel.querySelector("[data-schedule-fields]");
+  if (scheduleFields) scheduleFields.hidden = form.elements.visibility.value !== "scheduled";
+  form.elements.scheduled_at.required = form.elements.visibility.value === "scheduled";
   form.elements.made_for_kids.value = String(item.made_for_kids);
   form.elements.is_short.checked = item.is_short;
   const preview = $("#upload-details-preview");
@@ -4295,8 +4346,10 @@ async function uploadOneWebsiteVideo(item) {
     if (channel.error) throw new Error(channel.error.message);
     const inserted = await supabase.from("videos").insert({
       id:videoId,user_id:userId,title:item.title,description:item.description,
-      category:item.category,hashtags:item.hashtags,tags:item.tags,
-      visibility:item.visibility,made_for_kids:item.made_for_kids,
+      category:item.category,hashtags:item.hashtags,tags:parseVideoTags(item.tags).join(", "),
+      visibility:item.visibility === "scheduled" ? "public" : (item.visibility || "draft"),
+      scheduled_at:item.visibility === "scheduled" ? item.scheduled_at : null,
+      made_for_kids:item.made_for_kids,
       video_url:videoPath,thumbnail_url:thumbnailUrl,channel_id:channel.data?.id || null,
       status:"pending_review",moderation_status:"pending",copyright_status:"pending",
       is_short:item.is_short,views_count:0
@@ -4344,10 +4397,19 @@ document.addEventListener("submit", async (event) => {
       if (!videoFileMime(file)) { alert("Choose MP4, WebM or MOV video files only. Audio files are not accepted here."); return; }
       if (file.size > 100 * 1024 * 1024) { alert(file.name + " is larger than 100 MB."); return; }
     }
+    const channelId = activeChannelData?.channel?.id || headerAccountProfile?.channelId || "default";
+    let uploadDefaults = {};
+    try { uploadDefaults = JSON.parse(localStorage.getItem("meotube_upload_defaults_" + channelId) || "{}"); } catch (_) {}
+    const defaultCategoryMap = {
+      music:"Music", gaming:"Gaming", film:"Movies", people:"General", entertainment:"General",
+      education:"General", news:"General", sports:"General", howto:"General", science:"General"
+    };
+    const defaultCategory = defaultCategoryMap[String(uploadDefaults.category || "").toLowerCase()] || "General";
+    const defaultTags = parseVideoTags(uploadDefaults.tags).join(", ");
     for (const file of files) {
       websiteUploadQueue.push({
-        file, title:file.name.replace(/\.[^.]+$/,""), description:"",
-        hashtags:"",tags:"",category:"General",visibility:"public",
+        file, title:file.name.replace(/\.[^.]+$/,""), description:uploadDefaults.description || "",
+        hashtags:"",tags:defaultTags,category:defaultCategory,visibility:"draft",scheduled_at:null,
         made_for_kids:false,is_short:false,thumbnail:null,status:"ready",
         previewUrl:URL.createObjectURL(file)
       });
