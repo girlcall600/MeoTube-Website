@@ -2165,39 +2165,60 @@ function renderMusicTrackCards(tracks, emptyMessage = "No public music tracks ye
       '</div></article>';
   }).join("") + '</div>';
 }
+async function fetchPublicMusicTracks() {
+  const rows = [];
+  const pageSize = 500;
+  for (let from = 0; ; from += pageSize) {
+    const result = await supabase.from("music_tracks")
+      .select("id,title,artist,album,description,tags,audio_url,cover_url,category,duration_seconds,play_count,copyright_status,created_at,channel_id")
+      .eq("status", "approved")
+      .eq("moderation_status", "approved")
+      .eq("visibility", "public")
+      .in("copyright_status", ["pending", "cleared", "claimed"])
+      .order("created_at", { ascending: false })
+      .range(from, from + pageSize - 1);
+    if (result.error) return { data: null, error: result.error };
+    const batch = result.data || [];
+    rows.push(...batch);
+    if (batch.length < pageSize) break;
+  }
+  return { data: rows, error: null };
+}
+
 async function appendMusicSearchResults(term) {
   if (!supabase || !term) return;
-  const result = await supabase.from("music_tracks")
-    .select("id,title,artist,description,audio_url,cover_url,category,duration_seconds,play_count,copyright_status,created_at,channel_id")
-    .eq("status", "approved").eq("moderation_status", "approved")
-    .eq("visibility", "public").in("copyright_status", ["pending", "cleared", "claimed"])
-    .or("title.ilike.%"+term.replace(/[%_,()]/g," ")+"%,artist.ilike.%"+term.replace(/[%_,()]/g," ")+"%,album.ilike.%"+term.replace(/[%_,()]/g," ")+"%")
-    .order("created_at", { ascending: false }).limit(30);
+  const normalizedTerm = term.trim().toLocaleLowerCase();
+  if (!normalizedTerm) return;
+  const result = await fetchPublicMusicTracks();
   if (result.error) {
     console.warn("MeoTube music search:", result.error);
     return;
   }
-  if (!result.data?.length) return;
-  const tracks = await prepareMusicTracks(result.data);
-  grid.insertAdjacentHTML("beforeend", '<section class="music-feed-section music-search-section"><div class="music-feed-heading"><h2>Audio results</h2><span>'+tracks.length+' tracks</span></div>' + renderMusicTrackCards(tracks) + '</section>');
+  const matchingTracks = (result.data || []).filter(track => {
+    const searchable = [
+      track.title, track.artist, track.album, track.description, track.category,
+      ...(Array.isArray(track.tags) ? track.tags : [])
+    ].join(" ").toLocaleLowerCase();
+    return searchable.includes(normalizedTerm);
+  });
+  const tracks = await prepareMusicTracks(matchingTracks);
+  grid.insertAdjacentHTML("beforeend", '<section class="music-feed-section music-search-section"><div class="music-feed-heading"><h2>Audio results</h2><span>' + tracks.length + ' tracks</span></div>' +
+    renderMusicTrackCards(tracks, "No matching audio tracks.") + '</section>');
 }
 
 async function loadMusicHomeShelf() {
   const requestedCategory = category;
   if (!supabase || view !== "home" || !["All", "Music"].includes(requestedCategory)) return;
-  let query = supabase.from("music_tracks")
-    .select("id,title,artist,description,audio_url,cover_url,category,duration_seconds,play_count,copyright_status,created_at,channel_id")
-    .eq("status", "approved").eq("moderation_status", "approved")
-    .eq("visibility", "public").in("copyright_status", ["pending", "cleared", "claimed"]);
-  if (requestedCategory === "Music") query = query.eq("category", "Music");
-  const result = await query.order("created_at", { ascending: false }).limit(6);
+  // music_tracks is the audio library; include every public, approved track
+  // regardless of its descriptive category (Naat, Nazm, Music, etc.).
+  const result = await fetchPublicMusicTracks();
   if (result.error || !result.data?.length) {
     if (result.error) console.warn("MeoTube home music shelf:", result.error);
     return;
   }
   const tracks = await prepareMusicTracks(result.data);
   if (view !== "home" || category !== requestedCategory) return;
-  grid.insertAdjacentHTML("beforeend", '<section class="music-feed-section"><div class="music-feed-heading"><h2>Music</h2><span>Latest audio uploads</span></div>' +
+  grid.insertAdjacentHTML("beforeend", '<section class="music-feed-section"><div class="music-feed-heading"><h2>Music</h2><span>' + tracks.length + ' audio tracks</span></div>' +
     renderMusicTrackCards(tracks) + '</section>');
 }
 async function readMusicDuration(file) {
