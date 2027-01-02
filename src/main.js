@@ -4493,6 +4493,44 @@ function renderMusicUploadQueue() {
   panel.hidden = musicUploadQueue.length === 0;
 }
 
+function uploadMusicFileWithProgress(bucket, path, file, contentType, onProgress) {
+  return new Promise(async (resolve, reject) => {
+    try {
+      const sessionResult = await supabase.auth.getSession();
+      const accessToken = sessionResult.data?.session?.access_token;
+      if (!accessToken) throw new Error("Your session expired. Please sign in again.");
+      const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+      const endpoint = supabase.supabaseUrl.replace(/\/$/, "") +
+        "/storage/v1/object/" + encodeURIComponent(bucket) + "/" + encodedPath;
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", endpoint, true);
+      xhr.setRequestHeader("apikey", supabase.supabaseKey);
+      xhr.setRequestHeader("Authorization", "Bearer " + accessToken);
+      xhr.setRequestHeader("Content-Type", contentType);
+      xhr.setRequestHeader("Cache-Control", "max-age=3600");
+      xhr.setRequestHeader("x-upsert", "false");
+      xhr.upload.addEventListener("progress", event => {
+        if (event.lengthComputable && typeof onProgress === "function") {
+          onProgress(Math.min(100, Math.round(event.loaded / event.total * 100)));
+        }
+      });
+      xhr.addEventListener("load", () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          if (typeof onProgress === "function") onProgress(100);
+          resolve({ data: xhr.responseText ? JSON.parse(xhr.responseText) : {}, error: null });
+        } else {
+          let message = "Storage upload failed (" + xhr.status + ").";
+          try { message = JSON.parse(xhr.responseText).message || message; } catch (_) {}
+          reject(new Error(message));
+        }
+      });
+      xhr.addEventListener("error", () => reject(new Error("Network error while uploading the file.")));
+      xhr.addEventListener("abort", () => reject(new Error("Upload was cancelled.")));
+      xhr.send(file);
+    } catch (error) { reject(error); }
+  });
+}
+
 async function uploadOneMusicTrack(item) {
   const userId = currentSession.user.id;
   const trackId = crypto.randomUUID();
@@ -4506,18 +4544,21 @@ async function uploadOneMusicTrack(item) {
   item.stage = "Uploading audio…";
   renderMusicUploadQueue();
   try {
-    const audioResult = await supabase.storage.from(bucket).upload(audioPath, item.file, {
-      cacheControl: "3600", contentType: musicFileMime(item.file), upsert: false
-    });
+    const audioResult = await uploadMusicFileWithProgress(
+      bucket, audioPath, item.file, musicFileMime(item.file),
+      progress => { item.progress = progress; renderMusicUploadQueue(); }
+    );
     if (audioResult.error) throw new Error(audioResult.error.message);
     audioUploaded = true;
     let coverUrl = "";
     if (item.coverFile) {
       item.stage = "Uploading cover…";
       renderMusicUploadQueue();
-      const coverResult = await supabase.storage.from(bucket).upload(coverPath, item.coverFile, {
-        cacheControl: "3600", contentType: item.coverFile.type, upsert: false
-      });
+      item.progress = 0;
+      const coverResult = await uploadMusicFileWithProgress(
+        bucket, coverPath, item.coverFile, item.coverFile.type,
+        progress => { item.progress = progress; renderMusicUploadQueue(); }
+      );
       if (coverResult.error) throw new Error(coverResult.error.message);
       coverUploaded = true;
       coverUrl = supabase.storage.from(bucket).getPublicUrl(coverPath).data.publicUrl;
@@ -4538,6 +4579,7 @@ async function uploadOneMusicTrack(item) {
     if (inserted.error) throw new Error(inserted.error.message);
     rowSaved = true;
     item.status = "done";
+    item.progress = 100;
     item.stage = "";
   } catch (error) {
     if (!rowSaved) {
