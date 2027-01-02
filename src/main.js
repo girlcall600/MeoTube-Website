@@ -3519,6 +3519,17 @@ async function openOwnChannel(channelIdOverride = null) {
     alert("Channel videos could not be loaded: " + videosResult.error.message);
     return;
   }
+  headerAccountProfile.name = channelResult.data.channel_name || headerAccountProfile.name;
+  headerAccountProfile.handle = channelResult.data.handle || "";
+  headerAccountProfile.avatar = validImageUrl(channelResult.data.avatar_url) || headerAccountProfile.avatar;
+  headerAccountProfile.channelId = channelResult.data.id;
+  const profileButton = $("#header-profile");
+  if (profileButton) {
+    profileButton.setAttribute("aria-label", "Open account profile: " + headerAccountProfile.name);
+    profileButton.innerHTML = headerAccountProfile.avatar
+      ? '<img src="' + safe(headerAccountProfile.avatar) + '" alt="' + safe(headerAccountProfile.name) + '">'
+      : '<span class="profile-fallback">' + safe(headerAccountProfile.name.slice(0, 1).toUpperCase()) + '</span>';
+  }
   activeChannelData = {
     channel: channelResult.data,
     videos: videosResult.data || [],
