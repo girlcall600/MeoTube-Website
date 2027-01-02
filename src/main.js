@@ -4021,7 +4021,7 @@ document.addEventListener("submit", async (event) => {
     }
     for (const file of files) {
       websiteUploadQueue.push({
-        file, title:file.name.replace(/\\.[^.]+$/,""), description:"",
+        file, title:file.name.replace(/\.[^.]+$/,""), description:"",
         hashtags:"",tags:"",category:"General",visibility:"public",
         made_for_kids:false,is_short:false,thumbnail:null,status:"ready",
         previewUrl:URL.createObjectURL(file)
