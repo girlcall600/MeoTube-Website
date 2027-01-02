@@ -4262,7 +4262,7 @@ async function getDailyUploadUsage(userId = currentSession?.user?.id) {
 
 function dailyUploadLimitMessage(error) {
   const raw = String(error?.message || error || "");
-  const match = raw.match(/DAILY_UPLOAD_LIMIT:(SHORT|LONG_VIDEO|AUDIO):(\\d+)/i);
+    const match = raw.match(/DAILY_UPLOAD_LIMIT:(SHORT|LONG_VIDEO|AUDIO):(\d+)/i);
   if (!match) return raw || "Upload failed.";
   const labels = { SHORT: "Shorts", LONG_VIDEO: "long videos", AUDIO: "audio tracks" };
   return "Daily limit reached: you can upload up to " + match[2] + " " + labels[match[1].toUpperCase()] + " per day. The limit resets at midnight Pakistan time.";
