@@ -17,6 +17,7 @@ let category = "All";
 let loadedVideos = [];
 let activeHls = null;
 let musicAutoplayQueue = [];
+const musicTrackCache = new Map();
 let activeWatchSessionId = null;
 let watchHeartbeatTimer = null;
 let watchTrackingGeneration = 0;
@@ -2184,10 +2185,14 @@ async function signedMusicAssetUrl(value) {
 }
 async function prepareMusicTracks(rows) {
   return Promise.all((rows || []).map(async track => {
+    const cached = musicTrackCache.get(String(track.id));
+    if (cached?.audioPlaybackUrl) return cached;
     const [audioPlaybackUrl, coverPlaybackUrl] = await Promise.all([
       signedMusicAssetUrl(track.audio_url), signedMusicAssetUrl(track.cover_url)
     ]);
-    return { ...track, audioPlaybackUrl, coverPlaybackUrl };
+    const prepared = { ...track, audioPlaybackUrl, coverPlaybackUrl };
+    musicTrackCache.set(String(track.id), prepared);
+    return prepared;
   }));
 }
 async function fetchMusicSponsoredAd() {
@@ -2242,20 +2247,31 @@ async function openMusicPlayer(trackId, pushRoute = true) {
   if (channelSection) channelSection.hidden = true;
   grid.style.display = "";
   grid.innerHTML = '<div class="empty"><strong>Loading audio…</strong><span>Preparing your player.</span></div>';
-  const result = await fetchPublicMusicTracks();
-  if (result.error) {
-    grid.innerHTML = '<div class="empty"><strong>Audio is unavailable</strong><span>' + safe(result.error.message || "Please try again.") + '</span></div>';
-    status.textContent = "Audio unavailable";
-    return;
+
+  // Reuse tracks and signed URLs already prepared by the music shelf.
+  let prepared = Array.from(musicTrackCache.values());
+  let track = musicTrackCache.get(String(trackId));
+  if (!track?.audioPlaybackUrl) {
+    const result = await fetchPublicMusicTracks();
+    if (result.error) {
+      grid.innerHTML = '<div class="empty"><strong>Audio is unavailable</strong><span>' + safe(result.error.message || "Please try again.") + '</span></div>';
+      status.textContent = "Audio unavailable";
+      return;
+    }
+    const selected = (result.data || []).find(item => String(item.id) === String(trackId));
+    if (!selected) {
+      grid.innerHTML = '<div class="empty"><strong>Audio not found</strong><span>This track may no longer be public.</span></div>';
+      status.textContent = "Audio not found";
+      return;
+    }
+    prepared = await prepareMusicTracks(result.data || []);
+    track = musicTrackCache.get(String(trackId)) || prepared.find(item => String(item.id) === String(trackId));
   }
-  const selected = (result.data || []).find(track => String(track.id) === String(trackId));
-  if (!selected) {
+  if (!track) {
     grid.innerHTML = '<div class="empty"><strong>Audio not found</strong><span>This track may no longer be public.</span></div>';
     status.textContent = "Audio not found";
     return;
   }
-  const prepared = await prepareMusicTracks(result.data || []);
-  const track = prepared.find(item => String(item.id) === String(trackId));
   const sortedRecommendations = prepared.filter(item => String(item.id) !== String(trackId))
     .sort((a,b) => Number(b.category === track.category) - Number(a.category === track.category) ||
       Number(b.artist === track.artist) - Number(a.artist === track.artist) ||
@@ -2265,17 +2281,9 @@ async function openMusicPlayer(trackId, pushRoute = true) {
     .map(item => String(item.id));
   else musicAutoplayQueue = musicAutoplayQueue.filter(id => String(id) !== String(trackId));
   const recommendations = sortedRecommendations.slice(0, 12);
-  const musicAd = track.coverPlaybackUrl ? null : await fetchMusicSponsoredAd();
   const cover = track.coverPlaybackUrl
     ? '<img class="music-player-cover" src="' + safe(track.coverPlaybackUrl) + '" alt="' + safe(track.title || "Audio cover") + '">'
-    : musicAd
-      ? '<div class="music-player-ad-frame"><span class="music-player-ad-label">Sponsored</span>' +
-        (musicAd.media_type === "video"
-          ? '<video class="music-player-ad-media" src="' + safe(musicAd.mediaPlaybackUrl) + '" poster="' + safe(musicAd.thumbnailPlaybackUrl || "") + '" autoplay muted loop playsinline preload="metadata"></video>'
-          : '<img class="music-player-ad-media" src="' + safe(musicAd.thumbnailPlaybackUrl || musicAd.mediaPlaybackUrl) + '" alt="' + safe(musicAd.title || "Sponsored ad") + '">') +
-        (musicAd.click_url ? '<a class="music-player-ad-link" href="' + safe(musicAd.click_url) + '" target="_blank" rel="noopener noreferrer" aria-label="Open sponsored ad"></a>' : '') +
-        '</div>'
-      : '<div class="music-player-cover music-player-cover-fallback">♫</div>';
+    : '<div class="music-player-cover music-player-cover-fallback">♫</div>';
   const brandLetters = "MEOTUBE".split("").map((letter, index) =>
     '<span style="--letter-index:' + index + '">' + letter + '</span>').join("");
   const tagText = Array.isArray(track.tags) ? track.tags.join(", ") : String(track.tags || "");
@@ -2285,11 +2293,12 @@ async function openMusicPlayer(trackId, pushRoute = true) {
     '<div class="music-player-brand" aria-label="MEOTUBE">' + brandLetters + '</div>' +
     '<div class="music-player-center">' + cover +
     '<div class="music-player-wave" aria-hidden="true">' + Array.from({length: 30}, (_, index) => '<i style="--bar-index:' + index + '"></i>').join("") + '</div>' +
-    (track.audioPlaybackUrl ? '<audio class="music-player-audio" controls autoplay preload="metadata" src="' + safe(track.audioPlaybackUrl) + '"></audio>' :
+    (track.audioPlaybackUrl ? '<audio class="music-player-audio" controls autoplay preload="auto" src="' + safe(track.audioPlaybackUrl) + '"></audio>' :
       '<p class="music-track-unavailable">Audio is not currently available.</p>') +
-    '<div class="music-player-title-row"><h2>' + safe(track.title || "Untitled track") + '</h2>' +
+    '<div class="music-player-title-row"><h2 title="' + safe(track.title || "Untitled track") + '">' + safe(track.title || "Untitled track") + '</h2>' +
     '<details class="music-player-info"><summary aria-label="Show audio details" title="Audio details">···</summary>' +
-    '<div class="music-player-info-panel"><h3>Audio details</h3><p><strong>Artist</strong><span>' + safe(track.artist || "Unknown artist") + '</span></p>' +
+    '<div class="music-player-info-panel"><h3>' + safe(track.title || "Untitled track") + '</h3>' +
+    '<p><strong>Artist</strong><span>' + safe(track.artist || "Unknown artist") + '</span></p>' +
     '<p><strong>Album</strong><span>' + safe(track.album || "Not specified") + '</span></p>' +
     '<p><strong>Category</strong><span>' + safe(track.category || "Not specified") + '</span></p>' +
     '<p><strong>Description</strong><span>' + safe(track.description || "No description provided.") + '</span></p>' +
@@ -2302,15 +2311,35 @@ async function openMusicPlayer(trackId, pushRoute = true) {
   status.textContent = "Audio ready";
   const player = grid.querySelector(".music-player-audio");
   const stage = grid.querySelector(".music-player-stage");
+  if (player) player.dataset.trackId = String(track.id);
   player?.addEventListener("play", () => stage?.classList.add("is-playing"));
   player?.addEventListener("pause", () => stage?.classList.remove("is-playing"));
   player?.addEventListener("ended", () => {
     stage?.classList.remove("is-playing");
     const nextTrackId = musicAutoplayQueue[0];
-    if (nextTrackId) openMusicPlayer(nextTrackId, false);
+    if (nextTrackId) void openMusicPlayer(nextTrackId, false);
     else status.textContent = "Playlist finished";
   });
   player?.addEventListener("error", () => { status.textContent = "Playback unavailable"; });
+  if (player) {
+    const playAttempt = player.play();
+    if (playAttempt?.catch) playAttempt.catch(() => { status.textContent = "Tap play to start audio"; });
+  }
+
+  // Load sponsored artwork after playback is ready, never in the critical start path.
+  if (!track.coverPlaybackUrl) {
+    const currentTrackId = String(track.id);
+    void fetchMusicSponsoredAd().then(ad => {
+      const currentPlayer = grid.querySelector(".music-player-audio");
+      const currentCover = grid.querySelector(".music-player-center .music-player-cover");
+      if (!ad || currentPlayer?.dataset.trackId !== currentTrackId || !currentCover) return;
+      const adLink = ad.click_url ? '<a class="music-player-ad-link" href="' + safe(ad.click_url) + '" target="_blank" rel="noopener noreferrer" aria-label="Open sponsored ad"></a>' : '';
+      const adMarkup = ad.media_type === "video"
+        ? '<div class="music-player-ad-frame"><span class="music-player-ad-label">Sponsored</span><video class="music-player-ad-media" src="' + safe(ad.mediaPlaybackUrl) + '" poster="' + safe(ad.thumbnailPlaybackUrl || "") + '" autoplay muted loop playsinline preload="metadata"></video>' + adLink + '</div>'
+        : '<div class="music-player-ad-frame"><span class="music-player-ad-label">Sponsored</span><img class="music-player-ad-media" src="' + safe(ad.thumbnailPlaybackUrl || ad.mediaPlaybackUrl) + '" alt="' + safe(ad.title || "Sponsored ad") + '">' + adLink + '</div>';
+      currentCover.outerHTML = adMarkup;
+    }).catch(error => console.warn("MeoTube music ad:", error));
+  }
 }
 async function fetchPublicMusicTracks() {
   const rows = [];
