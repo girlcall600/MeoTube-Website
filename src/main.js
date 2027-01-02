@@ -4076,9 +4076,8 @@ document.addEventListener("submit", async (event) => {
     if (!files.length) return;
     if (files.length > 5) { alert("Select up to 5 videos at once."); return; }
     if (websiteUploadQueue.length + files.length > 5) { alert("The upload queue supports a maximum of 5 videos."); return; }
-    const allowed = ["video/mp4","video/webm","video/quicktime"];
     for (const file of files) {
-      if (!allowed.includes(file.type)) { alert("Choose MP4, WebM or MOV videos only."); return; }
+      if (!videoFileMime(file)) { alert("Choose MP4, WebM or MOV video files only. Audio files are not accepted here."); return; }
       if (file.size > 100 * 1024 * 1024) { alert(file.name + " is larger than 100 MB."); return; }
     }
     for (const file of files) {
@@ -4294,7 +4293,7 @@ async function openUploadDialog() {
     dialog.id = "video-upload-dialog";
     dialog.className = "action-dialog upload-dialog";
     dialog.innerHTML = '<form id="video-upload-form" class="action-dialog-form"><div class="upload-dialog-heading"><h3>Upload videos</h3><button id="close-video-upload" type="button" aria-label="Close">×</button></div>' +
-      '<div class="upload-drop-area"><div class="upload-arrow">⬆</div><p>Drag and drop video files to upload</p><label class="select-files-button">Select files<input name="videos" type="file" accept="video/mp4,video/webm,video/quicktime" multiple required></label><small>Choose 1 to 5 videos · MP4, WebM or MOV · Max 100 MB each</small></div>' +
+      '<div class="upload-drop-area"><div class="upload-arrow">⬆</div><p>Drag and drop video files to upload</p><label class="select-files-button">Select files<input name="videos" type="file" accept=".mp4,.webm,.mov,video/mp4,video/webm,video/quicktime" multiple required></label><small>Choose 1 to 5 videos · MP4, WebM or MOV · Max 100 MB each</small></div>' +
       '<p id="video-upload-message" role="status"></p><div class="action-dialog-buttons"><button id="cancel-video-upload" type="button" class="library-action">Close</button><button id="submit-video-upload" type="submit" class="library-action primary">Add to upload list</button></div></form>';
     document.body.appendChild(dialog);
     $("#close-video-upload").addEventListener("click", () => dialog.close());
@@ -4308,7 +4307,7 @@ async function openUploadDialog() {
     area.addEventListener("drop",e=>{
       e.preventDefault();area.classList.remove("dragging");
       const dt=new DataTransfer();
-      Array.from(e.dataTransfer.files).filter(x=>x.type.startsWith("video/")).slice(0,5).forEach(x=>dt.items.add(x));
+      Array.from(e.dataTransfer.files).filter(x=>videoFileMime(x)).slice(0,5).forEach(x=>dt.items.add(x));
       picker.files=dt.files;
       $("#video-upload-message").textContent=picker.files.length+" video(s) selected.";
     });
@@ -4343,7 +4342,7 @@ async function openMusicUploadDialog(selectedFiles = null) {
       pickerDialog.id = "music-file-picker-dialog";
       pickerDialog.className = "action-dialog upload-dialog music-file-picker-dialog";
       pickerDialog.innerHTML = '<form id="music-file-picker-form" class="action-dialog-form"><div class="upload-dialog-heading"><h3>Upload Music</h3><button type="button" id="close-music-file-picker" aria-label="Close">×</button></div>' +
-        '<div class="upload-drop-area"><div class="upload-arrow">↑</div><p>Drag and drop audio files to upload</p><label class="select-files-button">Select files<input name="audio" type="file" accept=".mp3,.m4a,.aac,.flac,.ogg,.opus,.wav,.webm,audio/*" multiple required></label><small>Choose 1 to 5 audio files · MP3, M4A, AAC, FLAC, OGG, OPUS, WAV or WebM · Max 100 MB each</small></div>' +
+        '<div class="upload-drop-area"><div class="upload-arrow">↑</div><p>Drag and drop audio files to upload</p><label class="select-files-button">Select files<input name="audio" type="file" accept=".mp3,.m4a,.aac,.flac,.ogg,.opus,.wav,.webm,audio/mpeg,audio/mp4,audio/aac,audio/flac,audio/ogg,audio/opus,audio/wav,audio/webm" multiple required></label><small>Choose 1 to 5 audio files · MP3, M4A, AAC, FLAC, OGG, OPUS, WAV or WebM · Max 100 MB each</small></div>' +
         '<p id="music-file-picker-message" role="status"></p><div class="action-dialog-buttons"><button id="cancel-music-file-picker" type="button" class="library-action">Close</button><button id="add-music-to-upload-list" type="submit" class="library-action primary">Add to upload list</button></div></form>';
       document.body.appendChild(pickerDialog);
       const pickerForm = $("#music-file-picker-form");
@@ -4372,7 +4371,7 @@ async function openMusicUploadDialog(selectedFiles = null) {
         const message = $("#music-file-picker-message");
         if (files.length < 1 || files.length > 5) { message.textContent = "Choose between 1 and 5 audio files."; return; }
         for (const file of files) {
-          if (!musicFileMime(file)) { message.textContent = file.name + ": choose a supported audio format."; return; }
+          if (!musicFileMime(file)) { message.textContent = file.name + ": choose an audio-only file (MP3, M4A, AAC, FLAC, OGG, OPUS, WAV or audio WebM). Video files are not accepted."; return; }
           if (file.size > 100 * 1024 * 1024) { message.textContent = file.name + " is larger than 100 MB."; return; }
         }
         pickerDialog.close();
@@ -4445,11 +4444,22 @@ async function openMusicUploadDialog(selectedFiles = null) {
 function musicFileMime(file) {
   const ext = String(file.name || "").split(".").pop().toLowerCase();
   const types = {
-    mp3: "audio/mpeg", m4a: "audio/mp4", mp4: "audio/mp4", aac: "audio/aac",
+    mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac",
     flac: "audio/flac", ogg: "audio/ogg", opus: "audio/opus",
     wav: "audio/wav", webm: "audio/webm"
   };
-  return types[ext] || "";
+  const expected = types[ext] || "";
+  if (!expected) return "";
+  const actual = String(file.type || "").toLowerCase();
+  return !actual || (actual.startsWith("audio/") && !actual.startsWith("video/")) ? expected : "";
+}
+
+function videoFileMime(file) {
+  const ext = String(file.name || "").split(".").pop().toLowerCase();
+  const types = { mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime" };
+  const expected = types[ext] || "";
+  const actual = String(file.type || "").toLowerCase();
+  return expected && (!actual || actual === expected) ? expected : "";
 }
 const musicUploadQueue = [];
 let musicUploadBusy = false;
@@ -4550,7 +4560,7 @@ async function startMusicUploadQueue(form) {
   const channelId = $("#music-upload-dialog").dataset.channelId;
   if (!channelId) { message.textContent = "Your channel could not be found."; return; }
   for (const file of files) {
-    if (!musicFileMime(file)) { message.textContent = file.name + ": choose MP3, M4A, AAC, FLAC, OGG, OPUS, WAV or WebM audio."; return; }
+    if (!musicFileMime(file)) { message.textContent = file.name + ": choose an audio-only file (MP3, M4A, AAC, FLAC, OGG, OPUS, WAV or audio WebM). Video files are not accepted."; return; }
     if (file.size > 100 * 1024 * 1024) { message.textContent = file.name + " is larger than 100 MB."; return; }
   }
   if (coverFile && (!["image/jpeg","image/png","image/webp"].includes(coverFile.type) || coverFile.size > 5 * 1024 * 1024)) {
