@@ -2551,3 +2551,21 @@ body.studio-mode .studio-earn-wizard [data-wizard-step] .studio-earn-confirm inp
 .music-upload-queue-item{cursor:default}
 .music-upload-queue-item .upload-queue-thumb{font-size:20px}
 @media(prefers-reduced-motion:reduce){.music-upload-queue-panel{transition:none}}
+
+
+/* Music defaults fields in Creator Studio upload settings */
+body.studio-mode .studio-settings-content .studio-upload-field input[type="text"],
+body.studio-mode .studio-settings-content .studio-upload-field textarea,
+body.studio-mode .studio-settings-content .studio-upload-field select{
+  width:100%;min-height:44px;padding:10px 12px;border:1px solid #555;border-radius:8px;
+  background:#202020;color:#fff;font:inherit;box-sizing:border-box
+}
+body.studio-mode .studio-settings-content .studio-upload-field textarea{min-height:116px;resize:vertical}
+body.studio-mode .studio-settings-content .studio-upload-field input:focus,
+body.studio-mode .studio-settings-content .studio-upload-field textarea:focus,
+body.studio-mode .studio-settings-content .studio-upload-field select:focus{
+  outline:2px solid #ffd600;outline-offset:1px
+}
+@media(max-width:600px){
+  body.studio-mode .studio-settings-content .studio-upload-grid{grid-template-columns:minmax(0,1fr)}
+}
